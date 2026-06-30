@@ -1,135 +1,327 @@
-# Contributing to aion
+# Contributing to Aion
 
-Thank you for being here.
+First off — thank you. Every contribution, no matter how small, moves the mission forward.
 
-aion is built with a simple belief: good tools should feel calm, clear, and humane.
-We care deeply about useful features, but we also believe in achieving more with less:
-solutions should be powerful without becoming heavy, and ambitious without becoming
-needlessly complicated.
+Aion exists to solve a real problem: AI-generated apps that crash and die within months. If you believe in that mission, you're in the right place.
 
-This guide is not only about how to open a PR. It is also about how we hope to build
-software together: with care, clarity, and respect for the next person reading the code.
+---
 
-## Maintainers
+## Table of Contents
 
-Maintainers are community stewards who help review, organize, and maintain the project. The list below describes each maintainer's current open-source project responsibilities.
+- [Code of Conduct](#code-of-conduct)
+- [Before You Start](#before-you-start)
+- [How to Contribute](#how-to-contribute)
+- [Development Setup](#development-setup)
+- [Git Workflow](#git-workflow)
+- [Code Standards](#code-standards)
+- [Areas Where Help Is Needed](#areas-where-help-is-needed)
+- [Submitting a Pull Request](#submitting-a-pull-request)
+- [Reporting Bugs](#reporting-bugs)
+- [Suggesting Features](#suggesting-features)
+- [Questions](#questions)
 
-| Maintainer | Role |
-|------------|------|
-| [@re-bin](https://github.com/re-bin) | Project lead; reviews community PRs and handles merges |
-| [@chengyongru](https://github.com/chengyongru) | Reviews community PRs and may approve them; merges are handled by the project lead |
+---
 
-## Contribution Flow
+## Code of Conduct
 
-### What Should I Open a PR For?
+Be respectful. Be constructive. Be patient.
 
-PRs are welcome for:
+This is an open-source project built by humans with limited time. Treat everyone — maintainers, contributors, and users — the way you'd want to be treated.
 
-- New features or functionality
-- Bug fixes with no behavior changes
-- Documentation improvements
-- Minor tweaks that don't affect functionality
-- Refactoring that is clearly scoped and easy to review
-- Changes to APIs or configuration, when the impact is documented
+Harassment, discrimination, or bad-faith behavior of any kind will not be tolerated and will result in removal from the project.
 
-For riskier or larger changes, please open an issue or draft PR early so the
-shape of the work can be discussed before the implementation grows too large.
+---
 
-### Starting Work
+## Before You Start
 
-Before making changes, sync your local checkout and create a topic branch.
+- **Check existing issues** before opening a new one. Your bug or feature may already be tracked.
+- **Open an issue before a large PR.** If you plan to build something significant (a new layer, a major refactor), discuss it first. This prevents wasted effort on both sides.
+- **Small PRs are easier to review.** One focused change per PR is strongly preferred over one massive PR that touches everything.
 
-```bash
-git fetch upstream
-git switch main
-git pull --ff-only upstream main
-git switch -c your-topic-branch
-```
+---
 
-Use your primary Kaduabo/aion remote in place of `upstream` if your checkout
-uses a different remote name.
+## How to Contribute
 
-Keep unrelated local changes out of the topic branch. If your checkout already has
-work in progress, use a separate worktree or finish that work before starting a
-new branch.
+There are many ways to contribute beyond writing code:
+
+- 🐛 Reporting bugs
+- 📖 Improving documentation
+- 🧪 Writing tests
+- 💡 Suggesting features
+- 🔍 Reviewing pull requests
+- ⭐ Starring the repo and spreading the word
+
+All of these matter.
+
+---
 
 ## Development Setup
 
-Keep setup boring and reliable. The goal is to get you into the code quickly:
+### Requirements
+
+- Python 3.10+
+- SQLite 3.35+ (with FTS5 support)
+- Git
+- An OpenRouter API key (or compatible LLM provider)
+
+### Steps
 
 ```bash
-# Clone the repository
-git clone https://github.com/Kaduabo/aion.git
+# 1. Fork the repo on GitHub, then clone your fork
+git clone https://github.com/YOUR_USERNAME/aion.git
 cd aion
 
-# Install with dev dependencies
-pip install -e ".[dev]"
+# 2. Add the upstream remote
+git remote add upstream https://github.com/kgbarlea/aion.git
 
-# Run tests
-pytest
+# 3. Create a virtual environment
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
 
-# Lint code
-ruff check aion/
+# 4. Install dependencies including dev tools
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
-# Format code — optional. The existing tree predates `ruff format`,
-# so running it broadly produces large unrelated diffs.
-# Do not mix mechanical formatting churn into a functional PR.
-# Use formatting only for the exact code your change intentionally touches.
-ruff format <files-you-changed>
+# 5. Copy and configure environment
+cp .env.example .env
+# Edit .env with your API keys
 ```
 
-## Contribution License
+### Verify your setup
 
-By submitting a contribution, you confirm that you have the right to submit it
-and agree that it will be licensed under the project's MIT License.
+```bash
+# Run the test suite
+python -m pytest tests/ -v
 
-## Code Style
+# Run the linter
+pylint aion/
 
-We care about more than passing lint. We want aion to stay small, calm, and readable.
+# Run the security checker
+bandit -r aion/
 
-When contributing, please aim for code that feels:
+# Run the complexity checker
+radon cc aion/ -a
+```
 
-- Simple: prefer the smallest change that solves the real problem
-- Clear: optimize for the next reader, not for cleverness
-- Decoupled: keep boundaries clean and avoid unnecessary new abstractions
-- Honest: do not hide complexity, but do not create extra complexity either
-- Durable: choose solutions that are easy to maintain, test, and extend
+All checks should pass before you start making changes.
 
-In practice:
+---
 
-- Line length: 100 characters (`ruff`)
-- Target: Python 3.11+
-- Linting: `ruff` with rules E, F, I, N, W (E501 ignored)
-- Async: uses `asyncio` throughout; pytest with `asyncio_mode = "auto"`
-- Prefer readable code over magical code
-- Prefer focused patches over broad rewrites
-- Do not mix mechanical formatting, line wrapping, import sorting, or quote churn
-  into a feature or bugfix PR. If formatting cleanup is needed, make it a
-  separate formatting-only PR.
-- If a new abstraction is introduced, it should clearly reduce complexity rather than move it around
+## Git Workflow
 
-## Modifying CI Workflows
+Aion uses a **commit-before-sync** workflow. This is non-negotiable to prevent lost work.
 
-If your PR touches `.github/workflows/`, please keep the CI within
-GitHub Actions' free tier:
+### The Rule
 
-- Use only standard GitHub-hosted runners (`ubuntu-latest`, `windows-latest`)
-- Avoid macOS runners, larger runners (`*-cores`, `*-xlarge`, `*-gpu`),
-  and self-hosted runners
-- Avoid uploading large artifacts or using long retention
-- Avoid paid Marketplace actions
+> **Always commit your local changes before fetching, merging, or rebasing from upstream.**
 
-If your change genuinely needs to step outside this, please call it out
-explicitly in the PR description so it can be discussed before merge.
+### Step-by-step
 
-## Questions?
+```bash
+# 1. Start a new feature branch from main
+git checkout main
+git checkout -b feature/your-feature-name
 
-If you have questions, ideas, or half-formed insights, you are warmly welcome here.
+# 2. Make your changes, then commit BEFORE syncing
+git add .
+git commit -m "feat: describe what you changed"
 
-Please feel free to open an [issue](https://github.com/Kaduabo/aion/issues), join the community, or simply reach out:
+# 3. Fetch upstream changes
+git fetch upstream
 
-- [Discord](https://discord.gg/MnCvHqpUGB)
-- [Feishu/WeChat](./COMMUNICATION.md)
-- Email: Xubin Ren (@Re-bin) — <xubinrencs@gmail.com>
+# 4. Rebase your feature branch on top of upstream main
+git rebase upstream/main
 
-Thank you for spending your time and care on aion. We would love for more people to participate in this community, and we genuinely welcome contributions of all sizes.
+# 5. Resolve any conflicts, then push
+git push origin feature/your-feature-name
+
+# 6. Open a Pull Request on GitHub
+```
+
+### Branch naming
+
+| Type | Format | Example |
+|------|--------|---------|
+| Feature | `feature/short-description` | `feature/master-agent-blueprint` |
+| Bug fix | `fix/short-description` | `fix/workspace-file-output` |
+| Documentation | `docs/short-description` | `docs/memory-layer-guide` |
+| Tests | `test/short-description` | `test/fts5-search-coverage` |
+| Refactor | `refactor/short-description` | `refactor/self-improving-loop` |
+
+---
+
+## Code Standards
+
+Aion enforces these principles on all code — including contributions.
+
+### Style
+
+- Follow **PEP 8** for all Python code
+- Maximum line length: **100 characters**
+- Use **type hints** on all function signatures
+- Write **docstrings** for all public functions and classes
+
+```python
+# Good
+def store_memory(entry: str, tags: list[str] = None) -> bool:
+    """
+    Store an entry in the long-term SQLite memory.
+
+    Args:
+        entry: The text content to store.
+        tags: Optional list of tags for categorization.
+
+    Returns:
+        True if stored successfully, False otherwise.
+    """
+    ...
+
+# Bad
+def store_memory(entry, tags=None):
+    ...
+```
+
+### Principles (enforced by Principle Checker — Layer 4)
+
+All contributions must follow these software development principles:
+
+| Principle | What It Means for Your Code |
+|-----------|---------------------------|
+| **SRP** (Single Responsibility) | Each function does one thing. Each class has one reason to change. |
+| **DRY** (Don't Repeat Yourself) | No duplicated logic. Extract shared code into utilities. |
+| **KISS** (Keep It Simple) | Prefer the simple solution. Complexity must justify itself. |
+| **YAGNI** (You Aren't Gonna Need It) | Don't build features "for later." Build what's needed now. |
+| **Security** | No hardcoded secrets. Validate all inputs. Handle all exceptions. |
+
+### Complexity limits
+
+- Cyclomatic complexity per function: **≤ 10**
+- Function length: **≤ 50 lines** (aim for less)
+- File length: **≤ 500 lines**
+
+Check your complexity before submitting:
+
+```bash
+radon cc aion/ -a --min B
+```
+
+A grade of **A or B** is required. C or below will be flagged in review.
+
+### Tests
+
+- Every new function needs at least one test
+- Bug fixes must include a regression test
+- Target: **80%+ test coverage** on new code
+
+```bash
+# Run tests with coverage report
+python -m pytest tests/ --cov=aion --cov-report=term-missing
+```
+
+---
+
+## Areas Where Help Is Needed
+
+These are the highest-priority areas right now:
+
+### 🏛️ Master Agent (Layer 3) — High Priority
+- Blueprint generation: parsing a codebase into a Living System Map
+- Architectural Decision Record (ADR) format design
+- Drift detection: comparing current code state to the Blueprint
+
+### ⚖️ Principle Checker (Layer 4) — High Priority
+- Refactor Prescription generator (translating tool output into actionable fix instructions)
+- LLM-based deeper violation detection (beyond what static tools catch)
+- Threshold configuration system (what score triggers a rejection?)
+
+### 🧠 Memory Layer (Layer 1) — Medium Priority
+- Concurrency safety for multi-agent writes
+- Memory pruning/retention strategy for long-running deployments
+- Memory poisoning prevention
+
+### 🔄 Self-Improving Loop (Layer 2) — Medium Priority
+- Regression detection before merging "improvements"
+- Rollback mechanism when a merged change breaks something
+
+### 🧪 Tests — Always Needed
+- Coverage for the FTS5 search layer
+- Integration tests for the self-improving loop
+- End-to-end tests for agent → memory → recall flows
+
+### 📖 Documentation — Always Needed
+- Architecture deep-dives for each layer
+- Tutorials for non-technical users
+- API reference documentation
+
+---
+
+## Submitting a Pull Request
+
+1. Ensure all tests pass: `python -m pytest tests/ -v`
+2. Ensure linting passes: `pylint aion/`
+3. Ensure security check passes: `bandit -r aion/`
+4. Update documentation if your change affects behavior
+5. Update `ROADMAP.md` if your change completes a milestone
+6. Open the PR against the `main` branch
+7. Fill out the PR template completely
+
+### PR title format
+
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add Blueprint generation to Master Agent
+fix: resolve workspace file output path issue
+docs: add memory layer architecture guide
+test: add FTS5 search coverage
+refactor: simplify self-improving loop merge logic
+```
+
+### What happens after you submit
+
+- A maintainer will review within **7 days** (usually faster)
+- You may be asked for changes — this is normal, not a rejection
+- Once approved, your PR will be merged and you'll be credited in the changelog
+
+---
+
+## Reporting Bugs
+
+Open an issue using the **Bug Report** template and include:
+
+- **What you expected to happen**
+- **What actually happened**
+- **Steps to reproduce** (the more specific, the better)
+- **Your environment** (OS, Python version, SQLite version, model being used)
+- **Relevant logs or error output**
+
+The more detail you provide, the faster it gets fixed.
+
+---
+
+## Suggesting Features
+
+Open an issue using the **Feature Request** template and include:
+
+- **The problem you're trying to solve** (not just the solution)
+- **How you envision it working**
+- **Why it belongs in Aion's core** vs. a plugin or external tool
+
+Features that align with the 4-layer architecture and serve non-technical users are prioritized.
+
+---
+
+## Questions
+
+- For usage questions: open a [Discussion](https://github.com/kgbarlea/aion/discussions)
+- For bug reports: open an [Issue](https://github.com/kgbarlea/aion/issues)
+- For security vulnerabilities: see [SECURITY.md](SECURITY.md) — **do not open a public issue**
+
+---
+
+## Recognition
+
+Every contributor is recognized in the project changelog.  
+Significant contributors may be invited as maintainers over time.
+
+Thank you for helping build the resilience layer the AI ecosystem needs. 🧠
