@@ -1,9 +1,9 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { NanobotClient } from "@/lib/nanobot-client";
+import type { aionClient } from "@/lib/aion-client";
 
 interface ClientContextValue {
-  client: NanobotClient;
+  client: aionClient;
   token: string;
   modelName: string | null;
 }
@@ -16,7 +16,7 @@ export function ClientProvider({
   modelName = null,
   children,
 }: {
-  client: NanobotClient;
+  client: aionClient;
   token: string;
   modelName?: string | null;
   children: ReactNode;

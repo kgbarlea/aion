@@ -3,10 +3,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nanobot.agent.loop import AgentLoop
-from nanobot.bus.queue import MessageBus
-from nanobot.providers.base import LLMResponse, ToolCallRequest
-from nanobot.agent.tools.context import RequestContext
+from aion.agent.loop import AgentLoop
+from aion.bus.queue import MessageBus
+from aion.providers.base import LLMResponse, ToolCallRequest
+from aion.agent.tools.context import RequestContext
 
 
 class _ContextRecordingTool:

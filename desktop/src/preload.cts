@@ -18,30 +18,30 @@ type HostSocketEvent =
   | { id: string; message: string; type: "error" }
   | { code?: number; id: string; reason?: string; type: "close" };
 
-contextBridge.exposeInMainWorld("nanobotHost", {
+contextBridge.exposeInMainWorld("aionHost", {
   getRuntimeInfo: (): Promise<HostRuntimeInfo> =>
-    ipcRenderer.invoke("nanobot:get-runtime-info"),
-  restartEngine: (): Promise<void> => ipcRenderer.invoke("nanobot:restart-engine"),
-  pickFolder: (): Promise<string | null> => ipcRenderer.invoke("nanobot:pick-folder"),
-  openLogs: (): Promise<void> => ipcRenderer.invoke("nanobot:open-logs"),
+    ipcRenderer.invoke("aion:get-runtime-info"),
+  restartEngine: (): Promise<void> => ipcRenderer.invoke("aion:restart-engine"),
+  pickFolder: (): Promise<string | null> => ipcRenderer.invoke("aion:pick-folder"),
+  openLogs: (): Promise<void> => ipcRenderer.invoke("aion:open-logs"),
   exportDiagnostics: (): Promise<string> =>
-    ipcRenderer.invoke("nanobot:export-diagnostics"),
+    ipcRenderer.invoke("aion:export-diagnostics"),
   checkForUpdates: (): Promise<{ supported: boolean; message?: string }> =>
-    ipcRenderer.invoke("nanobot:check-for-updates"),
+    ipcRenderer.invoke("aion:check-for-updates"),
   openSocket: (url: string): Promise<string> =>
-    ipcRenderer.invoke("nanobot:ws-connect", url),
+    ipcRenderer.invoke("aion:ws-connect", url),
   sendSocket: (id: string, data: string): Promise<void> =>
-    ipcRenderer.invoke("nanobot:ws-send", id, data),
+    ipcRenderer.invoke("aion:ws-send", id, data),
   closeSocket: (id: string): Promise<void> =>
-    ipcRenderer.invoke("nanobot:ws-close", id),
+    ipcRenderer.invoke("aion:ws-close", id),
   onSocketEvent: (
     listener: (event: HostSocketEvent) => void,
   ): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: HostSocketEvent) => {
       listener(payload);
     };
-    ipcRenderer.on("nanobot:ws-event", handler);
-    return () => ipcRenderer.removeListener("nanobot:ws-event", handler);
+    ipcRenderer.on("aion:ws-event", handler);
+    return () => ipcRenderer.removeListener("aion:ws-event", handler);
   },
   onRuntimeStatus: (
     listener: (status: HostRuntimeInfo["engine_status"]) => void,
@@ -49,7 +49,7 @@ contextBridge.exposeInMainWorld("nanobotHost", {
     const handler = (_event: Electron.IpcRendererEvent, status: HostRuntimeInfo["engine_status"]) => {
       listener(status);
     };
-    ipcRenderer.on("nanobot:runtime-status", handler);
-    return () => ipcRenderer.removeListener("nanobot:runtime-status", handler);
+    ipcRenderer.on("aion:runtime-status", handler);
+    return () => ipcRenderer.removeListener("aion:runtime-status", handler);
   },
 });

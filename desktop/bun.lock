@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "@nanobot/desktop",
+      "name": "@aion/desktop",
       "devDependencies": {
         "@types/node": "^22.10.5",
         "electron": "^42.3.0",

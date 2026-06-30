@@ -5,9 +5,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nanobot.agent.subagent import SubagentManager
-from nanobot.bus.queue import MessageBus
-from nanobot.providers.base import LLMProvider
+from aion.agent.subagent import SubagentManager
+from aion.bus.queue import MessageBus
+from aion.providers.base import LLMProvider
 
 
 @pytest.mark.asyncio

@@ -7,15 +7,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from nanobot.agent.hook import AgentHookContext
-from nanobot.agent.runner import AgentRunResult
-from nanobot.agent.subagent import (
+from aion.agent.hook import AgentHookContext
+from aion.agent.runner import AgentRunResult
+from aion.agent.subagent import (
     SubagentManager,
     SubagentStatus,
     _SubagentHook,
 )
-from nanobot.bus.queue import MessageBus
-from nanobot.providers.base import LLMProvider
+from aion.bus.queue import MessageBus
+from aion.providers.base import LLMProvider
 
 # ---------------------------------------------------------------------------
 # Helpers

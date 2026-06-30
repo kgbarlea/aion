@@ -21,11 +21,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from nanobot.bus.events import OutboundMessage
-from nanobot.bus.queue import MessageBus
-from nanobot.channels.base import BaseChannel
-from nanobot.channels.manager import ChannelManager
-from nanobot.config.schema import Config
+from aion.bus.events import OutboundMessage
+from aion.bus.queue import MessageBus
+from aion.channels.base import BaseChannel
+from aion.channels.manager import ChannelManager
+from aion.config.schema import Config
 
 
 class _MockChannel(BaseChannel):
@@ -67,7 +67,7 @@ def manager() -> ChannelManager:
 
 def test_websocket_gateway_uses_configured_workspace_restriction(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "nanobot.webui.workspaces.read_webui_default_access_mode",
+        "aion.webui.workspaces.read_webui_default_access_mode",
         lambda: "default",
     )
     config = Config.model_validate(

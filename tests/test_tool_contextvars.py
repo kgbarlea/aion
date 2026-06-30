@@ -4,11 +4,11 @@ import asyncio
 
 import pytest
 
-from nanobot.agent.tools.context import RequestContext
-from nanobot.agent.tools.cron import CronTool
-from nanobot.agent.tools.message import MessageTool
-from nanobot.agent.tools.spawn import SpawnTool
-from nanobot.cron.service import CronService
+from aion.agent.tools.context import RequestContext
+from aion.agent.tools.cron import CronTool
+from aion.agent.tools.message import MessageTool
+from aion.agent.tools.spawn import SpawnTool
+from aion.cron.service import CronService
 
 
 @pytest.mark.asyncio
