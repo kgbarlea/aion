@@ -92,7 +92,7 @@ Both modes are powered by six layers:
 
 ## Architecture
 
-Aion is built on a forked and heavily extended version of [NanoBot](https://github.com/original/nanobot), with the following additions:
+Aion is built on a forked and heavily extended version of [NanoBot](https://github.com/HKUDS/nanobot), with the following additions:
 
 - Two-tier memory system (session JSON + persistent SQLite/FTS5)
 - Self-improving autonomous refactor loop

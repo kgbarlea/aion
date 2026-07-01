@@ -1,0 +1,53 @@
+# ============================================================
+# Aion — Production Dependencies
+# ============================================================
+# Install with: pip install -r requirements.txt
+# Python 3.10+ required.
+# SQLite with FTS5 is included in Python's standard library —
+# no separate installation needed.
+# ============================================================
+
+# ------------------------------------------------------------
+# LLM / AI
+# ------------------------------------------------------------
+# OpenAI-compatible client (used for OpenRouter API calls)
+openai>=1.0.0
+
+# ------------------------------------------------------------
+# Web UI
+# ------------------------------------------------------------
+# NiceGUI for the agent WebUI interface
+nicegui>=1.4.0
+
+# ------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------
+# Environment variable management
+python-dotenv>=1.0.0
+
+# ------------------------------------------------------------
+# Data Validation
+# ------------------------------------------------------------
+# Used for structured data models across all layers
+pydantic>=2.0.0
+
+# ------------------------------------------------------------
+# HTTP Client
+# ------------------------------------------------------------
+# For outbound network calls (subject to network_policy.py)
+httpx>=0.25.0
+
+# ------------------------------------------------------------
+# File Output
+# ------------------------------------------------------------
+# Excel file generation (agent workspace output)
+openpyxl>=3.1.0
+
+# ------------------------------------------------------------
+# Utilities
+# ------------------------------------------------------------
+# Rich terminal output for logging and status display
+rich>=13.0.0
+
+# Async task support
+anyio>=4.0.0

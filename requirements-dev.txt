@@ -1,0 +1,64 @@
+# ============================================================
+# Aion — Development Dependencies
+# ============================================================
+# Install with: pip install -r requirements-dev.txt
+# Installs everything in requirements.txt plus dev tools.
+# ============================================================
+
+# Include all production dependencies
+-r requirements.txt
+
+# ------------------------------------------------------------
+# Testing
+# ------------------------------------------------------------
+# Test framework
+pytest>=7.0.0
+
+# Test coverage reporting
+pytest-cov>=4.0.0
+
+# Async test support
+pytest-anyio>=0.0.0
+
+# Mock support
+pytest-mock>=3.0.0
+
+# ------------------------------------------------------------
+# Code Quality
+# ------------------------------------------------------------
+# Linter and static analysis
+pylint>=3.0.0
+
+# Security vulnerability scanner
+bandit>=1.7.0
+
+# Cyclomatic complexity analysis
+radon>=6.0.0
+
+# Code formatter
+black>=23.0.0
+
+# Import sorter
+isort>=5.0.0
+
+# ------------------------------------------------------------
+# Type Checking
+# ------------------------------------------------------------
+# Static type checker
+mypy>=1.0.0
+
+# Type stubs for common libraries
+types-requests>=2.0.0
+
+# ------------------------------------------------------------
+# Documentation
+# ------------------------------------------------------------
+# Auto-generate API docs from docstrings
+pdoc>=14.0.0
+
+# ------------------------------------------------------------
+# Git Hooks (Optional)
+# ------------------------------------------------------------
+# Pre-commit hook runner — enforces quality gates before commit
+# Setup with: pre-commit install
+pre-commit>=3.0.0
