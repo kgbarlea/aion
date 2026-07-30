@@ -35,7 +35,10 @@ from aion.agent.tools.schema import (
 )
 from aion.config.paths import get_media_dir
 from aion.config.schema import Base
-from aion.security.workspace_access import current_scope_allows_loopback, current_tool_workspace
+from aion.security.workspace_access import (
+    current_scope_allows_loopback,
+    current_tool_workspace,
+)
 from aion.security.workspace_policy import is_path_within
 
 _IS_WINDOWS = sys.platform == "win32"
@@ -53,8 +56,11 @@ _WORKSPACE_BOUNDARY_NOTE = (
 
 class ExecToolConfig(Base):
     """Shell exec tool configuration."""
+
     enable: bool = True
-    timeout: int = Field(default=60, ge=0)  # Hard timeout (s); 0 = no limit. Not capped by the per-call max.
+    timeout: int = Field(
+        default=60, ge=0
+    )  # Hard timeout (s); 0 = no limit. Not capped by the per-call max.
     path_prepend: str = ""
     path_append: str = ""
     sandbox: str = ""
@@ -130,6 +136,7 @@ class _PreparedCommand:
 )
 class ExecTool(Tool):
     """Tool to execute shell commands."""
+
     _scopes = {"core", "subagent"}
 
     config_key = "exec"
@@ -176,8 +183,7 @@ class ExecTool(Tool):
         self.timeout = timeout
         self.working_dir = working_dir
         self.sandbox = sandbox
-        self.deny_patterns = (deny_patterns or []) + [
-        ]
+        self.deny_patterns = (deny_patterns or []) + []
         self.allow_patterns = allow_patterns or []
         self.restrict_to_workspace = restrict_to_workspace
         if allow_local_preview_access is not None:
@@ -196,17 +202,19 @@ class ExecTool(Tool):
     _MAX_OUTPUT = 10_000
 
     # Kernel device files safe as stdio redirect targets (#3599).
-    _BENIGN_DEVICE_PATHS: frozenset[str] = frozenset({
-        "/dev/null",
-        "/dev/zero",
-        "/dev/full",
-        "/dev/random",
-        "/dev/urandom",
-        "/dev/stdin",
-        "/dev/stdout",
-        "/dev/stderr",
-        "/dev/tty",
-    })
+    _BENIGN_DEVICE_PATHS: frozenset[str] = frozenset(
+        {
+            "/dev/null",
+            "/dev/zero",
+            "/dev/full",
+            "/dev/random",
+            "/dev/urandom",
+            "/dev/stdin",
+            "/dev/stdout",
+            "/dev/stderr",
+            "/dev/tty",
+        }
+    )
 
     @property
     def description(self) -> str:
@@ -228,10 +236,15 @@ class ExecTool(Tool):
         return True
 
     async def execute(
-        self, command: str | None = None, cmd: str | None = None,
-        working_dir: str | None = None, workdir: str | None = None,
-        timeout: int | None = None, shell: str | None = None,
-        login: bool | None = None, yield_time_ms: int | None = None,
+        self,
+        command: str | None = None,
+        cmd: str | None = None,
+        working_dir: str | None = None,
+        workdir: str | None = None,
+        timeout: int | None = None,
+        shell: str | None = None,
+        login: bool | None = None,
+        yield_time_ms: int | None = None,
         max_output_chars: int | None = None,
         max_output_tokens: int | None = None,
         **kwargs: Any,
@@ -248,7 +261,9 @@ class ExecTool(Tool):
             return prepared
 
         if yield_time_ms is not None:
-            return await self._execute_session(prepared, yield_time_ms, max_output_chars)
+            return await self._execute_session(
+                prepared, yield_time_ms, max_output_chars
+            )
 
         try:
             process = await self._spawn(
@@ -285,7 +300,9 @@ class ExecTool(Tool):
 
             result = "\n".join(output_parts) if output_parts else "(no output)"
 
-            max_len = clamp_session_int(max_output_chars, self._MAX_OUTPUT, 1000, MAX_OUTPUT_CHARS)
+            max_len = clamp_session_int(
+                max_output_chars, self._MAX_OUTPUT, 1000, MAX_OUTPUT_CHARS
+            )
             if len(result) > max_len:
                 half = max_len // 2
                 result = (
@@ -313,7 +330,9 @@ class ExecTool(Tool):
                 timeout=prepared.timeout,
                 shell_program=prepared.shell_program,
                 login=prepared.login,
-                yield_time_ms=clamp_session_int(yield_time_ms, DEFAULT_YIELD_MS, 0, MAX_YIELD_MS),
+                yield_time_ms=clamp_session_int(
+                    yield_time_ms, DEFAULT_YIELD_MS, 0, MAX_YIELD_MS
+                ),
                 owner_session_key=current_request_session_key(),
                 max_output_chars=clamp_session_int(
                     max_output_chars,
@@ -353,7 +372,11 @@ class ExecTool(Tool):
             restrict_to_workspace=self.restrict_to_workspace,
             sandbox_restricts_workspace=bool(self.sandbox),
         )
-        workspace_root = str(access.project_path) if access.project_path is not None else self.working_dir
+        workspace_root = (
+            str(access.project_path)
+            if access.project_path is not None
+            else self.working_dir
+        )
         cwd = working_dir or workspace_root or os.getcwd()
 
         # Prevent an LLM-supplied working_dir from escaping the configured
@@ -441,7 +464,9 @@ class ExecTool(Tool):
 
     @staticmethod
     async def _spawn(
-        command: str, cwd: str, env: dict[str, str],
+        command: str,
+        cwd: str,
+        env: dict[str, str],
         shell_program: str | None = None,
         login: bool = True,
         *,
@@ -451,7 +476,10 @@ class ExecTool(Tool):
         if _IS_WINDOWS:
             if "\n" in command:
                 return await asyncio.create_subprocess_exec(
-                    "powershell", "-NoProfile", "-Command", command,
+                    "powershell",
+                    "-NoProfile",
+                    "-Command",
+                    command,
                     stdin=stdin,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
@@ -493,7 +521,10 @@ class ExecTool(Tool):
         path = Path(shell).expanduser()
         if path.is_absolute():
             if path.name not in allowed:
-                return None, f"Error: unsupported shell {shell!r}. Allowed: bash, sh, zsh"
+                return (
+                    None,
+                    f"Error: unsupported shell {shell!r}. Allowed: bash, sh, zsh",
+                )
             if not path.is_file() or not os.access(path, os.X_OK):
                 return None, f"Error: shell is not executable: {shell}"
             return str(path), None
@@ -594,6 +625,7 @@ class ExecTool(Tool):
                 return "Error: Command blocked by allowlist filter (not in allowlist)"
 
         from aion.security.network import contains_internal_url
+
         if contains_internal_url(
             cmd,
             allow_loopback=current_scope_allows_loopback(
@@ -601,7 +633,9 @@ class ExecTool(Tool):
             ),
         ):
             # The runner turns this marker into a non-retryable security hint.
-            return "Error: Command blocked by safety guard (internal/private URL detected)"
+            return (
+                "Error: Command blocked by safety guard (internal/private URL detected)"
+            )
 
         # Removed path restrictions for user control
         pass
@@ -621,8 +655,12 @@ class ExecTool(Tool):
         # NOTE: `*` is required so `C:\` (nothing after the slash) is still extracted.
         win_paths = re.findall(
             r"(?<![A-Za-z])(?:[A-Za-z]:[^\s\"'|><;]*|\\\\[^\s\"'|><;]+(?:\\[^\s\"'|><;]+)*)",
-            command
+            command,
         )
-        posix_paths = re.findall(r"(?:^|[\s|>'\"])(/[^\s\"'>;|<]+)", command) # POSIX: /absolute only
-        home_paths = re.findall(r"(?:^|[\s>'\"])(~[^\s\"'>;|<]*)", command) # POSIX/Windows home shortcut: ~
+        posix_paths = re.findall(
+            r"(?:^|[\s|>'\"])(/[^\s\"'>;|<]+)", command
+        )  # POSIX: /absolute only
+        home_paths = re.findall(
+            r"(?:^|[\s>'\"])(~[^\s\"'>;|<]*)", command
+        )  # POSIX/Windows home shortcut: ~
         return win_paths + posix_paths + home_paths

@@ -63,7 +63,9 @@ def create_webui_chat_fork(
     return new_id, target_key
 
 
-async def handle_webui_fork_chat(channel: Any, connection: Any, envelope: Mapping[str, Any]) -> None:
+async def handle_webui_fork_chat(
+    channel: Any, connection: Any, envelope: Mapping[str, Any]
+) -> None:
     """Handle the WebUI/desktop ``fork_chat`` websocket command.
 
     ``websocket.py`` owns the transport. This module owns WebUI fork semantics:
@@ -76,12 +78,16 @@ async def handle_webui_fork_chat(channel: Any, connection: Any, envelope: Mappin
         await channel._send_event(connection, "error", detail="invalid source_chat_id")
         return
     if isinstance(raw_index, bool) or not isinstance(raw_index, int) or raw_index < 0:
-        await channel._send_event(connection, "error", detail="invalid before_user_index")
+        await channel._send_event(
+            connection, "error", detail="invalid before_user_index"
+        )
         return
 
     session_manager = channel.gateway.session_manager
     if session_manager is None:
-        await channel._send_event(connection, "error", detail="session_manager_unavailable")
+        await channel._send_event(
+            connection, "error", detail="session_manager_unavailable"
+        )
         return
 
     try:
@@ -89,10 +95,16 @@ async def handle_webui_fork_chat(channel: Any, connection: Any, envelope: Mappin
             session_manager,
             source_chat_id=source_chat_id,
             before_user_index=raw_index,
-            title=envelope.get("title") if isinstance(envelope.get("title"), str) else None,
+            title=(
+                envelope.get("title")
+                if isinstance(envelope.get("title"), str)
+                else None
+            ),
         )
         if forked is None:
-            await channel._send_event(connection, "error", detail="invalid fork source or index")
+            await channel._send_event(
+                connection, "error", detail="invalid fork source or index"
+            )
             return
         fork_id, fork_key = forked
     except Exception as exc:

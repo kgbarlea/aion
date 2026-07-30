@@ -173,7 +173,10 @@ def _markdown_to_signal(text: str) -> tuple[str, list[str]]:
     )
 
     # Inline code (opaque).
-    transform(_SIG_INLINE_CODE_RE, lambda m, s: [_Run(m.group(1), s | {"MONOSPACE"}, opaque=True)])
+    transform(
+        _SIG_INLINE_CODE_RE,
+        lambda m, s: [_Run(m.group(1), s | {"MONOSPACE"}, opaque=True)],
+    )
 
     # Headers → bold plain text.
     transform(_SIG_HEADER_RE, lambda m, s: [_Run(m.group(1), s | {"BOLD"})])
@@ -204,10 +207,15 @@ def _markdown_to_signal(text: str) -> tuple[str, list[str]]:
     transform(_SIG_BOLD_RE, lambda m, s: [_Run(m.group(1) or m.group(2), s | {"BOLD"})])
 
     # Italic (single * or _).
-    transform(_SIG_ITALIC_RE, lambda m, s: [_Run(m.group(1) or m.group(2), s | {"ITALIC"})])
+    transform(
+        _SIG_ITALIC_RE, lambda m, s: [_Run(m.group(1) or m.group(2), s | {"ITALIC"})]
+    )
 
     # Strikethrough: ~~text~~ (standard) or ~text~ (single-tilde variant).
-    transform(_SIG_STRIKE_RE, lambda m, s: [_Run(m.group(1) or m.group(2), s | {"STRIKETHROUGH"})])
+    transform(
+        _SIG_STRIKE_RE,
+        lambda m, s: [_Run(m.group(1) or m.group(2), s | {"STRIKETHROUGH"})],
+    )
 
     # Phase 3: assemble output. Offsets and lengths are emitted in UTF-16 code
     # units because Signal's BodyRange (via signal-cli's textStyle) interprets
@@ -290,7 +298,9 @@ class SignalGroupConfig(Base):
 
     enabled: bool = False
     policy: str = "allowlist"  # "open" or "allowlist" - which groups to operate in
-    allow_from: list[str] = Field(default_factory=list)  # Allowed group IDs if allowlist policy
+    allow_from: list[str] = Field(
+        default_factory=list
+    )  # Allowed group IDs if allowlist policy
     require_mention: bool = True  # Whether bot must be mentioned to respond
 
 
@@ -301,7 +311,9 @@ class SignalConfig(Base):
     phone_number: str = ""  # Your Signal phone number (e.g., "+1234567890")
     daemon_host: str = "localhost"
     daemon_port: int = 8080
-    group_message_buffer_size: int = 20  # Number of recent group messages to keep for context
+    group_message_buffer_size: int = (
+        20  # Number of recent group messages to keep for context
+    )
     # Override the directory signal-cli writes inbound attachments to. When
     # None, defaults to ~/.local/share/signal-cli/attachments (the daemon's
     # platform default on Linux). Set this if the daemon is running with a
@@ -466,7 +478,9 @@ class SignalChannel(BaseChannel):
                             f"signal-cli daemon check returned status {response.status_code}"
                         )
                 except Exception as e:
-                    raise ConnectionRefusedError(f"signal-cli daemon not responding: {e}")
+                    raise ConnectionRefusedError(
+                        f"signal-cli daemon not responding: {e}"
+                    )
 
                 # Reset reconnect delay after successful connection check.
                 reconnect_delay_s = 1.0
@@ -511,7 +525,8 @@ class SignalChannel(BaseChannel):
 
             if self._running:
                 self.logger.info(
-                    "Reconnecting to signal-cli daemon in {:.0f} seconds...", reconnect_delay_s
+                    "Reconnecting to signal-cli daemon in {:.0f} seconds...",
+                    reconnect_delay_s,
                 )
                 await asyncio.sleep(reconnect_delay_s)
                 reconnect_delay_s = min(reconnect_delay_s * 2, max_reconnect_delay_s)
@@ -546,7 +561,9 @@ class SignalChannel(BaseChannel):
                 return
             recipient_params = self._recipient_params(msg.chat_id)
 
-            chunks = split_message(plain_text, self._MAX_MESSAGE_LEN) if plain_text else [""]
+            chunks = (
+                split_message(plain_text, self._MAX_MESSAGE_LEN) if plain_text else [""]
+            )
             chunk_styles = _partition_styles(plain_text, chunks, text_styles)
             for i, chunk in enumerate(chunks):
                 params: dict[str, Any] = {"message": chunk}
@@ -559,7 +576,9 @@ class SignalChannel(BaseChannel):
                 response = await self._send_request("send", params)
 
                 if "error" in response:
-                    self.logger.error("Error sending Signal message: {}", response['error'])
+                    self.logger.error(
+                        "Error sending Signal message: {}", response["error"]
+                    )
                     raise RuntimeError(f"signal-cli send failed: {response['error']}")
                 else:
                     self.logger.debug(
@@ -627,7 +646,9 @@ class SignalChannel(BaseChannel):
                         # "data:" line - accumulate it
                         elif line.startswith("data:"):
                             # SSE spec: strip one optional leading space after "data:".
-                            event_buffer.append(line[6:] if line[5:6] == " " else line[5:])
+                            event_buffer.append(
+                                line[6:] if line[5:6] == " " else line[5:]
+                            )
 
                         # "event:" line - just log it (we only care about data)
                         elif line.startswith("event:"):
@@ -644,7 +665,9 @@ class SignalChannel(BaseChannel):
             raise
 
     @asynccontextmanager
-    async def _safe_handle(self, action: str, payload: Any = None) -> AsyncIterator[None]:
+    async def _safe_handle(
+        self, action: str, payload: Any = None
+    ) -> AsyncIterator[None]:
         """Swallow and log any exception from a top-level handler block.
 
         Logs `self.logger.error` with the action name, the exception, and a
@@ -701,15 +724,21 @@ class SignalChannel(BaseChannel):
 
             # Handle data messages (incoming messages from others)
             if data_message:
-                await self._handle_data_message(sender_id, sender_number, data_message, source_name)
+                await self._handle_data_message(
+                    sender_id, sender_number, data_message, source_name
+                )
 
             # Handle sync messages (messages sent from another device)
             elif sync_message and sync_message.get("sentMessage"):
                 sent_msg = sync_message["sentMessage"]
-                destination = sent_msg.get("destination") or sent_msg.get("destinationNumber")
+                destination = sent_msg.get("destination") or sent_msg.get(
+                    "destinationNumber"
+                )
                 if destination:
                     self.logger.debug(
-                        "Sync message sent to {}: {}", destination, sent_msg.get("message", "")[:50]
+                        "Sync message sent to {}: {}",
+                        destination,
+                        sent_msg.get("message", "")[:50],
                     )
 
             # Handle typing indicators (silently ignore)
@@ -739,7 +768,9 @@ class SignalChannel(BaseChannel):
 
         if data_message.get("reaction"):
             self.logger.debug(
-                "Ignoring reaction message from {}: {}", sender_number, data_message["reaction"]
+                "Ignoring reaction message from {}: {}",
+                sender_number,
+                data_message["reaction"],
             )
             return
         if not message_text and not attachments:
@@ -827,7 +858,9 @@ class SignalChannel(BaseChannel):
         if is_group_message:
             chat_id = group_id or sender_number
             if not self.config.group.enabled:
-                self.logger.info("Ignoring group message from {} (groups disabled)", chat_id)
+                self.logger.info(
+                    "Ignoring group message from {} (groups disabled)", chat_id
+                )
                 return False, chat_id
             if (
                 self.config.group.policy == "allowlist"
@@ -849,7 +882,9 @@ class SignalChannel(BaseChannel):
             )
 
             is_command = bool(message_text and message_text.strip().startswith("/"))
-            if not is_command and not self._should_respond_in_group(message_text, mentions):
+            if not is_command and not self._should_respond_in_group(
+                message_text, mentions
+            ):
                 self.logger.info(
                     "Ignoring group message (require_mention: {})",
                     self.config.group.require_mention,
@@ -893,7 +928,9 @@ class SignalChannel(BaseChannel):
         if is_group_message:
             buffer_context = self._get_group_buffer_context(chat_id)
             if buffer_context:
-                content_parts.append(f"[Recent group messages for context:]\n{buffer_context}\n---")
+                content_parts.append(
+                    f"[Recent group messages for context:]\n{buffer_context}\n---"
+                )
 
         if message_text:
             if is_group_message:
@@ -916,16 +953,24 @@ class SignalChannel(BaseChannel):
                         dest_path = media_dir / f"signal_{safe_filename(filename)}"
                         shutil.copy2(source_path, dest_path)
                         media_paths.append(str(dest_path))
-                        media_type = content_type.split("/")[0] if "/" in content_type else "file"
+                        media_type = (
+                            content_type.split("/")[0]
+                            if "/" in content_type
+                            else "file"
+                        )
                         if media_type not in ("image", "audio", "video"):
                             media_type = "file"
                         content_parts.append(f"[{media_type}: {dest_path}]")
-                        self.logger.debug("Downloaded attachment: {} -> {}", filename, dest_path)
+                        self.logger.debug(
+                            "Downloaded attachment: {} -> {}", filename, dest_path
+                        )
                     else:
                         self.logger.warning("Attachment not found: {}", source_path)
                         content_parts.append(f"[attachment: {filename} - not found]")
                 except Exception as e:
-                    self.logger.warning("Failed to process attachment {}: {}", filename, e)
+                    self.logger.warning(
+                        "Failed to process attachment {}: {}", filename, e
+                    )
                     content_parts.append(f"[attachment: {filename} - error]")
 
         content = "\n".join(content_parts) if content_parts else "[empty message]"
@@ -951,7 +996,9 @@ class SignalChannel(BaseChannel):
         """
         # Create buffer for this group if it doesn't exist
         if group_id not in self._group_buffers:
-            self._group_buffers[group_id] = deque(maxlen=self.config.group_message_buffer_size)
+            self._group_buffers[group_id] = deque(
+                maxlen=self.config.group_message_buffer_size
+            )
 
         # Add message to buffer (deque will automatically drop oldest when full)
         self._group_buffers[group_id].append(
@@ -1064,7 +1111,8 @@ class SignalChannel(BaseChannel):
         if not isinstance(value, str):
             return False
         return any(
-            candidate in self._account_id_aliases for candidate in self._normalize_signal_id(value)
+            candidate in self._account_id_aliases
+            for candidate in self._normalize_signal_id(value)
         )
 
     @staticmethod
@@ -1120,7 +1168,10 @@ class SignalChannel(BaseChannel):
             for key, child in value.items():
                 key_lower = str(key).lower()
                 if isinstance(child, str) and child:
-                    if any(token in key_lower for token in ("number", "uuid", "serviceid", "aci")):
+                    if any(
+                        token in key_lower
+                        for token in ("number", "uuid", "serviceid", "aci")
+                    ):
                         ids.append(child)
                 elif isinstance(child, dict):
                     _walk(child, depth + 1)
@@ -1169,7 +1220,9 @@ class SignalChannel(BaseChannel):
 
         return (start, 1)
 
-    def _should_respond_in_group(self, message_text: str, mentions: list[dict[str, Any]]) -> bool:
+    def _should_respond_in_group(
+        self, message_text: str, mentions: list[dict[str, Any]]
+    ) -> bool:
         """
         Determine if the bot should respond to a group message.
 
@@ -1205,13 +1258,17 @@ class SignalChannel(BaseChannel):
                 continue
             start, _ = span
             if message_text is not None and not message_text[:start].strip():
-                self.logger.debug("Accepting identifier-less leading mention as bot mention")
+                self.logger.debug(
+                    "Accepting identifier-less leading mention as bot mention"
+                )
                 return True
 
         # Some payloads omit `mentions` but still include the leading mention
         # placeholder character in the message body.
         if not mentions and self._leading_placeholder_span(message_text):
-            self.logger.debug("Accepting leading placeholder mention without mention metadata")
+            self.logger.debug(
+                "Accepting leading placeholder mention without mention metadata"
+            )
             return True
 
         # Fallback: check for configured phone number in plain text.
@@ -1364,13 +1421,17 @@ class SignalChannel(BaseChannel):
 
     async def _ensure_typing_indicators_enabled(self) -> None:
         """Enable typing indicators on the bot account."""
-        response = await self._send_request("updateConfiguration", {"typingIndicators": True})
+        response = await self._send_request(
+            "updateConfiguration", {"typingIndicators": True}
+        )
         if "error" in response:
             self.logger.warning(
                 "Failed to enable Signal typing indicators: {}", response["error"]
             )
         else:
-            self.logger.info("Signal typing indicators enabled on account configuration")
+            self.logger.info(
+                "Signal typing indicators enabled on account configuration"
+            )
 
     async def _send_request(
         self, method: str, params: dict[str, Any] | None = None

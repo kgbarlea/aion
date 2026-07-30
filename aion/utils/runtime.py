@@ -97,7 +97,9 @@ def external_lookup_signature(tool_name: str, arguments: Any) -> str | None:
         if url:
             return f"web_fetch:{url.lower()}"
     if tool_name == "web_search":
-        query = str(arguments.get("query") or arguments.get("search_term") or "").strip()
+        query = str(
+            arguments.get("query") or arguments.get("search_term") or ""
+        ).strip()
         if query:
             return f"web_search:{query.lower()}"
     return None
@@ -129,7 +131,9 @@ def repeated_external_lookup_error(
 
 # Workspace-boundary violations are soft errors, with per-target throttling.
 
-_OUTSIDE_PATH_PATTERN = re.compile(r"(?:^|[\s|>'\"])((?:/[^\s\"'>;|<]+)|(?:~[^\s\"'>;|<]+))")
+_OUTSIDE_PATH_PATTERN = re.compile(
+    r"(?:^|[\s|>'\"])((?:/[^\s\"'>;|<]+)|(?:~[^\s\"'>;|<]+))"
+)
 
 
 def workspace_violation_signature(
@@ -184,7 +188,9 @@ def repeated_workspace_violation_error(
         signature[:160],
         count,
     )
-    target = signature.split("violation:", 1)[1] if "violation:" in signature else signature
+    target = (
+        signature.split("violation:", 1)[1] if "violation:" in signature else signature
+    )
     return (
         "Error: refusing repeated workspace-bypass attempts.\n"
         f"You have tried to access '{target}' (or an equivalent path) "

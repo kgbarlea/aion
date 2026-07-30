@@ -53,7 +53,9 @@ class DiscordConfig(Base):
     enabled: bool = False
     token: str = ""
     allow_from: list[str] = Field(default_factory=list)
-    allow_channels: list[str] = Field(default_factory=list)  # Allowed channel IDs (empty = all)
+    allow_channels: list[str] = Field(
+        default_factory=list
+    )  # Allowed channel IDs (empty = all)
     intents: int = 37377
     group_policy: Literal["mention", "open"] = "mention"
     read_receipt_emoji: str = "👀"
@@ -85,7 +87,9 @@ if DISCORD_AVAILABLE:
 
         async def on_ready(self) -> None:
             self._channel._bot_user_id = str(self.user.id) if self.user else None
-            self._channel.logger.info("bot connected as user {}", self._channel._bot_user_id)
+            self._channel.logger.info(
+                "bot connected as user {}", self._channel._bot_user_id
+            )
             try:
                 synced = await self.tree.sync()
                 self._channel.logger.info("app commands synced: {}", len(synced))
@@ -98,13 +102,17 @@ if DISCORD_AVAILABLE:
         async def on_thread_delete(self, thread: discord.Thread) -> None:
             self._channel._forget_channel(thread)
 
-        async def on_thread_update(self, before: discord.Thread, after: discord.Thread) -> None:
+        async def on_thread_update(
+            self, before: discord.Thread, after: discord.Thread
+        ) -> None:
             if getattr(after, "archived", False):
                 self._channel._forget_channel(after)
             else:
                 self._channel._remember_channel(after)
 
-        async def _reply_ephemeral(self, interaction: discord.Interaction, text: str) -> bool:
+        async def _reply_ephemeral(
+            self, interaction: discord.Interaction, text: str
+        ) -> bool:
             """Send an ephemeral interaction response and report success."""
             try:
                 await interaction.response.send_message(text, ephemeral=True)
@@ -120,12 +128,16 @@ if DISCORD_AVAILABLE:
             channel_id = interaction.channel_id
             if channel_id is None:
                 return None
-            channel = getattr(interaction, "channel", None) or self.get_channel(channel_id)
+            channel = getattr(interaction, "channel", None) or self.get_channel(
+                channel_id
+            )
             if channel is None:
                 try:
                     channel = await self.fetch_channel(channel_id)
                 except Exception as e:
-                    self._channel.logger.warning("interaction channel {} unavailable: {}", channel_id, e)
+                    self._channel.logger.warning(
+                        "interaction channel {} unavailable: {}", channel_id, e
+                    )
                     return None
             self._channel._remember_channel(channel)
             return channel
@@ -153,16 +165,22 @@ if DISCORD_AVAILABLE:
             channel_id = interaction.channel_id
 
             if channel_id is None:
-                self._channel.logger.warning("slash command missing channel_id: {}", command_text)
+                self._channel.logger.warning(
+                    "slash command missing channel_id: {}", command_text
+                )
                 return
 
             if not self._channel.is_allowed(sender_id):
-                await self._reply_ephemeral(interaction, "You are not allowed to use this bot.")
+                await self._reply_ephemeral(
+                    interaction, "You are not allowed to use this bot."
+                )
                 return
 
             channel = await self._resolve_interaction_channel(interaction)
             if not await self._interaction_channel_allowed(interaction, channel):
-                await self._reply_ephemeral(interaction, "This channel is not allowed for this bot.")
+                await self._reply_ephemeral(
+                    interaction, "This channel is not allowed for this bot."
+                )
                 return
 
             await self._reply_ephemeral(interaction, f"Processing {command_text}...")
@@ -179,7 +197,9 @@ if DISCORD_AVAILABLE:
                     metadata["parent_channel_id"] = parent_channel_id
                     metadata["context_chat_id"] = parent_channel_id
                     metadata["thread_id"] = str(channel_id)
-                    session_key = f"{self._channel.name}:{parent_channel_id}:thread:{channel_id}"
+                    session_key = (
+                        f"{self._channel.name}:{parent_channel_id}:thread:{channel_id}"
+                    )
 
             await self._channel._handle_message(
                 sender_id=sender_id,
@@ -207,7 +227,9 @@ if DISCORD_AVAILABLE:
                 ) -> None:
                     await self._forward_slash_command(interaction, _command_text)
 
-            @self.tree.command(name="model", description="Show or switch runtime model preset")
+            @self.tree.command(
+                name="model", description="Show or switch runtime model preset"
+            )
             @app_commands.describe(preset="Optional model preset name, such as default")
             async def model_command(
                 interaction: discord.Interaction,
@@ -221,11 +243,15 @@ if DISCORD_AVAILABLE:
             async def help_command(interaction: discord.Interaction) -> None:
                 sender_id = str(interaction.user.id)
                 if not self._channel.is_allowed(sender_id):
-                    await self._reply_ephemeral(interaction, "You are not allowed to use this bot.")
+                    await self._reply_ephemeral(
+                        interaction, "You are not allowed to use this bot."
+                    )
                     return
                 channel = await self._resolve_interaction_channel(interaction)
                 if not await self._interaction_channel_allowed(interaction, channel):
-                    await self._reply_ephemeral(interaction, "This channel is not allowed for this bot.")
+                    await self._reply_ephemeral(
+                        interaction, "This channel is not allowed for this bot."
+                    )
                     return
                 await self._reply_ephemeral(interaction, build_help_text())
 
@@ -234,7 +260,9 @@ if DISCORD_AVAILABLE:
                 interaction: discord.Interaction,
                 error: app_commands.AppCommandError,
             ) -> None:
-                command_name = interaction.command.qualified_name if interaction.command else "?"
+                command_name = (
+                    interaction.command.qualified_name if interaction.command else "?"
+                )
                 self._channel.logger.warning(
                     "app command failed user={} channel={} cmd={} error={}",
                     interaction.user.id,
@@ -247,15 +275,21 @@ if DISCORD_AVAILABLE:
             """Send a aion outbound message using Discord transport rules."""
             channel_id = int(msg.chat_id)
 
-            channel = self._channel._known_channels.get(msg.chat_id) or self.get_channel(channel_id)
+            channel = self._channel._known_channels.get(
+                msg.chat_id
+            ) or self.get_channel(channel_id)
             if channel is None:
                 try:
                     channel = await self.fetch_channel(channel_id)
                 except Exception as e:
-                    self._channel.logger.warning("channel {} unavailable: {}", msg.chat_id, e)
+                    self._channel.logger.warning(
+                        "channel {} unavailable: {}", msg.chat_id, e
+                    )
                     return
 
-            reference, mention_settings = self._build_reply_context(channel, msg.reply_to)
+            reference, mention_settings = self._build_reply_context(
+                channel, msg.reply_to
+            )
             sent_media = False
             failed_media: list[str] = []
 
@@ -294,7 +328,9 @@ if DISCORD_AVAILABLE:
                 return False
 
             if path.stat().st_size > MAX_ATTACHMENT_BYTES:
-                self._channel.logger.warning("file too large (>20MB), skipping: {}", path.name)
+                self._channel.logger.warning(
+                    "file too large (>20MB), skipping: {}", path.name
+                )
                 return False
 
             try:
@@ -310,12 +346,16 @@ if DISCORD_AVAILABLE:
                 return False
 
         @staticmethod
-        def _build_chunks(content: str, failed_media: list[str], sent_media: bool) -> list[str]:
+        def _build_chunks(
+            content: str, failed_media: list[str], sent_media: bool
+        ) -> list[str]:
             """Build outbound text chunks, including attachment-failure fallback text."""
             chunks = split_message(content, MAX_MESSAGE_LEN)
             if chunks or not failed_media or sent_media:
                 return chunks
-            fallback = "\n".join(f"[attachment: {name} - send failed]" for name in failed_media)
+            fallback = "\n".join(
+                f"[attachment: {name} - send failed]" for name in failed_media
+            )
             return split_message(fallback, MAX_MESSAGE_LEN)
 
         def _build_reply_context(
@@ -394,7 +434,9 @@ class DiscordChannel(BaseChannel):
     async def start(self) -> None:
         """Start the Discord client."""
         if not DISCORD_AVAILABLE:
-            self.logger.error("discord.py not installed. Run: pip install aion-ai[discord]")
+            self.logger.error(
+                "discord.py not installed. Run: pip install aion-ai[discord]"
+            )
             return
 
         if not self.config.token:
@@ -486,14 +528,20 @@ class DiscordChannel(BaseChannel):
             buf = self._stream_bufs.get(chat_id)
             if not buf or buf.message is None or not buf.text:
                 return
-            if stream_id is not None and buf.stream_id is not None and buf.stream_id != stream_id:
+            if (
+                stream_id is not None
+                and buf.stream_id is not None
+                and buf.stream_id != stream_id
+            ):
                 return
             await self._finalize_stream(chat_id, buf)
             return
 
         buf = self._stream_bufs.get(chat_id)
         if buf is None or (
-            stream_id is not None and buf.stream_id is not None and buf.stream_id != stream_id
+            stream_id is not None
+            and buf.stream_id is not None
+            and buf.stream_id != stream_id
         ):
             buf = _StreamBuf(stream_id=stream_id)
             self._stream_bufs[chat_id] = buf
@@ -523,7 +571,9 @@ class DiscordChannel(BaseChannel):
             return
 
         try:
-            await buf.message.edit(content=DiscordBotClient._build_chunks(buf.text, [], False)[0])
+            await buf.message.edit(
+                content=DiscordBotClient._build_chunks(buf.text, [], False)[0]
+            )
             buf.last_edit = now
         except Exception as e:
             self.logger.warning("stream edit failed: {}", e)
@@ -538,7 +588,10 @@ class DiscordChannel(BaseChannel):
         Bot-from-bot loops are still prevented per-instance because each bot
         still ignores its own outbound messages. (#3217)
         """
-        if self._bot_user_id is not None and str(message.author.id) == self._bot_user_id:
+        if (
+            self._bot_user_id is not None
+            and str(message.author.id) == self._bot_user_id
+        ):
             return
         if self._is_system_message(message):
             return
@@ -551,7 +604,9 @@ class DiscordChannel(BaseChannel):
         if not self._should_accept_inbound(message, sender_id, content):
             return
 
-        media_paths, attachment_markers = await self._download_attachments(message.attachments)
+        media_paths, attachment_markers = await self._download_attachments(
+            message.attachments
+        )
         full_content = self._compose_inbound_content(content, attachment_markers)
         metadata = self._build_inbound_metadata(message)
         parent_channel_id = self._channel_parent_key(message.channel)
@@ -577,7 +632,9 @@ class DiscordChannel(BaseChannel):
             with suppress(Exception):
                 await message.add_reaction(self.config.working_emoji)
 
-        self._working_emoji_tasks[channel_id] = asyncio.create_task(_delayed_working_emoji())
+        self._working_emoji_tasks[channel_id] = asyncio.create_task(
+            _delayed_working_emoji()
+        )
 
         try:
             await self._handle_message(
@@ -629,7 +686,9 @@ class DiscordChannel(BaseChannel):
             self.logger.warning("final stream edit failed: {}", e)
             raise
 
-        target = getattr(buf.message, "channel", None) or await self._resolve_channel(chat_id)
+        target = getattr(buf.message, "channel", None) or await self._resolve_channel(
+            chat_id
+        )
         if target is None:
             self.logger.warning("stream follow-up target {} unavailable", chat_id)
             self._stream_bufs.pop(chat_id, None)
@@ -657,7 +716,9 @@ class DiscordChannel(BaseChannel):
             channel_ids = self._channel_allow_keys(message.channel)
             if channel_ids.isdisjoint(allow_channels):
                 return False
-        if message.guild is not None and not self._should_respond_in_group(message, content):
+        if message.guild is not None and not self._should_respond_in_group(
+            message, content
+        ):
             return False
         return True
 
@@ -699,7 +760,10 @@ class DiscordChannel(BaseChannel):
     def _is_system_message(message: discord.Message) -> bool:
         """Return True for Discord system messages that carry no user prompt."""
         message_type = getattr(message, "type", discord.MessageType.default)
-        return message_type not in {discord.MessageType.default, discord.MessageType.reply}
+        return message_type not in {
+            discord.MessageType.default,
+            discord.MessageType.reply,
+        }
 
     @staticmethod
     def _build_inbound_metadata(message: discord.Message) -> dict[str, str | None]:
@@ -726,20 +790,25 @@ class DiscordChannel(BaseChannel):
                 bot_user_id = str(self._client.user.id)
             if bot_user_id is None:
                 self.logger.debug(
-                    "message in {} ignored (bot identity unavailable)", message.channel.id
+                    "message in {} ignored (bot identity unavailable)",
+                    message.channel.id,
                 )
                 return False
 
             if any(str(user.id) == bot_user_id for user in message.mentions):
                 return True
-            if bot_user_id in {str(user_id) for user_id in getattr(message, "raw_mentions", [])}:
+            if bot_user_id in {
+                str(user_id) for user_id in getattr(message, "raw_mentions", [])
+            }:
                 return True
             if f"<@{bot_user_id}>" in content or f"<@!{bot_user_id}>" in content:
                 return True
             if self._references_bot_message(message, bot_user_id):
                 return True
 
-            self.logger.debug("message in {} ignored (bot not mentioned)", message.channel.id)
+            self.logger.debug(
+                "message in {} ignored (bot not mentioned)", message.channel.id
+            )
             return False
 
         return True
@@ -769,7 +838,9 @@ class DiscordChannel(BaseChannel):
                 except asyncio.CancelledError:
                     return
                 except Exception as e:
-                    self.logger.debug("typing indicator failed for {}: {}", channel_id, e)
+                    self.logger.debug(
+                        "typing indicator failed for {}: {}", channel_id, e
+                    )
                     return
 
         self._typing_tasks[channel_id] = asyncio.create_task(typing_loop())

@@ -129,7 +129,9 @@ def default_scope_for_webui(
             default_restrict_to_workspace,
             source_channel=_WEBUI_SCOPE_CHANNEL,
         )
-    return build_workspace_scope(default_workspace, mode, source_channel=_WEBUI_SCOPE_CHANNEL)
+    return build_workspace_scope(
+        default_workspace, mode, source_channel=_WEBUI_SCOPE_CHANNEL
+    )
 
 
 def workspaces_payload(
@@ -146,7 +148,9 @@ def workspaces_payload(
             source_channel=_WEBUI_SCOPE_CHANNEL,
         )
         if default_access_mode == "default"
-        else build_workspace_scope(default_workspace, default_access_mode, source_channel=_WEBUI_SCOPE_CHANNEL)
+        else build_workspace_scope(
+            default_workspace, default_access_mode, source_channel=_WEBUI_SCOPE_CHANNEL
+        )
     )
     return {
         "schema_version": WEBUI_WORKSPACE_STATE_SCHEMA_VERSION,
@@ -184,7 +188,10 @@ class WebUIWorkspaceController:
             return self.default_scope()
         data = self._sessions.read_session_file(session_key)
         metadata = data.get("metadata", {}) if isinstance(data, dict) else {}
-        if not isinstance(metadata, dict) or WORKSPACE_SCOPE_METADATA_KEY not in metadata:
+        if (
+            not isinstance(metadata, dict)
+            or WORKSPACE_SCOPE_METADATA_KEY not in metadata
+        ):
             return self.default_scope()
         try:
             return validate_workspace_scope_payload(
@@ -222,8 +229,13 @@ class WebUIWorkspaceController:
                 default_restrict_to_workspace=self._default_restrict_to_workspace,
                 source_channel=_WEBUI_SCOPE_CHANNEL,
             )
-        if not controls_available and scope.metadata() != self.default_scope().metadata():
-            raise WorkspaceScopeError("workspace controls are localhost-only", status=403)
+        if (
+            not controls_available
+            and scope.metadata() != self.default_scope().metadata()
+        ):
+            raise WorkspaceScopeError(
+                "workspace controls are localhost-only", status=403
+            )
         return scope
 
     def scope_for_new_chat(
@@ -270,7 +282,8 @@ class WebUIWorkspaceController:
         if (
             WORKSPACE_SCOPE_METADATA_KEY in envelope
             and chat_running
-            and scope.metadata() != self.scope_for_session_key(f"websocket:{chat_id}").metadata()
+            and scope.metadata()
+            != self.scope_for_session_key(f"websocket:{chat_id}").metadata()
         ):
             raise WorkspaceScopeError("chat_running", status=409)
         return scope

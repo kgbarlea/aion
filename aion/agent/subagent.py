@@ -36,11 +36,13 @@ class SubagentStatus:
     task_id: str
     label: str
     task_description: str
-    started_at: float          # time.monotonic()
-    phase: str = "initializing"  # initializing | awaiting_tools | tools_completed | final_response | done | error
+    started_at: float  # time.monotonic()
+    phase: str = (
+        "initializing"  # initializing | awaiting_tools | tools_completed | final_response | done | error
+    )
     iteration: int = 0
-    tool_events: list = field(default_factory=list)   # [{name, status, detail}, ...]
-    usage: dict = field(default_factory=dict)          # token usage
+    tool_events: list = field(default_factory=list)  # [{name, status, detail}, ...]
+    usage: dict = field(default_factory=dict)  # token usage
     stop_reason: str | None = None
     error: str | None = None
 
@@ -58,7 +60,9 @@ class _SubagentHook(AgentHook):
             args_str = json.dumps(tool_call.arguments, ensure_ascii=False)
             logger.debug(
                 "Subagent [{}] executing: {} with arguments: {}",
-                self._task_id, tool_call.name, args_str,
+                self._task_id,
+                tool_call.name,
+                args_str,
             )
 
     async def after_iteration(self, context: AgentHookContext) -> None:
@@ -86,7 +90,9 @@ class SubagentManager:
         disabled_skills: list[str] | None = None,
         max_iterations: int | None = None,
         max_concurrent_subagents: int | None = None,
-        llm_wall_timeout_for_session: Callable[[str | None], float | None] | None = None,
+        llm_wall_timeout_for_session: (
+            Callable[[str | None], float | None] | None
+        ) = None,
     ):
         defaults = AgentDefaults()
         self.provider = provider
@@ -129,7 +135,9 @@ class SubagentManager:
         """Build an isolated subagent tool registry via ToolLoader."""
         root = self.workspace if workspace is None else workspace
         registry = ToolRegistry()
-        cfg = tools_config if tools_config is not None else self._subagent_tools_config()
+        cfg = (
+            tools_config if tools_config is not None else self._subagent_tools_config()
+        )
         ctx = ToolContext(
             config=cfg,
             workspace=str(root.resolve()),
@@ -161,7 +169,11 @@ class SubagentManager:
         """Spawn a subagent to execute a task in the background."""
         task_id = str(uuid.uuid4())[:8]
         display_label = label or task[:30] + ("..." if len(task) > 30 else "")
-        origin = {"channel": origin_channel, "chat_id": origin_chat_id, "session_key": session_key}
+        origin = {
+            "channel": origin_channel,
+            "chat_id": origin_chat_id,
+            "session_key": session_key,
+        }
 
         status = SubagentStatus(
             task_id=task_id,
@@ -219,7 +231,11 @@ class SubagentManager:
             status.iteration = payload.get("iteration", status.iteration)
 
         try:
-            root = workspace_scope.project_path if workspace_scope is not None else self.workspace
+            root = (
+                workspace_scope.project_path
+                if workspace_scope is not None
+                else self.workspace
+            )
             cfg = None
             if workspace_scope is not None:
                 cfg = self._subagent_tools_config()
@@ -237,25 +253,31 @@ class SubagentManager:
                 if self._llm_wall_timeout_for_session
                 else None
             )
-            token = bind_workspace_scope(workspace_scope) if workspace_scope is not None else None
+            token = (
+                bind_workspace_scope(workspace_scope)
+                if workspace_scope is not None
+                else None
+            )
             try:
-                result = await self.runner.run(AgentRunSpec(
-                    initial_messages=messages,
-                    tools=tools,
-                    model=self.model,
-                    temperature=temperature,
-                    max_iterations=self.max_iterations,
-                    max_tool_result_chars=self.max_tool_result_chars,
-                    hook=_SubagentHook(task_id, status),
-                    max_iterations_message="Task completed but no final response was generated.",
-                    finalize_on_max_iterations=False,
-                    error_message=None,
-                    fail_on_tool_error=True,
-                    checkpoint_callback=_on_checkpoint,
-                    session_key=sess_key,
-                    workspace=root,
-                    llm_timeout_s=llm_timeout,
-                ))
+                result = await self.runner.run(
+                    AgentRunSpec(
+                        initial_messages=messages,
+                        tools=tools,
+                        model=self.model,
+                        temperature=temperature,
+                        max_iterations=self.max_iterations,
+                        max_tool_result_chars=self.max_tool_result_chars,
+                        hook=_SubagentHook(task_id, status),
+                        max_iterations_message="Task completed but no final response was generated.",
+                        finalize_on_max_iterations=False,
+                        error_message=None,
+                        fail_on_tool_error=True,
+                        checkpoint_callback=_on_checkpoint,
+                        session_key=sess_key,
+                        workspace=root,
+                        llm_timeout_s=llm_timeout,
+                    )
+                )
             finally:
                 if token is not None:
                     reset_workspace_scope(token)
@@ -265,26 +287,41 @@ class SubagentManager:
             if result.stop_reason == "tool_error":
                 status.tool_events = list(result.tool_events)
                 await self._announce_result(
-                    task_id, label, task,
+                    task_id,
+                    label,
+                    task,
                     self._format_partial_progress(result),
-                    origin, "error", origin_message_id,
+                    origin,
+                    "error",
+                    origin_message_id,
                 )
             elif result.stop_reason == "error":
                 await self._announce_result(
-                    task_id, label, task,
+                    task_id,
+                    label,
+                    task,
                     result.error or "Error: subagent execution failed.",
-                    origin, "error", origin_message_id,
+                    origin,
+                    "error",
+                    origin_message_id,
                 )
             else:
-                final_result = result.final_content or "Task completed but no final response was generated."
+                final_result = (
+                    result.final_content
+                    or "Task completed but no final response was generated."
+                )
                 logger.info("Subagent [{}] completed successfully", task_id)
-                await self._announce_result(task_id, label, task, final_result, origin, "ok", origin_message_id)
+                await self._announce_result(
+                    task_id, label, task, final_result, origin, "ok", origin_message_id
+                )
 
         except Exception as e:
             status.phase = "error"
             status.error = str(e)
             logger.exception("Subagent [{}] failed", task_id)
-            await self._announce_result(task_id, label, task, f"Error: {e}", origin, "error", origin_message_id)
+            await self._announce_result(
+                task_id, label, task, f"Error: {e}", origin, "error", origin_message_id
+            )
 
     async def _announce_result(
         self,
@@ -312,7 +349,9 @@ class SubagentManager:
         # session key (which accounts for unified sessions) so the result is
         # routed to the correct pending queue (mid-turn injection) instead of
         # being dispatched as a competing independent task.
-        override = origin.get("session_key") or f"{origin['channel']}:{origin['chat_id']}"
+        override = (
+            origin.get("session_key") or f"{origin['channel']}:{origin['chat_id']}"
+        )
         metadata: dict[str, Any] = {
             "injected_event": "subagent_result",
             "subagent_task_id": task_id,
@@ -329,12 +368,19 @@ class SubagentManager:
         )
 
         await self.bus.publish_inbound(msg)
-        logger.debug("Subagent [{}] announced result to {}:{}", task_id, origin['channel'], origin['chat_id'])
+        logger.debug(
+            "Subagent [{}] announced result to {}:{}",
+            task_id,
+            origin["channel"],
+            origin["chat_id"],
+        )
 
     @staticmethod
     def _format_partial_progress(result) -> str:
         completed = [e for e in result.tool_events if e["status"] == "ok"]
-        failure = next((e for e in reversed(result.tool_events) if e["status"] == "error"), None)
+        failure = next(
+            (e for e in reversed(result.tool_events) if e["status"] == "error"), None
+        )
         lines: list[str] = []
         if completed:
             lines.append("Completed steps:")
@@ -372,8 +418,11 @@ class SubagentManager:
 
     async def cancel_by_session(self, session_key: str) -> int:
         """Cancel all subagents for the given session. Returns count cancelled."""
-        tasks = [self._running_tasks[tid] for tid in self._session_tasks.get(session_key, [])
-                 if tid in self._running_tasks and not self._running_tasks[tid].done()]
+        tasks = [
+            self._running_tasks[tid]
+            for tid in self._session_tasks.get(session_key, [])
+            if tid in self._running_tasks and not self._running_tasks[tid].done()
+        ]
         for t in tasks:
             t.cancel()
         if tasks:
@@ -388,6 +437,7 @@ class SubagentManager:
         """Return the number of currently running subagents for a session."""
         tids = self._session_tasks.get(session_key, set())
         return sum(
-            1 for tid in tids
+            1
+            for tid in tids
             if tid in self._running_tasks and not self._running_tasks[tid].done()
         )

@@ -357,7 +357,9 @@ class NapcatChannel(BaseChannel):
     ) -> bool:
         if mentioned_self or replying_to_bot:
             return True
-        policy = self.config.group_policy_overrides.get(str(group_id), self.config.group_policy)
+        policy = self.config.group_policy_overrides.get(
+            str(group_id), self.config.group_policy
+        )
         if policy == "open":
             return True
         if policy == "mention":
@@ -380,7 +382,10 @@ class NapcatChannel(BaseChannel):
     # ------------------------------------------------------------------
 
     async def _on_notice(self, ev: dict[str, Any]) -> None:
-        if ev.get("notice_type") != "group_increase" or not self.config.welcome_new_members:
+        if (
+            ev.get("notice_type") != "group_increase"
+            or not self.config.welcome_new_members
+        ):
             return
 
         group_id = ev.get("group_id")
@@ -392,7 +397,11 @@ class NapcatChannel(BaseChannel):
             group_id_int = int(group_id)
             user_id_int = int(user_id)
         except (TypeError, ValueError):
-            logger.warning("napcat: invalid group_increase ids group_id={} user_id={}", group_id, user_id)
+            logger.warning(
+                "napcat: invalid group_increase ids group_id={} user_id={}",
+                group_id,
+                user_id,
+            )
             return
 
         nickname = await self._lookup_member_name(group_id_int, user_id_int)
@@ -477,7 +486,10 @@ class NapcatChannel(BaseChannel):
             logger.warning("napcat: local image not found: {}", path)
             return None
         data = await asyncio.to_thread(path.read_bytes)
-        return {"type": "image", "data": {"file": "base64://" + base64.b64encode(data).decode()}}
+        return {
+            "type": "image",
+            "data": {"file": "base64://" + base64.b64encode(data).decode()},
+        }
 
     async def _call_action(
         self,
@@ -493,7 +505,10 @@ class NapcatChannel(BaseChannel):
         self._pending[echo] = fut
         try:
             await self._ws.send(
-                json.dumps({"action": action, "params": params, "echo": echo}, ensure_ascii=False)
+                json.dumps(
+                    {"action": action, "params": params, "echo": echo},
+                    ensure_ascii=False,
+                )
             )
             resp = await asyncio.wait_for(fut, timeout=timeout)
             status = resp.get("status")
@@ -540,10 +555,14 @@ class NapcatChannel(BaseChannel):
         try:
             async with self._http.get(url, allow_redirects=False) as resp:
                 if 300 <= resp.status < 400:
-                    logger.warning("napcat: image download redirect rejected url={}", url)
+                    logger.warning(
+                        "napcat: image download redirect rejected url={}", url
+                    )
                     return None
                 if resp.status >= 400:
-                    logger.warning("napcat: image download status={} url={}", resp.status, url)
+                    logger.warning(
+                        "napcat: image download status={} url={}", resp.status, url
+                    )
                     return None
                 # Stream until EOF, capping memory at max_bytes. Don't use
                 # content.read(max_bytes+1) — it returns only what's currently
@@ -557,7 +576,9 @@ class NapcatChannel(BaseChannel):
                         break
                 if truncated:
                     logger.warning(
-                        "napcat: image exceeds max_image_bytes={} url={}", max_bytes, url
+                        "napcat: image exceeds max_image_bytes={} url={}",
+                        max_bytes,
+                        url,
                     )
                     return None
                 data = bytes(buf)

@@ -91,6 +91,7 @@ def _decode_api_key(raw_key: str) -> str | None:
 def _default_model_name_from_config() -> str | None:
     try:
         from aion.config.loader import load_config
+
         model = load_config().resolve_preset().model.strip()
         return model or None
     except Exception as e:
@@ -246,9 +247,13 @@ class GatewayHTTPHandler:
                 "too many outstanding issued tokens ({}), rejecting issuance",
                 len(self.tokens.issued_tokens),
             )
-            return _http_json_response({"error": "too many outstanding tokens"}, status=429)
+            return _http_json_response(
+                {"error": "too many outstanding tokens"}, status=429
+            )
         token_value = self.tokens.issue_token(self.config.token_ttl_s)
-        return _http_json_response(token_response_payload(token_value, self.config.token_ttl_s))
+        return _http_json_response(
+            token_response_payload(token_value, self.config.token_ttl_s)
+        )
 
     # -- Bootstrap ----------------------------------------------------------
 
@@ -373,7 +378,9 @@ class GatewayHTTPHandler:
         session_messages: list[dict[str, Any]] | None = None
         if self.session_manager is not None:
             session_data = self.session_manager.read_session_file(decoded_key)
-            raw_messages = session_data.get("messages") if isinstance(session_data, dict) else None
+            raw_messages = (
+                session_data.get("messages") if isinstance(session_data, dict) else None
+            )
             if isinstance(raw_messages, list):
                 session_messages = [m for m in raw_messages if isinstance(m, dict)]
         query = _parse_query(request.path)
@@ -585,7 +592,10 @@ class GatewayHTTPHandler:
         ctype, _ = mimetypes.guess_type(candidate.name)
         if ctype is None:
             ctype = "application/octet-stream"
-        if ctype.startswith("text/") or ctype in {"application/javascript", "application/json"}:
+        if ctype.startswith("text/") or ctype in {
+            "application/javascript",
+            "application/json",
+        }:
             ctype = f"{ctype}; charset=utf-8"
         if candidate.name == "index.html":
             cache = "no-cache"
@@ -597,6 +607,7 @@ class GatewayHTTPHandler:
             content_type=ctype,
             extra_headers=[("Cache-Control", cache)],
         )
+
 
 def _is_websocket_channel_session_key(key: str) -> bool:
     return key.startswith("websocket:")

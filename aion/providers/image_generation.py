@@ -83,7 +83,9 @@ def _b64_image_data_url(value: str) -> str:
     try:
         raw = base64.b64decode(encoded, validate=True)
     except binascii.Error as exc:
-        raise ImageGenerationError("generated image payload was not valid base64") from exc
+        raise ImageGenerationError(
+            "generated image payload was not valid base64"
+        ) from exc
     mime = detect_image_mime(raw)
     if mime is None:
         raise ImageGenerationError("generated image payload was not a supported image")
@@ -122,11 +124,15 @@ async def _download_image_data_url(
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
         detail = response.text[:500]
-        raise ImageGenerationError(f"failed to download generated image: {detail}") from exc
+        raise ImageGenerationError(
+            f"failed to download generated image: {detail}"
+        ) from exc
     raw = response.content
     mime = detect_image_mime(raw)
     if mime is None:
-        raise ImageGenerationError("generated image URL did not return a supported image")
+        raise ImageGenerationError(
+            "generated image URL did not return a supported image"
+        )
     encoded = base64.b64encode(raw).decode("ascii")
     return f"data:{mime};base64,{encoded}"
 
@@ -272,7 +278,10 @@ class OpenRouterImageGenerationClient(ImageGenerationProvider):
         if references:
             blocks: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
             blocks.extend(
-                {"type": "image_url", "image_url": {"url": image_path_to_data_url(path)}}
+                {
+                    "type": "image_url",
+                    "image_url": {"url": image_path_to_data_url(path)},
+                }
                 for path in references
             )
             content = blocks
@@ -307,7 +316,9 @@ class OpenRouterImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:500]
-            raise ImageGenerationError(f"OpenRouter image generation failed: {detail}") from exc
+            raise ImageGenerationError(
+                f"OpenRouter image generation failed: {detail}"
+            ) from exc
 
         data = response.json()
         images: list[str] = []
@@ -322,7 +333,9 @@ class OpenRouterImageGenerationClient(ImageGenerationProvider):
                 if not isinstance(image, dict):
                     continue
                 image_url = image.get("image_url") or image.get("imageUrl") or {}
-                url_value = image_url.get("url") if isinstance(image_url, dict) else None
+                url_value = (
+                    image_url.get("url") if isinstance(image_url, dict) else None
+                )
                 if isinstance(url_value, str) and url_value.startswith("data:image/"):
                     images.append(url_value)
 
@@ -417,13 +430,17 @@ class AIHubMixImageGenerationClient(ImageGenerationProvider):
         except httpx.TimeoutException as exc:
             raise ImageGenerationError("AIHubMix image generation timed out") from exc
         except httpx.RequestError as exc:
-            raise ImageGenerationError(f"AIHubMix image generation request failed: {exc}") from exc
+            raise ImageGenerationError(
+                f"AIHubMix image generation request failed: {exc}"
+            ) from exc
 
         try:
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:500]
-            raise ImageGenerationError(f"AIHubMix image generation failed: {detail}") from exc
+            raise ImageGenerationError(
+                f"AIHubMix image generation failed: {detail}"
+            ) from exc
 
         payload = response.json()
         images = await _aihubmix_images_from_payload(client, payload)
@@ -453,7 +470,9 @@ def _round_to_multiple(value: float, multiple: int = 8) -> int:
     return max(multiple, rounded)
 
 
-def _ollama_dimensions(aspect_ratio: str | None, image_size: str | None) -> tuple[int, int]:
+def _ollama_dimensions(
+    aspect_ratio: str | None, image_size: str | None
+) -> tuple[int, int]:
     if image_size:
         size = image_size.strip()
         explicit = _OLLAMA_EXPLICIT_SIZE_RE.fullmatch(size)
@@ -655,7 +674,11 @@ class GeminiImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = _http_error_detail(response)
-            logger.error("Gemini Imagen generation failed (HTTP {}): {}", response.status_code, detail)
+            logger.error(
+                "Gemini Imagen generation failed (HTTP {}): {}",
+                response.status_code,
+                detail,
+            )
             raise ImageGenerationError(
                 f"Gemini Imagen generation failed (HTTP {response.status_code}): {detail}"
             ) from exc
@@ -704,7 +727,11 @@ class GeminiImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = _http_error_detail(response)
-            logger.error("Gemini image generation failed (HTTP {}): {}", response.status_code, detail)
+            logger.error(
+                "Gemini image generation failed (HTTP {}): {}",
+                response.status_code,
+                detail,
+            )
             raise ImageGenerationError(
                 f"Gemini image generation failed (HTTP {response.status_code}): {detail}"
             ) from exc
@@ -768,7 +795,9 @@ async def _aihubmix_images_from_payload(
         elif b64_json is not None:
             await collect(b64_json)
 
-        bytes_base64 = value.get("bytesBase64") or value.get("bytes_base64") or value.get("base64")
+        bytes_base64 = (
+            value.get("bytesBase64") or value.get("bytes_base64") or value.get("base64")
+        )
         if isinstance(bytes_base64, str) and bytes_base64:
             images.append(_b64_image_data_url(bytes_base64))
 
@@ -871,13 +900,17 @@ class MiniMaxImageGenerationClient(ImageGenerationProvider):
         except httpx.TimeoutException as exc:
             raise ImageGenerationError("MiniMax image generation timed out") from exc
         except httpx.RequestError as exc:
-            raise ImageGenerationError(f"MiniMax image generation request failed: {exc}") from exc
+            raise ImageGenerationError(
+                f"MiniMax image generation request failed: {exc}"
+            ) from exc
 
         try:
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:500]
-            raise ImageGenerationError(f"MiniMax image generation failed: {detail}") from exc
+            raise ImageGenerationError(
+                f"MiniMax image generation failed: {detail}"
+            ) from exc
 
         payload = response.json()
         images = _minimax_images_from_payload(payload)
@@ -999,7 +1032,11 @@ class OpenAIImageGenerationClient(ImageGenerationProvider):
         # Drop null-valued params so extraBody can opt out of defaults like response_format.
         body = {key: value for key, value in body.items() if value is not None}
 
-        logger.info("OpenAI Images API request: POST {}/images/generations body={}", self.api_base, body)
+        logger.info(
+            "OpenAI Images API request: POST {}/images/generations body={}",
+            self.api_base,
+            body,
+        )
 
         response = await self._http_post(
             f"{self.api_base}/images/generations",
@@ -1011,14 +1048,19 @@ class OpenAIImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:1000]
-            logger.error("OpenAI Images API error ({}): {}", response.status_code, detail)
+            logger.error(
+                "OpenAI Images API error ({}): {}", response.status_code, detail
+            )
             raise ImageGenerationError(
                 f"OpenAI image generation failed (HTTP {response.status_code}): {detail}"
             ) from exc
 
         payload = response.json()
-        logger.info("OpenAI Images API response ({}): {}", response.status_code,
-                       {k: v for k, v in payload.items() if k != "data"})
+        logger.info(
+            "OpenAI Images API response ({}): {}",
+            response.status_code,
+            {k: v for k, v in payload.items() if k != "data"},
+        )
 
         client = self._client
         owns_client = client is None
@@ -1039,9 +1081,7 @@ class CustomImageGenerationClient(ImageGenerationProvider):
     """OpenAI-compatible Images API for user-configured custom providers."""
 
     provider_name = "custom"
-    missing_base_message = (
-        "Custom image generation API base is not configured. Set providers.custom.apiBase."
-    )
+    missing_base_message = "Custom image generation API base is not configured. Set providers.custom.apiBase."
 
     def _default_base_url(self) -> str:
         return ""
@@ -1092,7 +1132,11 @@ class CustomImageGenerationClient(ImageGenerationProvider):
         }
         body.update(self.extra_body)
 
-        logger.info("Custom Images API request: POST {}/images/generations body={}", self.api_base, body)
+        logger.info(
+            "Custom Images API request: POST {}/images/generations body={}",
+            self.api_base,
+            body,
+        )
 
         response = await self._http_post(
             f"{self.api_base}/images/generations",
@@ -1104,14 +1148,19 @@ class CustomImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:1000]
-            logger.error("Custom Images API error ({}): {}", response.status_code, detail)
+            logger.error(
+                "Custom Images API error ({}): {}", response.status_code, detail
+            )
             raise ImageGenerationError(
                 f"Custom image generation failed (HTTP {response.status_code}): {detail}"
             ) from exc
 
         payload = response.json()
-        logger.info("Custom Images API response ({}): {}", response.status_code,
-                       {k: v for k, v in payload.items() if k != "data"})
+        logger.info(
+            "Custom Images API response ({}): {}",
+            response.status_code,
+            {k: v for k, v in payload.items() if k != "data"},
+        )
 
         client = self._client
         owns_client = client is None
@@ -1143,8 +1192,7 @@ class CodexImageGenerationClient(ImageGenerationProvider):
 
     provider_name = "openai_codex"
     missing_key_message = (
-        "Codex OAuth token is unavailable. "
-        "Log in with Codex subscription first."
+        "Codex OAuth token is unavailable. " "Log in with Codex subscription first."
     )
 
     def _default_base_url(self) -> str:
@@ -1210,8 +1258,11 @@ class CodexImageGenerationClient(ImageGenerationProvider):
         }
         body.update(self.extra_body)
 
-        logger.info("Codex Responses API request: POST {}/codex/responses body={}",
-                       self.api_base, {k: v for k, v in body.items() if k != "input"})
+        logger.info(
+            "Codex Responses API request: POST {}/codex/responses body={}",
+            self.api_base,
+            {k: v for k, v in body.items() if k != "input"},
+        )
 
         response = await self._http_post(
             f"{self.api_base}/codex/responses",
@@ -1223,7 +1274,9 @@ class CodexImageGenerationClient(ImageGenerationProvider):
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:1000]
-            logger.error("Codex Responses API error ({}): {}", response.status_code, detail)
+            logger.error(
+                "Codex Responses API error ({}): {}", response.status_code, detail
+            )
             raise ImageGenerationError(
                 f"Codex image generation failed (HTTP {response.status_code}): {detail}"
             ) from exc
@@ -1326,12 +1379,20 @@ def _codex_responses_images_from_payload(payload: dict[str, Any]) -> list[str]:
             continue
         result = item.get("result")
         if isinstance(result, str):
-            images.append(result if result.startswith("data:image/") else _b64_image_data_url(result))
+            images.append(
+                result
+                if result.startswith("data:image/")
+                else _b64_image_data_url(result)
+            )
             continue
         if isinstance(result, dict):
             image_url = result.get("image_url") or result.get("image") or ""
             if isinstance(image_url, str):
-                images.append(image_url if image_url.startswith("data:image/") else _b64_image_data_url(image_url))
+                images.append(
+                    image_url
+                    if image_url.startswith("data:image/")
+                    else _b64_image_data_url(image_url)
+                )
     return images
 
 
@@ -1628,17 +1689,23 @@ class ZhipuImageGenerationClient(ImageGenerationProvider):
         url: str,
     ) -> GeneratedImageResponse:
         try:
-            response = await self._http_post(url, headers=headers, body=body, client=client)
+            response = await self._http_post(
+                url, headers=headers, body=body, client=client
+            )
         except httpx.TimeoutException as exc:
             raise ImageGenerationError("Zhipu image generation timed out") from exc
         except httpx.RequestError as exc:
-            raise ImageGenerationError(f"Zhipu image generation request failed: {exc}") from exc
+            raise ImageGenerationError(
+                f"Zhipu image generation request failed: {exc}"
+            ) from exc
 
         try:
             response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             detail = response.text[:500]
-            raise ImageGenerationError(f"Zhipu image generation failed: {detail}") from exc
+            raise ImageGenerationError(
+                f"Zhipu image generation failed: {detail}"
+            ) from exc
 
         payload = response.json()
         images = await _zhipu_images_from_payload(client, payload)

@@ -45,6 +45,7 @@ def _version_payload() -> dict[str, Any]:
         "current": __version__,
     }
 
+
 _RUNTIME_CAPABILITIES = {
     "can_restart_engine": False,
     "can_pick_folder": False,
@@ -201,7 +202,9 @@ def decorate_settings_payload(
     sections = restart_required_sections
     if sections is None:
         raw_sections = payload.get("restart_required_sections") or []
-        sections = [str(section) for section in raw_sections if isinstance(section, str)]
+        sections = [
+            str(section) for section in raw_sections if isinstance(section, str)
+        ]
     sections = sorted(dict.fromkeys(sections))
     result = dict(payload)
     result["surface"] = surface_value
@@ -272,7 +275,12 @@ def _provider_requires_api_key(spec: Any) -> bool:
 
 def _oauth_provider_status(spec: Any) -> dict[str, Any]:
     if not getattr(spec, "is_oauth", False):
-        return {"configured": False, "account": None, "expires_at": None, "login_supported": False}
+        return {
+            "configured": False,
+            "account": None,
+            "expires_at": None,
+            "login_supported": False,
+        }
 
     if spec.name == "openai_codex":
         try:
@@ -297,7 +305,9 @@ def _oauth_provider_status(spec: Any) -> dict[str, Any]:
 
     if spec.name == "github_copilot":
         try:
-            from aion.providers.github_copilot_provider import get_github_copilot_login_status
+            from aion.providers.github_copilot_provider import (
+                get_github_copilot_login_status,
+            )
         except Exception:
             return {
                 "configured": False,
@@ -309,13 +319,20 @@ def _oauth_provider_status(spec: Any) -> dict[str, Any]:
         with suppress(Exception):
             token = get_github_copilot_login_status()
         return {
-            "configured": bool(token and token.access and token.expires > int(time.time() * 1000)),
+            "configured": bool(
+                token and token.access and token.expires > int(time.time() * 1000)
+            ),
             "account": getattr(token, "account_id", None) if token else None,
             "expires_at": getattr(token, "expires", None) if token else None,
             "login_supported": True,
         }
 
-    return {"configured": False, "account": None, "expires_at": None, "login_supported": False}
+    return {
+        "configured": False,
+        "account": None,
+        "expires_at": None,
+        "login_supported": False,
+    }
 
 
 def _provider_configured_for_settings(spec: Any, provider_config: Any) -> bool:
@@ -385,7 +402,11 @@ def _model_row_payload(row: Any) -> dict[str, Any] | None:
     owned_by: str | None = None
     if isinstance(row, dict):
         raw_label = row.get("display_name") or row.get("label") or row.get("name")
-        if isinstance(raw_label, str) and raw_label.strip() and raw_label.strip() != model_id:
+        if (
+            isinstance(raw_label, str)
+            and raw_label.strip()
+            and raw_label.strip() != model_id
+        ):
             label = raw_label.strip()
         raw_owner = row.get("owned_by") or row.get("owner") or row.get("organization")
         if isinstance(raw_owner, str) and raw_owner.strip():
@@ -456,7 +477,9 @@ def provider_models_payload(query: QueryParams) -> dict[str, Any]:
     if provider_config is None:
         raise WebUISettingsError("unknown provider")
 
-    api_base = _resolve_env_placeholders(provider_config.api_base) or spec.default_api_base
+    api_base = (
+        _resolve_env_placeholders(provider_config.api_base) or spec.default_api_base
+    )
     if spec.name == "openai" and not api_base:
         api_base = "https://api.openai.com/v1"
     if not api_base:
@@ -562,9 +585,8 @@ def _validate_configured_provider(config: Any, provider: str) -> None:
     if spec.is_transcription_only:
         raise WebUISettingsError("provider does not support chat models")
     provider_config = getattr(config.providers, provider, None)
-    if (
-        provider_config is None
-        or not _provider_configured_for_settings(spec, provider_config)
+    if provider_config is None or not _provider_configured_for_settings(
+        spec, provider_config
     ):
         raise WebUISettingsError("provider is not configured")
 
@@ -584,7 +606,9 @@ def _image_generation_provider_rows(config: Any) -> list[dict[str, Any]]:
                 "name": name,
                 "label": spec.label if spec is not None else name,
                 "configured": configured,
-                "auth_type": "oauth" if spec is not None and spec.is_oauth else "api_key",
+                "auth_type": (
+                    "oauth" if spec is not None and spec.is_oauth else "api_key"
+                ),
                 "api_key_hint": _mask_secret_hint(
                     getattr(provider_config, "api_key", None)
                 ),
@@ -602,14 +626,20 @@ def _transcription_provider_rows(config: Any) -> list[dict[str, Any]]:
     for name in transcription_provider_names():
         spec = find_by_name(name)
         provider_config = getattr(config.providers, name, None)
-        rows.append({
-            "name": name,
-            "label": spec.label if spec is not None else name,
-            "configured": bool(getattr(provider_config, "api_key", None)),
-            "api_key_hint": _mask_secret_hint(getattr(provider_config, "api_key", None)),
-            "api_base": getattr(provider_config, "api_base", None),
-            "default_api_base": spec.default_api_base if spec and spec.default_api_base else None,
-        })
+        rows.append(
+            {
+                "name": name,
+                "label": spec.label if spec is not None else name,
+                "configured": bool(getattr(provider_config, "api_key", None)),
+                "api_key_hint": _mask_secret_hint(
+                    getattr(provider_config, "api_key", None)
+                ),
+                "api_base": getattr(provider_config, "api_base", None),
+                "default_api_base": (
+                    spec.default_api_base if spec and spec.default_api_base else None
+                ),
+            }
+        )
     return rows
 
 
@@ -837,7 +867,9 @@ def update_agent_settings(query: QueryParams) -> dict[str, Any]:
     restart_required = False
 
     if "model_preset" in query or "modelPreset" in query:
-        preset = (_query_first_alias(query, "model_preset", "modelPreset") or "").strip()
+        preset = (
+            _query_first_alias(query, "model_preset", "modelPreset") or ""
+        ).strip()
         preset_value = None if not preset or preset == "default" else preset
         if preset_value is not None and preset_value not in config.model_presets:
             raise WebUISettingsError("unknown model preset")
@@ -915,7 +947,9 @@ def update_agent_settings(query: QueryParams) -> dict[str, Any]:
         try:
             parsed = int(tool_hint_max_length)
         except ValueError:
-            raise WebUISettingsError("tool_hint_max_length must be an integer") from None
+            raise WebUISettingsError(
+                "tool_hint_max_length must be an integer"
+            ) from None
         if parsed < 20 or parsed > 500:
             raise WebUISettingsError("tool_hint_max_length must be between 20 and 500")
         if defaults.tool_hint_max_length != parsed:
@@ -1054,7 +1088,9 @@ def update_provider_settings(query: QueryParams) -> dict[str, Any]:
             try:
                 parsed_api_type = type(provider_config)(api_type=api_type).api_type
             except Exception:
-                raise WebUISettingsError("api_type must be auto, chat_completions, or responses") from None
+                raise WebUISettingsError(
+                    "api_type must be auto, chat_completions, or responses"
+                ) from None
             if provider_config.api_type != parsed_api_type:
                 provider_config.api_type = parsed_api_type
                 changed = True
@@ -1083,7 +1119,9 @@ def login_oauth_provider(query: QueryParams) -> dict[str, Any]:
         try:
             from oauth_cli_kit import get_token, login_oauth_interactive
         except ImportError:
-            raise WebUISettingsError("oauth_cli_kit is not installed", status=500) from None
+            raise WebUISettingsError(
+                "oauth_cli_kit is not installed", status=500
+            ) from None
 
         token = None
         with suppress(Exception):
@@ -1105,7 +1143,9 @@ def login_oauth_provider(query: QueryParams) -> dict[str, Any]:
                 login_github_copilot,
             )
         except ImportError:
-            raise WebUISettingsError("GitHub Copilot OAuth support is unavailable", status=500) from None
+            raise WebUISettingsError(
+                "GitHub Copilot OAuth support is unavailable", status=500
+            ) from None
 
         token = get_github_copilot_login_status()
         if not token:
@@ -1130,13 +1170,19 @@ def logout_oauth_provider(query: QueryParams) -> dict[str, Any]:
             from oauth_cli_kit.providers import OPENAI_CODEX_PROVIDER
             from oauth_cli_kit.storage import FileTokenStorage
         except ImportError:
-            raise WebUISettingsError("oauth_cli_kit is not installed", status=500) from None
-        token_path = FileTokenStorage(token_filename=OPENAI_CODEX_PROVIDER.token_filename).get_token_path()
+            raise WebUISettingsError(
+                "oauth_cli_kit is not installed", status=500
+            ) from None
+        token_path = FileTokenStorage(
+            token_filename=OPENAI_CODEX_PROVIDER.token_filename
+        ).get_token_path()
     elif spec.name == "github_copilot":
         try:
             from aion.providers.github_copilot_provider import get_storage
         except ImportError:
-            raise WebUISettingsError("GitHub Copilot OAuth support is unavailable", status=500) from None
+            raise WebUISettingsError(
+                "GitHub Copilot OAuth support is unavailable", status=500
+            ) from None
         token_path = get_storage().get_token_path()
     else:
         raise WebUISettingsError("OAuth logout is not supported for this provider")
@@ -1148,20 +1194,32 @@ def logout_oauth_provider(query: QueryParams) -> dict[str, Any]:
 
 
 def update_network_safety_settings(query: QueryParams) -> dict[str, Any]:
-    raw_allow = (
-        _query_first_alias(query, "webui_allow_local_service_access", "webuiAllowLocalServiceAccess")
-        or _query_first_alias(query, "allow_local_preview_access", "allowLocalPreviewAccess")
+    raw_allow = _query_first_alias(
+        query, "webui_allow_local_service_access", "webuiAllowLocalServiceAccess"
+    ) or _query_first_alias(
+        query, "allow_local_preview_access", "allowLocalPreviewAccess"
     )
-    raw_default_access_mode = _query_first_alias(query, "webui_default_access_mode", "webuiDefaultAccessMode")
+    raw_default_access_mode = _query_first_alias(
+        query, "webui_default_access_mode", "webuiDefaultAccessMode"
+    )
     if raw_allow is None and raw_default_access_mode is None:
-        raise WebUISettingsError("webui_allow_local_service_access or webui_default_access_mode is required")
+        raise WebUISettingsError(
+            "webui_allow_local_service_access or webui_default_access_mode is required"
+        )
 
     config = load_config()
     changed = False
     if raw_allow is not None:
-        webui_allow_local_service_access = _parse_bool(raw_allow, "webui_allow_local_service_access")
-        if config.tools.webui_allow_local_service_access != webui_allow_local_service_access:
-            config.tools.webui_allow_local_service_access = webui_allow_local_service_access
+        webui_allow_local_service_access = _parse_bool(
+            raw_allow, "webui_allow_local_service_access"
+        )
+        if (
+            config.tools.webui_allow_local_service_access
+            != webui_allow_local_service_access
+        ):
+            config.tools.webui_allow_local_service_access = (
+                webui_allow_local_service_access
+            )
             changed = True
 
     if changed:
@@ -1171,7 +1229,9 @@ def update_network_safety_settings(query: QueryParams) -> dict[str, Any]:
         if default_access_mode == "restricted":
             default_access_mode = "default"
         if default_access_mode not in {"default", "full"}:
-            raise WebUISettingsError("webui_default_access_mode must be default or full")
+            raise WebUISettingsError(
+                "webui_default_access_mode must be default or full"
+            )
         try:
             write_webui_default_access_mode(default_access_mode)
         except ValueError as exc:
@@ -1215,7 +1275,11 @@ def update_web_search_settings(query: QueryParams) -> dict[str, Any]:
     elif credential == "base_url":
         base_url = _query_first_alias(query, "base_url", "baseUrl")
         base_url = base_url.strip() if base_url is not None else None
-        if not base_url and previous_provider == provider_name and search_config.base_url:
+        if (
+            not base_url
+            and previous_provider == provider_name
+            and search_config.base_url
+        ):
             base_url = search_config.base_url
         if not base_url:
             raise WebUISettingsError("base_url is required")
@@ -1400,7 +1464,9 @@ def update_transcription_settings(query: QueryParams) -> dict[str, Any]:
     if language is not None:
         language = language.strip().lower() or None
         if language is not None and not re.fullmatch(r"[a-z]{2,3}", language):
-            raise WebUISettingsError("transcription language must be 2-3 lowercase letters")
+            raise WebUISettingsError(
+                "transcription language must be 2-3 lowercase letters"
+            )
         if transcription.language != language:
             transcription.language = language
             changed = True

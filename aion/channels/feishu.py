@@ -61,6 +61,7 @@ def _load_lark_runtime() -> tuple[Any, str, str]:
 
     return lark, FEISHU_DOMAIN, LARK_DOMAIN
 
+
 # Message type display mapping
 MSG_TYPE_MAP = {
     "image": "[image]",
@@ -126,7 +127,9 @@ def _extract_interactive_content(content: dict) -> list[str]:
     if header:
         header_title = header.get("title", {})
         if isinstance(header_title, dict):
-            header_text = header_title.get("content", "") or header_title.get("text", "")
+            header_text = header_title.get("content", "") or header_title.get(
+                "text", ""
+            )
             if header_text:
                 parts.append(f"title: {header_text}")
 
@@ -183,7 +186,9 @@ def _extract_element_content(element: dict) -> list[str]:
 
     elif tag == "img":
         alt = element.get("alt", {})
-        parts.append(alt.get("content", "[image]") if isinstance(alt, dict) else "[image]")
+        parts.append(
+            alt.get("content", "[image]") if isinstance(alt, dict) else "[image]"
+        )
 
     elif tag == "note":
         for ne in element.get("elements", []):
@@ -287,13 +292,19 @@ class FeishuConfig(Base):
     verification_token: str = ""
     allow_from: list[str] = Field(default_factory=list)
     react_emoji: str = "THUMBSUP"
-    done_emoji: str | None = None  # Emoji to show when task is completed (e.g., "DONE", "OK")
+    done_emoji: str | None = (
+        None  # Emoji to show when task is completed (e.g., "DONE", "OK")
+    )
     tool_hint_prefix: str = "\U0001f527"  # Prefix for inline tool hints (default: 🔧)
     group_policy: Literal["open", "mention"] = "mention"
-    reply_to_message: bool = False  # If True, bot replies quote the user's original message
+    reply_to_message: bool = (
+        False  # If True, bot replies quote the user's original message
+    )
     streaming: bool = True
     domain: Literal["feishu", "lark"] = "feishu"  # Set to "lark" for international Lark
-    topic_isolation: bool = True  # If True, each topic in group chat gets its own session (isolation)
+    topic_isolation: bool = (
+        True  # If True, each topic in group chat gets its own session (isolation)
+    )
 
 
 _STREAM_ELEMENT_ID = "streaming_md"
@@ -338,7 +349,9 @@ class FeishuChannel(BaseChannel):
         self._client: Any = None
         self._ws_client: Any = None
         self._ws_thread: threading.Thread | None = None
-        self._processed_message_ids: OrderedDict[str, None] = OrderedDict()  # Ordered dedup cache
+        self._processed_message_ids: OrderedDict[str, None] = (
+            OrderedDict()
+        )  # Ordered dedup cache
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stream_bufs: dict[str, _FeishuStreamBuf] = {}
         self._bot_open_id: str | None = None
@@ -383,10 +396,14 @@ class FeishuChannel(BaseChannel):
             self.config.verification_token or "",
         ).register_p2_im_message_receive_v1(self._on_message_sync)
         builder = self._register_optional_event(
-            builder, "register_p2_im_message_reaction_created_v1", self._on_reaction_created
+            builder,
+            "register_p2_im_message_reaction_created_v1",
+            self._on_reaction_created,
         )
         builder = self._register_optional_event(
-            builder, "register_p2_im_message_reaction_deleted_v1", self._on_reaction_deleted
+            builder,
+            "register_p2_im_message_reaction_deleted_v1",
+            self._on_reaction_deleted,
         )
         builder = self._register_optional_event(
             builder, "register_p2_im_message_message_read_v1", self._on_message_read
@@ -459,7 +476,9 @@ class FeishuChannel(BaseChannel):
         if self._bot_open_id:
             self.logger.info("bot open_id: {}", self._bot_open_id)
         else:
-            self.logger.warning("Could not fetch bot open_id; @mention matching may be inaccurate")
+            self.logger.warning(
+                "Could not fetch bot open_id; @mention matching may be inaccurate"
+            )
 
         self.logger.info("bot started with WebSocket long connection")
         self.logger.info("No public IP required - using WebSocket to receive events")
@@ -498,7 +517,9 @@ class FeishuChannel(BaseChannel):
                 data = json.loads(response.raw.content)
                 bot = (data.get("data") or data).get("bot") or data.get("bot") or {}
                 return bot.get("open_id")
-            self.logger.warning("Failed to get bot info: code={}, msg={}", response.code, response.msg)
+            self.logger.warning(
+                "Failed to get bot info: code={}, msg={}", response.code, response.msg
+            )
             return None
         except Exception as e:
             self.logger.warning("Error fetching bot info: {}", e)
@@ -622,17 +643,23 @@ class FeishuChannel(BaseChannel):
 
             if not response.success():
                 self.logger.warning(
-                    "Failed to add reaction: code={}, msg={}", response.code, response.msg
+                    "Failed to add reaction: code={}, msg={}",
+                    response.code,
+                    response.msg,
                 )
                 return None
             else:
-                self.logger.debug("Added {} reaction to message {}", emoji_type, message_id)
+                self.logger.debug(
+                    "Added {} reaction to message {}", emoji_type, message_id
+                )
                 return response.data.reaction_id if response.data else None
         except Exception as e:
             self.logger.warning("Error adding reaction: {}", e)
             return None
 
-    async def _add_reaction(self, message_id: str, emoji_type: str = "THUMBSUP") -> str | None:
+    async def _add_reaction(
+        self, message_id: str, emoji_type: str = "THUMBSUP"
+    ) -> str | None:
         """Add a reaction emoji to a message.
 
         Returns the reaction_id on success, None on failure.
@@ -645,7 +672,9 @@ class FeishuChannel(BaseChannel):
             return None
 
         loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(None, self._add_reaction_sync, message_id, emoji_type)
+        return await loop.run_in_executor(
+            None, self._add_reaction_sync, message_id, emoji_type
+        )
 
     def _remove_reaction_sync(self, message_id: str, reaction_id: str) -> None:
         """Sync helper for removing reaction (runs in thread pool)."""
@@ -661,10 +690,14 @@ class FeishuChannel(BaseChannel):
 
             response = self._client.im.v1.message_reaction.delete(request)
             if response.success():
-                self.logger.debug("Removed reaction {} from message {}", reaction_id, message_id)
+                self.logger.debug(
+                    "Removed reaction {} from message {}", reaction_id, message_id
+                )
             else:
                 self.logger.debug(
-                    "Failed to remove reaction: code={}, msg={}", response.code, response.msg
+                    "Failed to remove reaction: code={}, msg={}",
+                    response.code,
+                    response.msg,
                 )
         except Exception as e:
             self.logger.debug("Error removing reaction: {}", e)
@@ -679,7 +712,9 @@ class FeishuChannel(BaseChannel):
             return
 
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, self._remove_reaction_sync, message_id, reaction_id)
+        await loop.run_in_executor(
+            None, self._remove_reaction_sync, message_id, reaction_id
+        )
 
     def _on_background_task_done(self, task: asyncio.Task) -> None:
         """Callback: remove from tracking set and log unhandled exceptions."""
@@ -746,7 +781,9 @@ class FeishuChannel(BaseChannel):
     @classmethod
     def _parse_md_table(cls, table_text: str) -> dict | None:
         """Parse a markdown table into a Feishu table element."""
-        lines = [_line.strip() for _line in table_text.strip().split("\n") if _line.strip()]
+        lines = [
+            _line.strip() for _line in table_text.strip().split("\n") if _line.strip()
+        ]
         if len(lines) < 3:
             return None
 
@@ -754,7 +791,9 @@ class FeishuChannel(BaseChannel):
             return [c.strip() for c in _line.strip("|").split("|")]
 
         headers = [cls._strip_md_formatting(h) for h in split(lines[0])]
-        rows = [[cls._strip_md_formatting(c) for c in split(_line)] for _line in lines[2:]]
+        rows = [
+            [cls._strip_md_formatting(c) for c in split(_line)] for _line in lines[2:]
+        ]
         columns = [
             {"tag": "column", "name": f"c{i}", "display_name": h, "width": "auto"}
             for i, h in enumerate(headers)
@@ -764,7 +803,8 @@ class FeishuChannel(BaseChannel):
             "page_size": len(rows) + 1,
             "columns": columns,
             "rows": [
-                {f"c{i}": r[i] if i < len(r) else "" for i in range(len(headers))} for r in rows
+                {f"c{i}": r[i] if i < len(r) else "" for i in range(len(headers))}
+                for r in rows
             ],
         }
 
@@ -776,7 +816,8 @@ class FeishuChannel(BaseChannel):
             if before.strip():
                 elements.extend(self._split_headings(before))
             elements.append(
-                self._parse_md_table(m.group(1)) or {"tag": "markdown", "content": m.group(1)}
+                self._parse_md_table(m.group(1))
+                or {"tag": "markdown", "content": m.group(1)}
             )
             last_end = m.end()
         remaining = content[last_end:]
@@ -820,7 +861,9 @@ class FeishuChannel(BaseChannel):
         code_blocks = []
         for m in self._CODE_BLOCK_RE.finditer(content):
             code_blocks.append(m.group(1))
-            protected = protected.replace(m.group(1), f"\x00CODE{len(code_blocks) - 1}\x00", 1)
+            protected = protected.replace(
+                m.group(1), f"\x00CODE{len(code_blocks) - 1}\x00", 1
+            )
 
         elements = []
         last_end = 0
@@ -968,7 +1011,17 @@ class FeishuChannel(BaseChannel):
         }
         return json.dumps(post_body, ensure_ascii=False)
 
-    _IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".tif"}
+    _IMAGE_EXTS = {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".bmp",
+        ".webp",
+        ".ico",
+        ".tiff",
+        ".tif",
+    }
     _AUDIO_EXTS = {".opus"}
     _VIDEO_EXTS = {".mp4", ".mov", ".avi"}
     _FILE_TYPE_MAP = {
@@ -992,18 +1045,25 @@ class FeishuChannel(BaseChannel):
                 request = (
                     CreateImageRequest.builder()
                     .request_body(
-                        CreateImageRequestBody.builder().image_type("message").image(f).build()
+                        CreateImageRequestBody.builder()
+                        .image_type("message")
+                        .image(f)
+                        .build()
                     )
                     .build()
                 )
                 response = self._client.im.v1.image.create(request)
                 if response.success():
                     image_key = response.data.image_key
-                    self.logger.debug("Uploaded image {}: {}", os.path.basename(file_path), image_key)
+                    self.logger.debug(
+                        "Uploaded image {}: {}", os.path.basename(file_path), image_key
+                    )
                     return image_key
                 else:
                     self.logger.error(
-                        "Failed to upload image: code={}, msg={}", response.code, response.msg
+                        "Failed to upload image: code={}, msg={}",
+                        response.code,
+                        response.msg,
                     )
                     return None
         except Exception:
@@ -1037,7 +1097,9 @@ class FeishuChannel(BaseChannel):
                     return file_key
                 else:
                     self.logger.error(
-                        "Failed to upload file: code={}, msg={}", response.code, response.msg
+                        "Failed to upload file: code={}, msg={}",
+                        response.code,
+                        response.msg,
                     )
                     return None
         except Exception:
@@ -1067,7 +1129,9 @@ class FeishuChannel(BaseChannel):
                 return file_data, response.file_name
             else:
                 self.logger.error(
-                    "Failed to download image: code={}, msg={}", response.code, response.msg
+                    "Failed to download image: code={}, msg={}",
+                    response.code,
+                    response.msg,
                 )
                 return None, None
         except Exception:
@@ -1152,7 +1216,9 @@ class FeishuChannel(BaseChannel):
         elif msg_type in ("audio", "file", "media"):
             file_key = content_json.get("file_key")
             if not file_key:
-                self.logger.warning("{} message missing file_key: {}", msg_type, content_json)
+                self.logger.warning(
+                    "{} message missing file_key: {}", msg_type, content_json
+                )
                 return None, f"[{msg_type}: missing file_key]"
             if not message_id:
                 self.logger.warning("{} message missing message_id", msg_type)
@@ -1164,7 +1230,9 @@ class FeishuChannel(BaseChannel):
             )
 
             if not data:
-                self.logger.warning("{} download failed: file_key={}", msg_type, file_key)
+                self.logger.warning(
+                    "{} download failed: file_key={}", msg_type, file_key
+                )
                 return None, f"[{msg_type}: download failed]"
 
             if not filename:
@@ -1235,7 +1303,14 @@ class FeishuChannel(BaseChannel):
             self.logger.debug("error fetching parent message {}: {}", message_id, e)
             return None
 
-    def _reply_message_sync(self, parent_message_id: str, msg_type: str, content: str, *, reply_in_thread: bool = False) -> bool:
+    def _reply_message_sync(
+        self,
+        parent_message_id: str,
+        msg_type: str,
+        content: str,
+        *,
+        reply_in_thread: bool = False,
+    ) -> bool:
         """Reply to an existing Feishu message using the Reply API (synchronous).
 
         Args:
@@ -1245,7 +1320,9 @@ class FeishuChannel(BaseChannel):
         from lark_oapi.api.im.v1 import ReplyMessageRequest, ReplyMessageRequestBody
 
         try:
-            body_builder = ReplyMessageRequestBody.builder().msg_type(msg_type).content(content)
+            body_builder = (
+                ReplyMessageRequestBody.builder().msg_type(msg_type).content(content)
+            )
             if reply_in_thread:
                 body_builder = body_builder.reply_in_thread(True)
             request = (
@@ -1272,7 +1349,10 @@ class FeishuChannel(BaseChannel):
 
     def _should_use_reply_in_thread(self, metadata: dict[str, Any]) -> bool:
         """Return whether a group reply should create a Feishu thread/topic."""
-        return metadata.get("chat_type", "group") == "group" and self.config.reply_to_message
+        return (
+            metadata.get("chat_type", "group") == "group"
+            and self.config.reply_to_message
+        )
 
     def _thread_reply_target(self, metadata: dict[str, Any]) -> str | None:
         """Return the message_id that should receive a Reply API response."""
@@ -1340,9 +1420,15 @@ class FeishuChannel(BaseChannel):
 
         card_json = {
             "schema": "2.0",
-            "config": {"wide_screen_mode": True, "update_multi": True, "streaming_mode": True},
+            "config": {
+                "wide_screen_mode": True,
+                "update_multi": True,
+                "streaming_mode": True,
+            },
             "body": {
-                "elements": [{"tag": "markdown", "content": "", "element_id": _STREAM_ELEMENT_ID}]
+                "elements": [
+                    {"tag": "markdown", "content": "", "element_id": _STREAM_ELEMENT_ID}
+                ]
             },
         }
         try:
@@ -1359,7 +1445,9 @@ class FeishuChannel(BaseChannel):
             response = self._client.cardkit.v1.card.create(request)
             if not response.success():
                 self.logger.warning(
-                    "Failed to create streaming card: code={}, msg={}", response.code, response.msg
+                    "Failed to create streaming card: code={}, msg={}",
+                    response.code,
+                    response.msg,
                 )
                 return None
             card_id = getattr(response.data, "card_id", None)
@@ -1369,24 +1457,36 @@ class FeishuChannel(BaseChannel):
                 )
                 if reply_message_id:
                     sent = self._reply_message_sync(
-                        reply_message_id, "interactive", card_content,
+                        reply_message_id,
+                        "interactive",
+                        card_content,
                         reply_in_thread=reply_in_thread,
                     )
                 else:
-                    sent = self._send_message_sync(
-                        receive_id_type, chat_id, "interactive", card_content,
-                    ) is not None
+                    sent = (
+                        self._send_message_sync(
+                            receive_id_type,
+                            chat_id,
+                            "interactive",
+                            card_content,
+                        )
+                        is not None
+                    )
                 if sent:
                     return card_id
                 self.logger.warning(
-                    "Created streaming card {} but failed to send it to {}", card_id, chat_id
+                    "Created streaming card {} but failed to send it to {}",
+                    card_id,
+                    chat_id,
                 )
             return None
         except Exception as e:
             self.logger.warning("Error creating streaming card: {}", e)
             return None
 
-    def _stream_update_text_sync(self, card_id: str, content: str, sequence: int) -> bool:
+    def _stream_update_text_sync(
+        self, card_id: str, content: str, sequence: int
+    ) -> bool:
         """Stream-update the markdown element on a CardKit card (typewriter effect)."""
         from lark_oapi.api.cardkit.v1 import (
             ContentCardElementRequest,
@@ -1427,9 +1527,14 @@ class FeishuChannel(BaseChannel):
         streaming_mode is set to false via card settings (after final content update).
         Sequence must strictly exceed the previous card OpenAPI operation on this entity.
         """
-        from lark_oapi.api.cardkit.v1 import SettingsCardRequest, SettingsCardRequestBody
+        from lark_oapi.api.cardkit.v1 import (
+            SettingsCardRequest,
+            SettingsCardRequestBody,
+        )
 
-        settings_payload = json.dumps({"config": {"streaming_mode": False}}, ensure_ascii=False)
+        settings_payload = json.dumps(
+            {"config": {"streaming_mode": False}}, ensure_ascii=False
+        )
         try:
             request = (
                 SettingsCardRequest.builder()
@@ -1531,14 +1636,22 @@ class FeishuChannel(BaseChannel):
                 fallback_msg_id = self._thread_reply_target(meta)
                 if fallback_msg_id:
                     await loop.run_in_executor(
-                        None, lambda: self._reply_message_sync(
-                            fallback_msg_id, "interactive", card,
+                        None,
+                        lambda: self._reply_message_sync(
+                            fallback_msg_id,
+                            "interactive",
+                            card,
                             reply_in_thread=self._should_use_reply_in_thread(meta),
                         ),
                     )
                 else:
                     await loop.run_in_executor(
-                        None, self._send_message_sync, rid_type, chat_id, "interactive", card
+                        None,
+                        self._send_message_sync,
+                        rid_type,
+                        chat_id,
+                        "interactive",
+                        card,
                     )
             return
 
@@ -1610,22 +1723,38 @@ class FeishuChannel(BaseChannel):
                 # with the same 🔧 prefix style. Existing topics stay threaded;
                 # new topics are created only when reply-to-message is enabled.
                 card = json.dumps(
-                    {"config": {"wide_screen_mode": True}, "elements": [
-                        {"tag": "markdown", "content": self._format_tool_hint_delta(hint)},
-                    ]},
+                    {
+                        "config": {"wide_screen_mode": True},
+                        "elements": [
+                            {
+                                "tag": "markdown",
+                                "content": self._format_tool_hint_delta(hint),
+                            },
+                        ],
+                    },
                     ensure_ascii=False,
                 )
                 _th_msg_id = self._thread_reply_target(msg.metadata)
                 if _th_msg_id:
                     await loop.run_in_executor(
-                        None, lambda: self._reply_message_sync(
-                            _th_msg_id, "interactive", card,
-                            reply_in_thread=self._should_use_reply_in_thread(msg.metadata),
+                        None,
+                        lambda: self._reply_message_sync(
+                            _th_msg_id,
+                            "interactive",
+                            card,
+                            reply_in_thread=self._should_use_reply_in_thread(
+                                msg.metadata
+                            ),
                         ),
                     )
                 else:
                     await loop.run_in_executor(
-                        None, self._send_message_sync, receive_id_type, msg.chat_id, "interactive", card
+                        None,
+                        self._send_message_sync,
+                        receive_id_type,
+                        msg.chat_id,
+                        "interactive",
+                        card,
                     )
                 return
 
@@ -1637,7 +1766,9 @@ class FeishuChannel(BaseChannel):
             reply_message_id: str | None = None
             _msg_id = msg.metadata.get("message_id")
             has_thread_id = msg.metadata.get("thread_id")
-            if self.config.reply_to_message and not msg.metadata.get("_progress", False):
+            if self.config.reply_to_message and not msg.metadata.get(
+                "_progress", False
+            ):
                 reply_message_id = _msg_id
             # For topic group messages, always reply to keep context in thread
             elif has_thread_id:
@@ -1657,8 +1788,12 @@ class FeishuChannel(BaseChannel):
                     # If we're in a topic, always use reply to stay in the topic
                     if has_thread_id:
                         ok = self._reply_message_sync(
-                            reply_message_id, m_type, content,
-                            reply_in_thread=self._should_use_reply_in_thread(msg.metadata),
+                            reply_message_id,
+                            m_type,
+                            content,
+                            reply_in_thread=self._should_use_reply_in_thread(
+                                msg.metadata
+                            ),
                         )
                         if ok:
                             return
@@ -1666,8 +1801,12 @@ class FeishuChannel(BaseChannel):
                         # If we're not in a topic but replying to message, only first uses reply
                         first_send = False
                         ok = self._reply_message_sync(
-                            reply_message_id, m_type, content,
-                            reply_in_thread=self._should_use_reply_in_thread(msg.metadata),
+                            reply_message_id,
+                            m_type,
+                            content,
+                            reply_in_thread=self._should_use_reply_in_thread(
+                                msg.metadata
+                            ),
                         )
                         if ok:
                             return
@@ -1680,7 +1819,9 @@ class FeishuChannel(BaseChannel):
                     continue
                 ext = os.path.splitext(file_path)[1].lower()
                 if ext in self._IMAGE_EXTS:
-                    key = await loop.run_in_executor(None, self._upload_image_sync, file_path)
+                    key = await loop.run_in_executor(
+                        None, self._upload_image_sync, file_path
+                    )
                     if key:
                         await loop.run_in_executor(
                             None,
@@ -1689,7 +1830,9 @@ class FeishuChannel(BaseChannel):
                             json.dumps({"image_key": key}, ensure_ascii=False),
                         )
                 else:
-                    key = await loop.run_in_executor(None, self._upload_file_sync, file_path)
+                    key = await loop.run_in_executor(
+                        None, self._upload_file_sync, file_path
+                    )
                     if key:
                         # Feishu's OpenAPI names video messages "media".
                         # Use "audio" for audio, "media" for video, "file" for documents.
@@ -1712,7 +1855,9 @@ class FeishuChannel(BaseChannel):
 
                 if fmt == "text":
                     # Short plain text – send as simple text message
-                    text_body = json.dumps({"text": msg.content.strip()}, ensure_ascii=False)
+                    text_body = json.dumps(
+                        {"text": msg.content.strip()}, ensure_ascii=False
+                    )
                     await loop.run_in_executor(None, _do_send, "text", text_body)
 
                 elif fmt == "post":

@@ -16,12 +16,15 @@ def _exception_chain_has_disconnect(exc: BaseException | None) -> bool:
         if ident in seen:
             return False
         seen.add(ident)
-        if isinstance(exc, (
-            BrokenPipeError,
-            ConnectionAbortedError,
-            ConnectionResetError,
-            ConnectionClosed,
-        )):
+        if isinstance(
+            exc,
+            (
+                BrokenPipeError,
+                ConnectionAbortedError,
+                ConnectionResetError,
+                ConnectionClosed,
+            ),
+        ):
             return True
         exc = exc.__cause__ or exc.__context__
     return False
@@ -34,7 +37,9 @@ class WebSocketHandshakeNoiseFilter(logging.Filter):
         if record.getMessage() != OPENING_HANDSHAKE_FAILED_MESSAGE:
             return True
         exc_info = record.exc_info
-        exc = exc_info[1] if isinstance(exc_info, tuple) and len(exc_info) >= 2 else None
+        exc = (
+            exc_info[1] if isinstance(exc_info, tuple) and len(exc_info) >= 2 else None
+        )
         return not _exception_chain_has_disconnect(exc)
 
 

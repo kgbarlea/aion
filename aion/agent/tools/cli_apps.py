@@ -8,7 +8,13 @@ from typing import Any
 from pydantic import Field
 
 from aion.agent.tools.base import Tool, tool_parameters
-from aion.agent.tools.schema import ArraySchema, BooleanSchema, IntegerSchema, StringSchema, tool_parameters_schema
+from aion.agent.tools.schema import (
+    ArraySchema,
+    BooleanSchema,
+    IntegerSchema,
+    StringSchema,
+    tool_parameters_schema,
+)
 from aion.security.workspace_access import current_tool_workspace
 from aion.apps.cli import CliAppError, CliAppManager, CliAppsRuntimeConfig
 from aion.config.schema import Base
@@ -26,7 +32,9 @@ class CliAppsToolConfig(Base):
 @tool_parameters(
     tool_parameters_schema(
         required=["name"],
-        name=StringSchema("Installed CLI app registry name, for example gimp, safari, or obsidian."),
+        name=StringSchema(
+            "Installed CLI app registry name, for example gimp, safari, or obsidian."
+        ),
         args=ArraySchema(
             StringSchema("One command-line argument."),
             description="Arguments to pass to the CLI entry point. Do not include the entry point itself.",
@@ -37,7 +45,9 @@ class CliAppsToolConfig(Base):
             default=False,
             nullable=True,
         ),
-        working_dir=StringSchema("Optional working directory for the CLI call.", nullable=True),
+        working_dir=StringSchema(
+            "Optional working directory for the CLI call.", nullable=True
+        ),
         timeout=IntegerSchema(
             description="Timeout in seconds for this CLI call.",
             minimum=1,
@@ -91,7 +101,9 @@ class CliAppsTool(Tool):
     @property
     def description(self) -> str:
         try:
-            installed = CliAppManager(workspace=self.workspace, runtime=self.runtime).installed_names()
+            installed = CliAppManager(
+                workspace=self.workspace, runtime=self.runtime
+            ).installed_names()
         except Exception:
             installed = []
         installed_note = (

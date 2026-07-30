@@ -14,6 +14,7 @@ def get_config_path() -> Path:
     that importing this module never triggers a circular import during startup.
     """
     from aion.config.loader import get_config_path as _loader_get_config_path
+
     return _loader_get_config_path()
 
 
@@ -50,13 +51,21 @@ def get_webui_dir() -> Path:
 
 def get_workspace_path(workspace: str | None = None) -> Path:
     """Resolve and ensure the agent workspace path."""
-    path = Path(workspace).expanduser() if workspace else Path.home() / ".aion" / "workspace"
+    path = (
+        Path(workspace).expanduser()
+        if workspace
+        else Path.home() / ".aion" / "workspace"
+    )
     return ensure_dir(path)
 
 
 def is_default_workspace(workspace: str | Path | None) -> bool:
     """Return whether a workspace resolves to aion's default workspace path."""
-    current = Path(workspace).expanduser() if workspace is not None else Path.home() / ".aion" / "workspace"
+    current = (
+        Path(workspace).expanduser()
+        if workspace is not None
+        else Path.home() / ".aion" / "workspace"
+    )
     default = Path.home() / ".aion" / "workspace"
     return current.resolve(strict=False) == default.resolve(strict=False)
 

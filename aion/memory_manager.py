@@ -1,5 +1,4 @@
 """Hybrid Memory System for aion: Combines Chronicle (Log), Archive (Semantic), and Persona (Episodic) layers."""
-
 import sqlite3
 import json
 import os
@@ -17,12 +16,10 @@ except ImportError:
     chromadb = None
     Settings = None
 
-
 class MemoryManager:
     def __init__(self, storage_dir: str = "aion_hybrid_memory"):
         """
         Initialize the Hybrid Memory System.
-        
         Args:
             storage_dir: Directory to store all memory components
         """
@@ -35,8 +32,12 @@ class MemoryManager:
 
         # 2. Archive (Semantic Layer) - ChromaDB for vector search
         if CHROMADB_AVAILABLE:
-            self.archive_client = chromadb.PersistentClient(path=str(self.storage_dir / "archive_index"))
-            self.archive_collection = self.archive_client.get_or_create_collection(name="session_archive")
+            self.archive_client = chromadb.PersistentClient(
+                path=str(self.storage_dir / "archive_index")
+            )
+            self.archive_collection = self.archive_client.get_or_create_collection(
+                name="session_archive"
+            )
         else:
             self.archive_client = None
             self.archive_collection = None
@@ -73,15 +74,16 @@ class MemoryManager:
     def _init_persona(self):
         """Initialize the JSON file for user preferences."""
         if not self.persona_path.exists():
+            # Initialize with an empty dictionary for users
             with open(self.persona_path, "w") as f:
-                json.dump({"preferences": {}, "learned_truths": {}}, f)
+                json.dump({}, f) # Changed from {"preferences": {}, "learned_truths": {}}
 
     # --- WRITE METHODS ---
-
-    def log_state_change(self, session_id: str, user_id: str, event_type: str, state: Dict[str, Any]):
+    def log_state_change(
+        self, session_id: str, user_id: str, event_type: str, state: Dict[str, Any]
+    ):
         """
         Chronicle: Log every state change for auditability and historical lookup.
-        
         Args:
             session_id: Unique session identifier
             user_id: User identifier
@@ -95,13 +97,12 @@ class MemoryManager:
                 """INSERT INTO state_logs 
                    (timestamp, session_id, user_id, event_type, state_blob) 
                    VALUES (?, ?, ?, ?, ?)""",
-                (timestamp, session_id, user_id, event_type, state_json)
+                (timestamp, session_id, user_id, event_type, state_json),
             )
 
     def archive_session(self, session_id: str, summary: str, metadata: Dict[str, Any]):
         """
         Archive: Store session summary in the Vector DB for semantic search.
-        
         Args:
             session_id: Unique session identifier
             summary: Text summary of the session
@@ -109,45 +110,48 @@ class MemoryManager:
         """
         if not CHROMADB_AVAILABLE or not self.archive_collection:
             return
-            
+
         # Add to ChromaDB collection
         self.archive_collection.add(
-            documents=[summary],
-            metadatas=[metadata],
-            ids=[session_id]
+            documents=[summary], metadatas=[metadata], ids=[session_id]
         )
 
-    def update_persona(self, user_id: str, key: str, value: Any, is_preference: bool = True):
+    def update_persona(
+        self, user_id: str, key: str, value: Any, is_preference: bool = True
+    ):
         """
         Persona: Update long-term user preferences or learned truths.
-        
         Args:
             user_id: User identifier
             key: The preference/truth key
             value: The value to store
             is_preference: Whether this is a preference (True) or learned truth (False)
         """
+        # Read the current persona data
         with open(self.persona_path, "r") as f:
             persona = json.load(f)
-        
+
+        # Ensure user_id exists in the persona data
+        if user_id not in persona:
+            persona[user_id] = {"preferences": {}, "learned_truths": {}}
+
+        # Update the specific user's data
         if is_preference:
-            persona["preferences"][key] = value
+            persona[user_id]["preferences"][key] = value
         else:
-            persona["learned_truths"][key] = value
-            
+            persona[user_id]["learned_truths"][key] = value
+
+        # Write the updated data back to the file
         with open(self.persona_path, "w") as f:
             json.dump(persona, f, indent=4)
 
     # --- READ METHODS ---
-
     def get_history_by_date(self, start_date: str, end_date: str) -> List[Dict]:
         """
         Chronicle: Lookup history between two dates.
-        
         Args:
             start_date: Start date in ISO format (inclusive)
             end_date: End date in ISO format (inclusive)
-            
         Returns:
             List of state change records
         """
@@ -157,63 +161,64 @@ class MemoryManager:
                 """SELECT * FROM state_logs 
                    WHERE timestamp BETWEEN ? AND ? 
                    ORDER BY timestamp ASC""",
-                (start_date, end_date)
+                (start_date, end_date),
             )
             return [dict(row) for row in cursor.fetchall()]
 
     def search_knowledge(self, query: str, n_results: int = 3) -> List[Dict]:
         """
         Archive: Semantic search for relevant history.
-        
         Args:
             query: Search query text
             n_results: Number of results to return
-            
         Returns:
             List of matching documents with metadata
         """
         if not CHROMADB_AVAILABLE or not self.archive_collection:
             return []
-            
+
         results = self.archive_collection.query(
-            query_texts=[query],
-            n_results=n_results
+            query_texts=[query], n_results=n_results
         )
-        
         # Return the documents and metadata
-        return [{"doc": doc, "meta": meta} for doc, meta in zip(results['documents'][0], results['metadatas'][0])]
+        return [
+            {"doc": doc, "meta": meta}
+            for doc, meta in zip(results["documents"][0], results["metadatas"][0])
+        ]
 
     def get_user_preference(self, user_id: str, key: str) -> Optional[Any]:
         """
         Persona: Retrieve a specific user preference or learned truth.
-        
         Args:
             user_id: User identifier
             key: The preference/truth key
-            
         Returns:
             The value if found, None otherwise
         """
         with open(self.persona_path, "r") as f:
             persona = json.load(f)
-        # Check preferences first, then learned truths
-        return persona["preferences"].get(key) or persona["learned_truths"].get(key)
+
+        # Access the specific user's data
+        user_data = persona.get(user_id, {})
+        # Look for the key in preferences first, then learned truths
+        return user_data.get("preferences", {}).get(key) or user_data.get("learned_truths", {}).get(key)
 
     def get_all_user_preferences(self, user_id: str) -> Dict[str, Any]:
         """
         Persona: Get all preferences and learned truths for a user.
-        
         Args:
             user_id: User identifier
-            
         Returns:
-            Dictionary containing preferences and learned truths
+            Dictionary containing preferences and learned truths for the user
         """
         with open(self.persona_path, "r") as f:
             persona = json.load(f)
+
+        # Return the specific user's preferences and truths, defaulting to empty dicts
+        user_data = persona.get(user_id, {})
         return {
-            "preferences": persona.get("preferences", {}),
-            "learned_truths": persona.get("learned_truths", {})
+            "preferences": user_data.get("preferences", {}),
+            "learned_truths": user_data.get("learned_truths", {}),
         }
 
 
@@ -223,10 +228,8 @@ _memory_manager_instance = None
 def get_memory_manager(storage_dir: str = "aion_hybrid_memory") -> MemoryManager:
     """
     Get or create the global MemoryManager instance.
-    
     Args:
         storage_dir: Directory to store memory components
-        
     Returns:
         MemoryManager instance
     """

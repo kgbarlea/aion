@@ -40,7 +40,9 @@ def _validate_relative_path(path: str) -> str:
         raise _PatchError("patch path cannot be empty")
     if "\0" in normalized:
         raise _PatchError(f"patch path contains a null byte: {path!r}")
-    if normalized.startswith(("~", "/", "\\")) or _ABSOLUTE_WINDOWS_RE.match(normalized):
+    if normalized.startswith(("~", "/", "\\")) or _ABSOLUTE_WINDOWS_RE.match(
+        normalized
+    ):
         raise _PatchError(f"patch path must be relative: {path}")
     if any(part == ".." for part in re.split(r"[\\/]+", normalized)):
         raise _PatchError(f"patch path must not contain '..': {path}")
@@ -126,6 +128,7 @@ def _format_summary(summary: _PatchSummary) -> str:
 )
 class ApplyPatchTool(_FsTool):
     """Apply file edits by providing structured edit instructions."""
+
     _scopes = {"core", "subagent"}
 
     @property

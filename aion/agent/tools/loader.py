@@ -1,4 +1,5 @@
 """Tool discovery and registration via package scanning."""
+
 from __future__ import annotations
 
 import importlib
@@ -11,16 +12,30 @@ from loguru import logger
 from aion.agent.tools.base import Tool
 from aion.agent.tools.registry import ToolRegistry
 
-_SKIP_MODULES = frozenset({
-    "base", "schema", "registry", "context", "loader", "config",
-    "file_state", "sandbox", "mcp", "__init__", "runtime_state",
-})
+_SKIP_MODULES = frozenset(
+    {
+        "base",
+        "schema",
+        "registry",
+        "context",
+        "loader",
+        "config",
+        "file_state",
+        "sandbox",
+        "mcp",
+        "__init__",
+        "runtime_state",
+    }
+)
 
 
 class ToolLoader:
-    def __init__(self, package: Any = None, *, test_classes: list[type[Tool]] | None = None):
+    def __init__(
+        self, package: Any = None, *, test_classes: list[type[Tool]] | None = None
+    ):
         if package is None:
             import aion.agent.tools as _pkg
+
             package = _pkg
         self._package = package
         self._test_classes = test_classes
@@ -34,11 +49,15 @@ class ToolLoader:
             return self._discovered
         seen: set[int] = set()
         results: list[type[Tool]] = []
-        for _importer, module_name, _ispkg in pkgutil.iter_modules(self._package.__path__):
+        for _importer, module_name, _ispkg in pkgutil.iter_modules(
+            self._package.__path__
+        ):
             if module_name.startswith("_") or module_name in _SKIP_MODULES:
                 continue
             try:
-                module = importlib.import_module(f".{module_name}", self._package.__name__)
+                module = importlib.import_module(
+                    f".{module_name}", self._package.__name__
+                )
             except Exception:
                 logger.exception("Failed to import tool module: %s", module_name)
                 continue
@@ -83,7 +102,9 @@ class ToolLoader:
         self._plugins = plugins
         return plugins
 
-    def load(self, ctx: Any, registry: ToolRegistry, *, scope: str = "core") -> list[str]:
+    def load(
+        self, ctx: Any, registry: ToolRegistry, *, scope: str = "core"
+    ) -> list[str]:
         registered: list[str] = []
         builtin_names: set[str] = set()
         sources = [(self.discover(), False), (self._discover_plugins().values(), True)]
@@ -100,12 +121,14 @@ class ToolLoader:
                         if is_plugin_source and tool.name in builtin_names:
                             logger.warning(
                                 "Plugin %s skipped: conflicts with built-in tool %s",
-                                cls_label, tool.name,
+                                cls_label,
+                                tool.name,
                             )
                             continue
                         logger.warning(
                             "Tool name collision: %s from %s overwrites existing",
-                            tool.name, cls_label,
+                            tool.name,
+                            cls_label,
                         )
                     registry.register(tool)
                     registered.append(tool.name)

@@ -115,7 +115,7 @@ class IncrementalThinkExtractor:
         thinking, _ = extract_think(buf)
         if not thinking or thinking == self._emitted:
             return False
-        new = thinking[len(self._emitted):].strip()
+        new = thinking[len(self._emitted) :].strip()
         self._emitted = thinking
         if not new:
             return False
@@ -295,7 +295,9 @@ def _bucket_mtime(path: Path) -> float:
 
 
 def _cleanup_tool_result_buckets(root: Path, current_bucket: Path) -> None:
-    siblings = [path for path in root.iterdir() if path.is_dir() and path != current_bucket]
+    siblings = [
+        path for path in root.iterdir() if path.is_dir() and path != current_bucket
+    ]
     cutoff = time.time() - _TOOL_RESULT_RETENTION_SECS
     for path in siblings:
         if _bucket_mtime(path) < cutoff:
@@ -411,7 +413,9 @@ def build_assistant_message(
     if tool_calls:
         msg["tool_calls"] = tool_calls
     if reasoning_content is not None or thinking_blocks:
-        msg["reasoning_content"] = reasoning_content if reasoning_content is not None else ""
+        msg["reasoning_content"] = (
+            reasoning_content if reasoning_content is not None else ""
+        )
     if thinking_blocks:
         msg["thinking_blocks"] = thinking_blocks
     return msg
@@ -551,7 +555,11 @@ def build_status_content(
     ctx_total = max(context_window_tokens, 0)
     # Budget mirrors Consolidator formula: ctx_window - max_completion - _SAFETY_BUFFER
     ctx_budget = max(ctx_total - int(max_completion_tokens) - 1024, 1)
-    ctx_pct = min(int((context_tokens_estimate / ctx_budget) * 100), 999) if ctx_budget > 0 else 0
+    ctx_pct = (
+        min(int((context_tokens_estimate / ctx_budget) * 100), 999)
+        if ctx_budget > 0
+        else 0
+    )
     ctx_used_str = (
         f"{context_tokens_estimate // 1000}k"
         if context_tokens_estimate >= 1000

@@ -126,8 +126,12 @@ class WebSocketConfig(Base):
     def token_issue_path_differs_from_ws_path(self) -> Self:
         if not self.token_issue_path:
             return self
-        if _normalize_config_path(self.token_issue_path) == _normalize_config_path(self.path):
-            raise ValueError("token_issue_path must differ from path (the WebSocket upgrade path)")
+        if _normalize_config_path(self.token_issue_path) == _normalize_config_path(
+            self.path
+        ):
+            raise ValueError(
+                "token_issue_path must differ from path (the WebSocket upgrade path)"
+            )
         return self
 
     @model_validator(mode="after")
@@ -148,16 +152,18 @@ def publish_runtime_model_update(
     model_preset: str | None,
 ) -> None:
     """Enqueue a runtime model snapshot for websocket subscribers (fan-out in-channel)."""
-    bus.outbound.put_nowait(OutboundMessage(
-        channel="websocket",
-        chat_id="*",
-        content="",
-        metadata={
-            "_runtime_model_updated": True,
-            "model": model,
-            "model_preset": model_preset,
-        },
-    ))
+    bus.outbound.put_nowait(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="*",
+            content="",
+            metadata={
+                "_runtime_model_updated": True,
+                "model": model,
+                "model_preset": model_preset,
+            },
+        )
+    )
 
 
 def _parse_inbound_payload(raw: str) -> str | None:
@@ -222,18 +228,22 @@ _MAX_VIDEO_BYTES = 20 * 1024 * 1024
 
 # Image MIME whitelist — matches the Composer's ``accept`` list. SVG is
 # explicitly excluded to avoid the XSS surface inside embedded scripts.
-_IMAGE_MIME_ALLOWED: frozenset[str] = frozenset({
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "image/gif",
-})
+_IMAGE_MIME_ALLOWED: frozenset[str] = frozenset(
+    {
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+    }
+)
 
-_VIDEO_MIME_ALLOWED: frozenset[str] = frozenset({
-    "video/mp4",
-    "video/webm",
-    "video/quicktime",
-})
+_VIDEO_MIME_ALLOWED: frozenset[str] = frozenset(
+    {
+        "video/mp4",
+        "video/webm",
+        "video/quicktime",
+    }
+)
 
 _UPLOAD_MIME_ALLOWED: frozenset[str] = _IMAGE_MIME_ALLOWED | _VIDEO_MIME_ALLOWED
 
@@ -400,7 +410,9 @@ class WebSocketChannel(BaseChannel):
         # Everything else goes to the HTTP handler
         return await self._http_router.dispatch(connection, request)
 
-    def _authorize_websocket_handshake(self, connection: Any, query: dict[str, list[str]]) -> Any:
+    def _authorize_websocket_handshake(
+        self, connection: Any, query: dict[str, list[str]]
+    ) -> Any:
         supplied = _query_first(query, "token")
         static_token = self.config.token.strip()
 
@@ -516,7 +528,9 @@ class WebSocketChannel(BaseChannel):
         if not client_id:
             client_id = f"anon-{uuid.uuid4().hex[:12]}"
         elif len(client_id) > 128:
-            self.logger.warning("client_id too long ({} chars), truncating", len(client_id))
+            self.logger.warning(
+                "client_id too long ({} chars), truncating", len(client_id)
+            )
             client_id = client_id[:128]
 
         default_chat_id = str(uuid.uuid4())
@@ -588,7 +602,11 @@ class WebSocketChannel(BaseChannel):
         image_count = 0
         video_count = 0
         for item in media:
-            mime = _extract_data_url_mime(item.get("data_url", "")) if isinstance(item, dict) else None
+            mime = (
+                _extract_data_url_mime(item.get("data_url", ""))
+                if isinstance(item, dict)
+                else None
+            )
             if mime in _VIDEO_MIME_ALLOWED:
                 video_count += 1
             elif mime in _IMAGE_MIME_ALLOWED:
@@ -606,9 +624,7 @@ class WebSocketChannel(BaseChannel):
                 try:
                     Path(p).unlink(missing_ok=True)
                 except OSError as exc:
-                    self.logger.warning(
-                        "failed to unlink partial media {}: {}", p, exc
-                    )
+                    self.logger.warning("failed to unlink partial media {}: {}", p, exc)
             return [], reason
 
         for item in media:
@@ -626,7 +642,9 @@ class WebSocketChannel(BaseChannel):
             max_bytes = _MAX_VIDEO_BYTES if is_video else _MAX_IMAGE_BYTES
             try:
                 saved = save_base64_data_url(
-                    data_url, media_dir, max_bytes=max_bytes,
+                    data_url,
+                    media_dir,
+                    max_bytes=max_bytes,
                 )
             except FileSizeExceeded:
                 return _abort("size")
@@ -726,15 +744,19 @@ class WebSocketChannel(BaseChannel):
             if raw_media is not None:
                 if not isinstance(raw_media, list):
                     await self._send_event(
-                        connection, "error",
-                        detail="image_rejected", reason="malformed",
+                        connection,
+                        "error",
+                        detail="image_rejected",
+                        reason="malformed",
                     )
                     return
                 media_paths, reason = self._save_envelope_media(raw_media)
                 if reason is not None:
                     await self._send_event(
-                        connection, "error",
-                        detail="image_rejected", reason=reason,
+                        connection,
+                        "error",
+                        detail="image_rejected",
+                        reason=reason,
                     )
                     return
 
@@ -758,10 +780,14 @@ class WebSocketChannel(BaseChannel):
             # Auto-attach on first use so clients can one-shot without a separate attach.
             self._attach(connection, cid)
             await self._hydrate_after_subscribe(cid)
-            metadata: dict[str, Any] = {"remote": getattr(connection, "remote_address", None)}
+            metadata: dict[str, Any] = {
+                "remote": getattr(connection, "remote_address", None)
+            }
             if envelope.get("webui") is True:
                 metadata["webui"] = True
-                metadata.update(self._transcripts.client_turn_metadata(envelope.get("turn_id")))
+                metadata.update(
+                    self._transcripts.client_turn_metadata(envelope.get("turn_id"))
+                )
             cli_apps = normalize_cli_app_mentions(envelope.get("cli_apps"))
             if cli_apps:
                 metadata["cli_apps"] = cli_apps
@@ -771,11 +797,16 @@ class WebSocketChannel(BaseChannel):
             metadata[WORKSPACE_SCOPE_METADATA_KEY] = scope.metadata()
             self._workspaces.persist_scope(cid, scope)
             image_generation = envelope.get("image_generation")
-            if isinstance(image_generation, dict) and image_generation.get("enabled") is True:
+            if (
+                isinstance(image_generation, dict)
+                and image_generation.get("enabled") is True
+            ):
                 aspect_ratio = image_generation.get("aspect_ratio")
                 metadata["image_generation"] = {
                     "enabled": True,
-                    "aspect_ratio": aspect_ratio if isinstance(aspect_ratio, str) else None,
+                    "aspect_ratio": (
+                        aspect_ratio if isinstance(aspect_ratio, str) else None
+                    ),
                 }
             if metadata.get("webui") is True and self.is_allowed(client_id):
                 self._transcripts.append_user_message(
@@ -835,7 +866,9 @@ class WebSocketChannel(BaseChannel):
         self._conn_default.clear()
         self._tokens.clear()
 
-    async def _safe_send_to(self, connection: Any, raw: str, *, label: str = "") -> None:
+    async def _safe_send_to(
+        self, connection: Any, raw: str, *, label: str = ""
+    ) -> None:
         """Send a raw frame to one connection, cleaning up on ConnectionClosed."""
         try:
             await connection.send(raw)
@@ -871,17 +904,25 @@ class WebSocketChannel(BaseChannel):
         if msg.metadata.get("_goal_state_sync"):
             if conns:
                 blob = msg.metadata.get("goal_state")
-                await self.send_goal_state(msg.chat_id, blob if isinstance(blob, dict) else {"active": False})
+                await self.send_goal_state(
+                    msg.chat_id, blob if isinstance(blob, dict) else {"active": False}
+                )
             return
         if msg.metadata.get("_goal_status"):
             if conns:
                 status = msg.metadata.get("goal_status")
                 if status in ("running", "idle"):
-                    started_raw = msg.metadata.get("started_at", msg.metadata.get("goal_started_at"))
+                    started_raw = msg.metadata.get(
+                        "started_at", msg.metadata.get("goal_started_at")
+                    )
                     await self.send_goal_status(
                         msg.chat_id,
                         status,
-                        started_at=float(started_raw) if isinstance(started_raw, int | float) else None,
+                        started_at=(
+                            float(started_raw)
+                            if isinstance(started_raw, int | float)
+                            else None
+                        ),
                     )
             return
         # Signal that the agent has fully finished processing the current turn.
@@ -946,7 +987,9 @@ class WebSocketChannel(BaseChannel):
             payload["kind"] = "tool_hint"
         elif msg.metadata.get("_progress"):
             payload["kind"] = "progress"
-        phase = "activity" if payload.get("kind") in ("tool_hint", "progress") else "answer"
+        phase = (
+            "activity" if payload.get("kind") in ("tool_hint", "progress") else "answer"
+        )
         self._transcripts.prepare_and_append(
             msg.chat_id,
             payload,
@@ -1145,7 +1188,9 @@ class WebSocketChannel(BaseChannel):
         for connection in conns:
             await self._safe_send_to(connection, raw, label=" goal_status ")
 
-    async def send_session_updated(self, chat_id: str, *, scope: str | None = None) -> None:
+    async def send_session_updated(
+        self, chat_id: str, *, scope: str | None = None
+    ) -> None:
         """Notify clients that session metadata changed outside the main turn."""
         conns = list(self._subs.get(chat_id, ()))
         if not conns:

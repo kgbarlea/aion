@@ -1,4 +1,5 @@
 """Auto-discovery for built-in channel modules and external plugins."""
+
 from __future__ import annotations
 
 import importlib
@@ -36,7 +37,9 @@ def load_channel_class(module_name: str) -> type[BaseChannel]:
     raise ImportError(f"No BaseChannel subclass in aion.channels.{module_name}")
 
 
-def discover_plugins(enabled_names: set[str] | None = None) -> dict[str, type[BaseChannel]]:
+def discover_plugins(
+    enabled_names: set[str] | None = None,
+) -> dict[str, type[BaseChannel]]:
     """Discover external channel plugins registered via entry_points."""
     from importlib.metadata import entry_points
 
@@ -77,11 +80,19 @@ def discover_enabled(
     external = discover_plugins(None if _include_all_external else enabled_names)
     shadowed = set(external) & set(result)
     if shadowed:
-        logger.warning("Plugin(s) shadowed by built-in channels (ignored): {}", shadowed)
+        logger.warning(
+            "Plugin(s) shadowed by built-in channels (ignored): {}", shadowed
+        )
     if _include_all_external:
         result.update({k: v for k, v in external.items() if k not in shadowed})
     else:
-        result.update({k: v for k, v in external.items() if k not in shadowed and k in enabled_names})
+        result.update(
+            {
+                k: v
+                for k, v in external.items()
+                if k not in shadowed and k in enabled_names
+            }
+        )
 
     return result
 

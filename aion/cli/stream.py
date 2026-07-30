@@ -48,7 +48,9 @@ class ThinkingSpinner:
     def __init__(self, console: Console | None = None, bot_name: str = "aion"):
         c = console or _make_console()
         self._console = c
-        self._spinner = c.status(f"[dim]{bot_name} is thinking...[/dim]", spinner="dots")
+        self._spinner = c.status(
+            f"[dim]{bot_name} is thinking...[/dim]", spinner="dots"
+        )
         self._active = False
 
     def __enter__(self):
@@ -151,12 +153,15 @@ class StreamRenderer:
         if self._header_printed:
             return
         self._console.print()
-        header = f"{self._bot_icon} {self._bot_name}" if self._bot_icon else self._bot_name
+        header = (
+            f"{self._bot_icon} {self._bot_name}" if self._bot_icon else self._bot_name
+        )
         self._console.print(f"[cyan]{header}[/cyan]")
         self._header_printed = True
 
     def pause_spinner(self):
         """Context manager: temporarily stop transient output for clean trace lines."""
+
         @contextmanager
         def _pause():
             live_was_active = self._live is not None

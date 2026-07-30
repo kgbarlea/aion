@@ -63,8 +63,8 @@ class EmailConfig(Base):
     allow_from: list[str] = Field(default_factory=list)
 
     # Email authentication verification (anti-spoofing)
-    verify_dkim: bool = True   # Require Authentication-Results with dkim=pass
-    verify_spf: bool = True    # Require Authentication-Results with spf=pass
+    verify_dkim: bool = True  # Require Authentication-Results with dkim=pass
+    verify_spf: bool = True  # Require Authentication-Results with spf=pass
 
     # Attachment handling — set allowed types to enable (e.g. ["application/pdf", "image/*"], or ["*"] for all)
     allowed_attachment_types: list[str] = Field(default_factory=list)
@@ -162,7 +162,9 @@ class EmailChannel(BaseChannel):
         poll_seconds = max(5, int(self.config.poll_interval_seconds))
         while self._running:
             try:
-                inbound_items, skipped_uids = await asyncio.to_thread(self._fetch_new_messages)
+                inbound_items, skipped_uids = await asyncio.to_thread(
+                    self._fetch_new_messages
+                )
                 should_apply_post_action = self._should_apply_post_action()
                 post_actions_uids: set[str] = set()
                 for item in inbound_items:
@@ -191,11 +193,16 @@ class EmailChannel(BaseChannel):
                     if uid and should_apply_post_action:
                         post_actions_uids.add(uid)
 
-                if should_apply_post_action and not self.config.post_action_ignore_skipped:
+                if (
+                    should_apply_post_action
+                    and not self.config.post_action_ignore_skipped
+                ):
                     post_actions_uids.update(skipped_uids)
 
                 if post_actions_uids:
-                    await asyncio.to_thread(self._apply_post_actions_batch, sorted(post_actions_uids))
+                    await asyncio.to_thread(
+                        self._apply_post_actions_batch, sorted(post_actions_uids)
+                    )
             except Exception:
                 self.logger.exception("Polling error")
 
@@ -231,7 +238,9 @@ class EmailChannel(BaseChannel):
 
         # autoReplyEnabled only controls automatic replies, not proactive sends
         if is_reply and not self.config.auto_reply_enabled and not force_send:
-            self.logger.info("Skip automatic reply to {}: auto_reply_enabled is false", to_addr)
+            self.logger.info(
+                "Skip automatic reply to {}: auto_reply_enabled is false", to_addr
+            )
             return
 
         base_subject = self._last_subject_by_chat.get(to_addr, "aion reply")
@@ -249,8 +258,12 @@ class EmailChannel(BaseChannel):
             path = Path(media_path)
             filename = path.name or "attachment"
             if len(attachments) >= max_attachment_count:
-                failed_attachments.append(f"[attachment: {filename} - too many attachments]")
-                self.logger.warning("Attachment count limit reached, skipping: {}", media_path)
+                failed_attachments.append(
+                    f"[attachment: {filename} - too many attachments]"
+                )
+                self.logger.warning(
+                    "Attachment count limit reached, skipping: {}", media_path
+                )
                 continue
             if not path.is_file():
                 failed_attachments.append(f"[attachment: {filename} - send failed]")
@@ -281,10 +294,16 @@ class EmailChannel(BaseChannel):
         content = msg.content or ""
         if failed_attachments:
             fallback = "\n".join(failed_attachments)
-            content = f"{content.rstrip()}\n\n{fallback}" if content.strip() else fallback
+            content = (
+                f"{content.rstrip()}\n\n{fallback}" if content.strip() else fallback
+            )
 
         email_msg = EmailMessage()
-        email_msg["From"] = self.config.from_address or self.config.smtp_username or self.config.imap_username
+        email_msg["From"] = (
+            self.config.from_address
+            or self.config.smtp_username
+            or self.config.imap_username
+        )
         email_msg["To"] = to_addr
         email_msg["Subject"] = subject
         email_msg.set_content(content)
@@ -323,11 +342,14 @@ class EmailChannel(BaseChannel):
         if not self.config.smtp_password:
             missing.append("smtp_password")
 
-        if self.config.post_action == "move" and not (self.config.post_action_move_mailbox or "").strip():
+        if (
+            self.config.post_action == "move"
+            and not (self.config.post_action_move_mailbox or "").strip()
+        ):
             missing.append("post_action_move_mailbox")
 
         if missing:
-            self.logger.error("Channel not configured, missing: {}", ', '.join(missing))
+            self.logger.error("Channel not configured, missing: {}", ", ".join(missing))
             return False
         return True
 
@@ -343,7 +365,9 @@ class EmailChannel(BaseChannel):
                 smtp.send_message(msg)
             return
 
-        with smtplib.SMTP(self.config.smtp_host, self.config.smtp_port, timeout=timeout) as smtp:
+        with smtplib.SMTP(
+            self.config.smtp_host, self.config.smtp_port, timeout=timeout
+        ) as smtp:
             if self.config.smtp_use_tls:
                 smtp.starttls(context=ssl.create_default_context())
             smtp.login(self.config.smtp_username, self.config.smtp_password)
@@ -411,7 +435,9 @@ class EmailChannel(BaseChannel):
             except Exception as exc:
                 if attempt == 1 or not self._is_stale_imap_error(exc):
                     raise
-                self.logger.warning("IMAP connection went stale, retrying once: {}", exc)
+                self.logger.warning(
+                    "IMAP connection went stale, retrying once: {}", exc
+                )
 
         return messages, skipped_uids
 
@@ -460,7 +486,9 @@ class EmailChannel(BaseChannel):
                 if not sender:
                     continue
                 if self._is_self_address(sender):
-                    self.logger.info("From {} ignored: matches bot-owned address", sender)
+                    self.logger.info(
+                        "From {} ignored: matches bot-owned address", sender
+                    )
                     self._remember_processed_uid(uid, dedupe, cycle_uids)
                     if mark_seen:
                         client.store(imap_id, "+FLAGS", "\\Seen")
@@ -555,9 +583,13 @@ class EmailChannel(BaseChannel):
         finally:
             self._close_imap_client(client)
 
-    def _open_imap_client(self, mailbox: str, *, missing_mailbox_ok: bool = False) -> Any | None:
+    def _open_imap_client(
+        self, mailbox: str, *, missing_mailbox_ok: bool = False
+    ) -> Any | None:
         if self.config.imap_use_ssl:
-            client: Any = imaplib.IMAP4_SSL(self.config.imap_host, self.config.imap_port)
+            client: Any = imaplib.IMAP4_SSL(
+                self.config.imap_host, self.config.imap_port
+            )
         else:
             client = imaplib.IMAP4(self.config.imap_host, self.config.imap_port)
 
@@ -567,13 +599,17 @@ class EmailChannel(BaseChannel):
                 status, _ = client.select(mailbox)
             except Exception as exc:
                 if missing_mailbox_ok and self._is_missing_mailbox_error(exc):
-                    self.logger.warning("Mailbox unavailable, skipping poll for {}: {}", mailbox, exc)
+                    self.logger.warning(
+                        "Mailbox unavailable, skipping poll for {}: {}", mailbox, exc
+                    )
                     self._close_imap_client(client)
                     return None
                 raise
 
             if status != "OK":
-                self.logger.warning("Mailbox select returned {}, skipping poll for {}", status, mailbox)
+                self.logger.warning(
+                    "Mailbox select returned {}, skipping poll for {}", status, mailbox
+                )
                 self._close_imap_client(client)
                 return None
         except Exception:
@@ -619,7 +655,9 @@ class EmailChannel(BaseChannel):
         normalized_sender = self._normalize_address(sender)
         return bool(normalized_sender) and normalized_sender in self._self_addresses
 
-    def _remember_processed_uid(self, uid: str, dedupe: bool, cycle_uids: set[str]) -> None:
+    def _remember_processed_uid(
+        self, uid: str, dedupe: bool, cycle_uids: set[str]
+    ) -> None:
         """Track a fetched UID so skipped messages are not reprocessed forever."""
         if not uid:
             return
@@ -629,7 +667,9 @@ class EmailChannel(BaseChannel):
             # mark_seen is the primary dedup; this set is a safety net
             if len(self._processed_uids) > self._MAX_PROCESSED_UIDS:
                 # Evict a random half to cap memory; mark_seen is the primary dedup
-                self._processed_uids = set(list(self._processed_uids)[len(self._processed_uids) // 2:])
+                self._processed_uids = set(
+                    list(self._processed_uids)[len(self._processed_uids) // 2 :]
+                )
 
     def _should_apply_post_action(self) -> bool:
         return self.config.post_action in {"delete", "move"}
@@ -673,12 +713,20 @@ class EmailChannel(BaseChannel):
             if features.move:
                 status, _ = client.uid("MOVE", uid, target)
                 if status != "OK":
-                    self.logger.warning("Post-action move failed (UID MOVE) for UID {} to mailbox {}", uid, target)
+                    self.logger.warning(
+                        "Post-action move failed (UID MOVE) for UID {} to mailbox {}",
+                        uid,
+                        target,
+                    )
                 return
 
             status, _ = client.uid("COPY", uid, target)
             if status != "OK":
-                self.logger.warning("Post-action move failed (UID COPY) for UID {} to mailbox {}", uid, target)
+                self.logger.warning(
+                    "Post-action move failed (UID COPY) for UID {} to mailbox {}",
+                    uid,
+                    target,
+                )
                 return
             if not self._uid_store_deleted(client, uid, features):
                 return
@@ -692,7 +740,10 @@ class EmailChannel(BaseChannel):
             if status == "OK" and data:
                 for raw in data:
                     if isinstance(raw, (bytes, bytearray)):
-                        caps.update(token.upper() for token in raw.decode("utf-8", errors="ignore").split())
+                        caps.update(
+                            token.upper()
+                            for token in raw.decode("utf-8", errors="ignore").split()
+                        )
                     elif isinstance(raw, str):
                         caps.update(token.upper() for token in raw.split())
         return _ServerFeatures(move="MOVE" in caps, uidplus="UIDPLUS" in caps)
@@ -708,7 +759,9 @@ class EmailChannel(BaseChannel):
             return None
         return data[0].split()[0]
 
-    def _uid_store_deleted(self, client: Any, uid: str, features: _ServerFeatures) -> bool:
+    def _uid_store_deleted(
+        self, client: Any, uid: str, features: _ServerFeatures
+    ) -> bool:
         # Optimistic path: try UID STORE first because UID is stable and avoids
         # sequence-number lookup. If this fails once for the session, remember it
         # and use the sequence STORE fallback directly for remaining UIDs.
@@ -728,18 +781,24 @@ class EmailChannel(BaseChannel):
 
         status, _ = client.store(imap_id, "+FLAGS", "\\Deleted")
         if status != "OK":
-            self.logger.warning("Post-action failed: could not mark UID {} as deleted", uid)
+            self.logger.warning(
+                "Post-action failed: could not mark UID {} as deleted", uid
+            )
             return False
         return True
 
-    def _uid_expunge_or_fallback(self, client: Any, uid: str, features: _ServerFeatures) -> None:
+    def _uid_expunge_or_fallback(
+        self, client: Any, uid: str, features: _ServerFeatures
+    ) -> None:
         # Prefer UID-scoped expunge when supported to avoid expunging unrelated
         # messages already marked \Deleted in the selected mailbox.
         if features.uidplus:
             status, _ = client.uid("EXPUNGE", uid)
             if status == "OK":
                 return
-            self.logger.warning("UID EXPUNGE failed for UID {}, falling back to EXPUNGE", uid)
+            self.logger.warning(
+                "UID EXPUNGE failed for UID {}, falling back to EXPUNGE", uid
+            )
         if self.config.post_action_expunge:
             client.expunge()
 
@@ -762,14 +821,22 @@ class EmailChannel(BaseChannel):
     @staticmethod
     def _extract_message_bytes(fetched: list[Any]) -> bytes | None:
         for item in fetched:
-            if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], (bytes, bytearray)):
+            if (
+                isinstance(item, tuple)
+                and len(item) >= 2
+                and isinstance(item[1], (bytes, bytearray))
+            ):
                 return bytes(item[1])
         return None
 
     @staticmethod
     def _extract_uid(fetched: list[Any]) -> str:
         for item in fetched:
-            if isinstance(item, tuple) and item and isinstance(item[0], (bytes, bytearray)):
+            if (
+                isinstance(item, tuple)
+                and item
+                and isinstance(item[0], (bytes, bytearray))
+            ):
                 head = bytes(item[0]).decode("utf-8", errors="ignore")
                 m = re.search(r"UID\s+(\d+)", head)
                 if m:
@@ -870,7 +937,9 @@ class EmailChannel(BaseChannel):
 
             content_type = part.get_content_type()
             if not any(fnmatch(content_type, pat) for pat in allowed_types):
-                logger.debug("Attachment skipped (type {}): not in allowed list", content_type)
+                logger.debug(
+                    "Attachment skipped (type {}): not in allowed list", content_type
+                )
                 continue
 
             payload = part.get_payload(decode=True)

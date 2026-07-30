@@ -28,7 +28,9 @@ _CRON_PARAMETERS = tool_parameters_schema(
         "(e.g., 'Send a reminder to WeChat: xxx' or 'Check system status and report'). "
         "Not used for action='list' or action='remove'."
     ),
-    every_seconds=IntegerSchema(0, description="Interval in seconds (for recurring tasks)"),
+    every_seconds=IntegerSchema(
+        0, description="Interval in seconds (for recurring tasks)"
+    ),
     cron_expr=StringSchema("Cron expression like '0 9 * * *' (for scheduled tasks)"),
     tz=StringSchema(
         "Optional IANA timezone for cron expressions (e.g. 'America/Vancouver'). "
@@ -42,7 +44,9 @@ _CRON_PARAMETERS = tool_parameters_schema(
         description="Whether to deliver the execution result to the user channel (default true)",
         default=True,
     ),
-    job_id=StringSchema("REQUIRED when action='remove'. Job ID to remove (obtain via action='list')."),
+    job_id=StringSchema(
+        "REQUIRED when action='remove'. Job ID to remove (obtain via action='list')."
+    ),
     required=["action"],
     description=(
         "Action-specific parameters: add requires a non-empty message plus one schedule "
@@ -65,7 +69,9 @@ class CronTool(Tool, ContextAware):
         self._chat_id: ContextVar[str] = ContextVar("cron_chat_id", default="")
         self._metadata: ContextVar[dict] = ContextVar("cron_metadata", default={})
         self._session_key: ContextVar[str] = ContextVar("cron_session_key", default="")
-        self._in_cron_context: ContextVar[bool] = ContextVar("cron_in_context", default=False)
+        self._in_cron_context: ContextVar[bool] = ContextVar(
+            "cron_in_context", default=False
+        )
 
     @classmethod
     def enabled(cls, ctx: Any) -> bool:
@@ -146,8 +152,12 @@ class CronTool(Tool, ContextAware):
     ) -> str:
         if action == "add":
             if self._in_cron_context.get():
-                return "Error: cannot schedule new jobs from within a cron job execution"
-            return self._add_job(name, message, every_seconds, cron_expr, tz, at, deliver)
+                return (
+                    "Error: cannot schedule new jobs from within a cron job execution"
+                )
+            return self._add_job(
+                name, message, every_seconds, cron_expr, tz, at, deliver
+            )
         elif action == "list":
             return self._list_jobs()
         elif action == "remove":
@@ -168,7 +178,7 @@ class CronTool(Tool, ContextAware):
             return (
                 "Error: cron action='add' requires a non-empty 'message' parameter "
                 "describing what to do when the job triggers "
-                "(e.g. the reminder text). Retry including message=\"...\"."
+                '(e.g. the reminder text). Retry including message="...".'
             )
         channel = self._channel.get()
         chat_id = self._chat_id.get()
@@ -250,7 +260,9 @@ class CronTool(Tool, ContextAware):
                 info += f" ({state.last_error})"
             lines.append(info)
         if state.next_run_at_ms:
-            lines.append(f"  Next run: {self._format_timestamp(state.next_run_at_ms, display_tz)}")
+            lines.append(
+                f"  Next run: {self._format_timestamp(state.next_run_at_ms, display_tz)}"
+            )
         return lines
 
     @staticmethod
@@ -269,7 +281,9 @@ class CronTool(Tool, ContextAware):
             parts = [f"- {j.name} (id: {j.id}, {timing})"]
             if j.payload.kind == "system_event":
                 parts.append(f"  Purpose: {self._system_job_purpose(j)}")
-                parts.append("  Protected: visible for inspection, but cannot be removed.")
+                parts.append(
+                    "  Protected: visible for inspection, but cannot be removed."
+                )
             parts.extend(self._format_state(j.state, j.schedule))
             lines.append("\n".join(parts))
         return "Scheduled jobs:\n" + "\n".join(lines)

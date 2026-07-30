@@ -46,7 +46,9 @@ def internal_continuation_pending(metadata: Mapping[str, Any] | None) -> bool:
     return bool(metadata and metadata.get(INTERNAL_CONTINUATION_PENDING_META) is True)
 
 
-def internal_continuation_run_started_at(metadata: Mapping[str, Any] | None) -> float | None:
+def internal_continuation_run_started_at(
+    metadata: Mapping[str, Any] | None,
+) -> float | None:
     """Return the user-visible run start propagated across continuation slices."""
     if not metadata:
         return None
@@ -202,7 +204,9 @@ def _goal_continuation_available(
     return rounds < max(0, max_rounds)
 
 
-def _increment_goal_continuation_round(session_metadata: MutableMapping[str, Any]) -> None:
+def _increment_goal_continuation_round(
+    session_metadata: MutableMapping[str, Any],
+) -> None:
     try:
         rounds = int(session_metadata.get(_GOAL_CONTINUATION_ROUNDS_KEY) or 0)
     except (TypeError, ValueError):

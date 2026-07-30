@@ -79,7 +79,11 @@ def login_github_copilot(
 
         device_code = str(payload["device_code"])
         user_code = str(payload["user_code"])
-        verify_url = str(payload.get("verification_uri") or payload.get("verification_uri_complete") or "")
+        verify_url = str(
+            payload.get("verification_uri")
+            or payload.get("verification_uri_complete")
+            or ""
+        )
         verify_complete = str(payload.get("verification_uri_complete") or verify_url)
         interval = max(1, int(payload.get("interval") or 5))
         expires_in = int(payload.get("expires_in") or 900)
@@ -109,7 +113,9 @@ def login_github_copilot(
 
             access_token = poll_payload.get("access_token")
             if access_token:
-                token_expires_in = int(poll_payload.get("expires_in") or _LONG_LIVED_TOKEN_SECONDS)
+                token_expires_in = int(
+                    poll_payload.get("expires_in") or _LONG_LIVED_TOKEN_SECONDS
+                )
                 break
 
             error = poll_payload.get("error")
@@ -121,7 +127,9 @@ def login_github_copilot(
                 time.sleep(current_interval)
                 continue
             if error == "expired_token":
-                raise RuntimeError("GitHub device code expired. Please run login again.")
+                raise RuntimeError(
+                    "GitHub device code expired. Please run login again."
+                )
             if error == "access_denied":
                 raise RuntimeError("GitHub device flow was denied.")
             if error:
@@ -141,7 +149,9 @@ def login_github_copilot(
         )
         user.raise_for_status()
         user_payload = user.json()
-        account_id = user_payload.get("login") or str(user_payload.get("id") or "") or None
+        account_id = (
+            user_payload.get("login") or str(user_payload.get("id") or "") or None
+        )
 
     expires_ms = int((time.time() + token_expires_in) * 1000)
     token = OAuthToken(
@@ -176,15 +186,22 @@ class GitHubCopilotProvider(OpenAICompatProvider):
 
     async def _get_copilot_access_token(self) -> str:
         now = time.time()
-        if self._copilot_access_token and now < self._copilot_expires_at - _EXPIRY_SKEW_SECONDS:
+        if (
+            self._copilot_access_token
+            and now < self._copilot_expires_at - _EXPIRY_SKEW_SECONDS
+        ):
             return self._copilot_access_token
 
         github_token = _load_github_token()
         if not github_token or not github_token.access:
-            raise RuntimeError("GitHub Copilot is not logged in. Run: aion provider login github-copilot")
+            raise RuntimeError(
+                "GitHub Copilot is not logged in. Run: aion provider login github-copilot"
+            )
 
         timeout = httpx.Timeout(20.0, connect=20.0)
-        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True, trust_env=True) as client:
+        async with httpx.AsyncClient(
+            timeout=timeout, follow_redirects=True, trust_env=True
+        ) as client:
             response = await client.get(
                 DEFAULT_COPILOT_TOKEN_URL,
                 headers=_copilot_headers(github_token.access),
@@ -244,7 +261,9 @@ class GitHubCopilotProvider(OpenAICompatProvider):
         tool_choice: str | dict[str, object] | None = None,
         on_content_delta: Callable[[str], None] | None = None,
         on_thinking_delta: Callable[[str], Awaitable[None]] | None = None,
-        on_tool_call_delta: Callable[[dict[str, object]], Awaitable[None]] | None = None,
+        on_tool_call_delta: (
+            Callable[[dict[str, object]], Awaitable[None]] | None
+        ) = None,
     ):
         await self._refresh_client_api_key()
         return await super().chat_stream(

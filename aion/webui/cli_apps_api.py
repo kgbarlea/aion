@@ -48,7 +48,9 @@ def normalize_cli_app_mentions(raw: Any) -> list[dict[str, str]]:
         seen.add(key)
         row: dict[str, str] = {"name": key}
         for field in _CLI_APP_ATTACHMENT_KEYS[1:]:
-            value = _clip_ws_string(item.get(field), 512 if field == "logo_url" else 160)
+            value = _clip_ws_string(
+                item.get(field), 512 if field == "logo_url" else 160
+            )
             if value:
                 row[field] = value
         out.append(row)

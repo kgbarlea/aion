@@ -58,7 +58,11 @@ class BedrockProvider(LLMProvider):
     ):
         super().__init__(api_key, api_base)
         self.default_model = default_model
-        self.region = region or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+        self.region = (
+            region
+            or os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION")
+        )
         self.profile = profile
         self._extra_body = extra_body or {}
         self._client = client if client is not None else self._make_client()
@@ -68,7 +72,9 @@ class BedrockProvider(LLMProvider):
             os.environ["AWS_BEARER_TOKEN_BEDROCK"] = self.api_key
         try:
             import boto3
-        except ImportError as exc:  # pragma: no cover - exercised only without boto3 installed
+        except (
+            ImportError
+        ) as exc:  # pragma: no cover - exercised only without boto3 installed
             raise RuntimeError(
                 "AWS Bedrock provider requires boto3. Install it with `pip install boto3`."
             ) from exc
@@ -88,7 +94,7 @@ class BedrockProvider(LLMProvider):
     @staticmethod
     def _strip_prefix(model: str) -> str:
         if model.startswith("bedrock/"):
-            return model[len("bedrock/"):]
+            return model[len("bedrock/") :]
         return model
 
     @staticmethod
@@ -98,7 +104,9 @@ class BedrockProvider(LLMProvider):
 
     @classmethod
     def _supports_temperature(cls, model: str) -> bool:
-        return not cls._matches_model_token(model, _TEMPERATURE_UNSUPPORTED_MODEL_TOKENS)
+        return not cls._matches_model_token(
+            model, _TEMPERATURE_UNSUPPORTED_MODEL_TOKENS
+        )
 
     @classmethod
     def _uses_adaptive_thinking_only(cls, model: str) -> bool:
@@ -122,7 +130,9 @@ class BedrockProvider(LLMProvider):
         return {"image": {"format": fmt, "source": {"bytes": data}}}
 
     @classmethod
-    def _content_blocks(cls, content: Any, *, for_tool_result: bool = False) -> list[dict[str, Any]]:
+    def _content_blocks(
+        cls, content: Any, *, for_tool_result: bool = False
+    ) -> list[dict[str, Any]]:
         if isinstance(content, str) or content is None:
             return [{"text": content or "(empty)"}]
         if not isinstance(content, list):
@@ -154,14 +164,17 @@ class BedrockProvider(LLMProvider):
                     blocks.append({key: item[key]})
                     break
             else:
-                blocks.append({"json": item} if for_tool_result else {"text": json.dumps(item)})
+                blocks.append(
+                    {"json": item} if for_tool_result else {"text": json.dumps(item)}
+                )
 
         return blocks or [{"text": "(empty)"}]
 
     @classmethod
     def _system_blocks(cls, content: Any) -> list[dict[str, Any]]:
         return [
-            block for block in cls._content_blocks(content)
+            block
+            for block in cls._content_blocks(content)
             if "text" in block or "cachePoint" in block or "guardContent" in block
         ]
 
@@ -170,7 +183,9 @@ class BedrockProvider(LLMProvider):
         return {
             "toolResult": {
                 "toolUseId": str(msg.get("tool_call_id") or ""),
-                "content": cls._content_blocks(msg.get("content"), for_tool_result=True),
+                "content": cls._content_blocks(
+                    msg.get("content"), for_tool_result=True
+                ),
                 "status": "success",
             }
         }
@@ -225,7 +240,9 @@ class BedrockProvider(LLMProvider):
         if isinstance(content, str) and content:
             blocks.append({"text": content})
         elif isinstance(content, list):
-            blocks.extend(block for block in cls._content_blocks(content) if "text" in block)
+            blocks.extend(
+                block for block in cls._content_blocks(content) if "text" in block
+            )
 
         for tool_call in msg.get("tool_calls") or []:
             if isinstance(tool_call, dict):
@@ -262,10 +279,25 @@ class BedrockProvider(LLMProvider):
         last_popped: dict[str, Any] | None = None
         while merged and merged[-1].get("role") == "assistant":
             last_popped = merged.pop()
-        if not merged and last_popped is not None and not BedrockProvider._has_tool_use(last_popped):
-            merged.append({"role": "user", "content": last_popped.get("content") or [{"text": "(empty)"}]})
-        if merged and merged[0].get("role") == "assistant" and not BedrockProvider._has_tool_use(merged[0]):
-            merged.insert(0, {"role": "user", "content": [{"text": "(conversation continued)"}]})
+        if (
+            not merged
+            and last_popped is not None
+            and not BedrockProvider._has_tool_use(last_popped)
+        ):
+            merged.append(
+                {
+                    "role": "user",
+                    "content": last_popped.get("content") or [{"text": "(empty)"}],
+                }
+            )
+        if (
+            merged
+            and merged[0].get("role") == "assistant"
+            and not BedrockProvider._has_tool_use(merged[0])
+        ):
+            merged.insert(
+                0, {"role": "user", "content": [{"text": "(conversation continued)"}]}
+            )
         return merged
 
     def _convert_messages(
@@ -289,20 +321,28 @@ class BedrockProvider(LLMProvider):
                     converted.append({"role": "user", "content": [block]})
                 continue
             if role == "assistant":
-                converted.append({"role": "assistant", "content": self._assistant_blocks(msg)})
+                converted.append(
+                    {"role": "assistant", "content": self._assistant_blocks(msg)}
+                )
                 continue
             if role == "user":
-                converted.append({"role": "user", "content": self._content_blocks(content)})
+                converted.append(
+                    {"role": "user", "content": self._content_blocks(content)}
+                )
 
         return system, self._merge_consecutive(converted)
 
     @staticmethod
-    def _convert_tools(tools: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+    def _convert_tools(
+        tools: list[dict[str, Any]] | None,
+    ) -> list[dict[str, Any]] | None:
         if not tools:
             return None
         result: list[dict[str, Any]] = []
         for tool in tools:
-            func = tool.get("function") if isinstance(tool.get("function"), dict) else tool
+            func = (
+                tool.get("function") if isinstance(tool.get("function"), dict) else tool
+            )
             if not isinstance(func, dict):
                 continue
             name = str(func.get("name") or "")
@@ -311,7 +351,8 @@ class BedrockProvider(LLMProvider):
             spec: dict[str, Any] = {
                 "name": name,
                 "inputSchema": {
-                    "json": func.get("parameters") or {"type": "object", "properties": {}}
+                    "json": func.get("parameters")
+                    or {"type": "object", "properties": {}}
                 },
             }
             description = func.get("description")
@@ -330,7 +371,9 @@ class BedrockProvider(LLMProvider):
             if not isinstance(content, list):
                 continue
             for block in content:
-                if isinstance(block, dict) and ("toolUse" in block or "toolResult" in block):
+                if isinstance(block, dict) and (
+                    "toolUse" in block or "toolResult" in block
+                ):
                     return True
         return False
 
@@ -383,7 +426,9 @@ class BedrockProvider(LLMProvider):
         tool_choice: str | dict[str, Any] | None,
     ) -> dict[str, Any]:
         model_id = self._strip_prefix(model or self.default_model)
-        system, bedrock_messages = self._convert_messages(self._sanitize_empty_content(messages))
+        system, bedrock_messages = self._convert_messages(
+            self._sanitize_empty_content(messages)
+        )
         if not bedrock_messages:
             bedrock_messages = [{"role": "user", "content": [{"text": "(empty)"}]}]
 
@@ -452,7 +497,9 @@ class BedrockProvider(LLMProvider):
         return result
 
     @staticmethod
-    def _parse_reasoning(block: dict[str, Any]) -> tuple[str | None, dict[str, Any] | None]:
+    def _parse_reasoning(
+        block: dict[str, Any],
+    ) -> tuple[str | None, dict[str, Any] | None]:
         reasoning = block.get("reasoningContent")
         if not isinstance(reasoning, dict):
             return None, None
@@ -469,7 +516,10 @@ class BedrockProvider(LLMProvider):
         if redacted is not None:
             if isinstance(redacted, (bytes, bytearray)):
                 encoded = base64.b64encode(bytes(redacted)).decode("ascii")
-                return None, {"type": "redacted_thinking", "redactedContentBase64": encoded}
+                return None, {
+                    "type": "redacted_thinking",
+                    "redactedContentBase64": encoded,
+                }
             return None, {"type": "redacted_thinking", "redactedContent": redacted}
         return None, None
 
@@ -489,11 +539,13 @@ class BedrockProvider(LLMProvider):
             tool_use = block.get("toolUse")
             if isinstance(tool_use, dict):
                 arguments = tool_use.get("input", {})
-                tool_calls.append(ToolCallRequest(
-                    id=str(tool_use.get("toolUseId") or ""),
-                    name=str(tool_use.get("name") or ""),
-                    arguments=arguments,
-                ))
+                tool_calls.append(
+                    ToolCallRequest(
+                        id=str(tool_use.get("toolUseId") or ""),
+                        name=str(tool_use.get("name") or ""),
+                        arguments=arguments,
+                    )
+                )
             reasoning_text, thinking = cls._parse_reasoning(block)
             if reasoning_text:
                 reasoning_parts.append(reasoning_text)
@@ -565,26 +617,32 @@ class BedrockProvider(LLMProvider):
             reasoning_buf = state.setdefault("reasoning_buffers", {}).pop(idx, None)
             if reasoning_buf:
                 if reasoning_buf.get("text"):
-                    thinking_blocks.append({
-                        "type": "thinking",
-                        "thinking": reasoning_buf["text"],
-                        "signature": reasoning_buf.get("signature", ""),
-                    })
+                    thinking_blocks.append(
+                        {
+                            "type": "thinking",
+                            "thinking": reasoning_buf["text"],
+                            "signature": reasoning_buf.get("signature", ""),
+                        }
+                    )
                 elif reasoning_buf.get("redactedContent") is not None:
                     redacted = reasoning_buf["redactedContent"]
                     if isinstance(redacted, (bytes, bytearray)):
                         redacted_block = {
                             "type": "redacted_thinking",
-                            "redactedContentBase64": base64.b64encode(bytes(redacted)).decode("ascii"),
+                            "redactedContentBase64": base64.b64encode(
+                                bytes(redacted)
+                            ).decode("ascii"),
                         }
                     else:
                         redacted_block = {
                             "type": "redacted_thinking",
                             "redactedContent": redacted,
                         }
-                    thinking_blocks.append({
-                        **redacted_block,
-                    })
+                    thinking_blocks.append(
+                        {
+                            **redacted_block,
+                        }
+                    )
             return None
 
         if "messageStop" in event:
@@ -614,11 +672,13 @@ class BedrockProvider(LLMProvider):
             args: Any = {}
             if buf.get("input"):
                 args = parse_tool_arguments(buf["input"])
-            tool_calls.append(ToolCallRequest(
-                id=buf.get("id") or "",
-                name=buf.get("name") or "",
-                arguments=args,
-            ))
+            tool_calls.append(
+                ToolCallRequest(
+                    id=buf.get("id") or "",
+                    name=buf.get("name") or "",
+                    arguments=args,
+                )
+            )
         return LLMResponse(
             content="".join(content_parts) or None,
             tool_calls=tool_calls,
@@ -631,12 +691,16 @@ class BedrockProvider(LLMProvider):
     @classmethod
     def _handle_error(cls, e: Exception) -> LLMResponse:
         response = getattr(e, "response", None)
-        metadata = response.get("ResponseMetadata", {}) if isinstance(response, dict) else {}
+        metadata = (
+            response.get("ResponseMetadata", {}) if isinstance(response, dict) else {}
+        )
         headers = metadata.get("HTTPHeaders") if isinstance(metadata, dict) else None
         error_obj = response.get("Error", {}) if isinstance(response, dict) else {}
         message = error_obj.get("Message") if isinstance(error_obj, dict) else None
         code = error_obj.get("Code") if isinstance(error_obj, dict) else None
-        status_code = metadata.get("HTTPStatusCode") if isinstance(metadata, dict) else None
+        status_code = (
+            metadata.get("HTTPStatusCode") if isinstance(metadata, dict) else None
+        )
         body = message or str(e)
         retry_after = cls._extract_retry_after_from_headers(headers)
         if retry_after is None:
@@ -653,7 +717,10 @@ class BedrockProvider(LLMProvider):
         should_retry = None
         if status_code is not None:
             should_retry = int(status_code) == 429 or int(status_code) >= 500
-        if any(token in code_text for token in ("throttl", "timeout", "unavailable", "modelnotready")):
+        if any(
+            token in code_text
+            for token in ("throttl", "timeout", "unavailable", "modelnotready")
+        ):
             should_retry = True
 
         return LLMResponse(
@@ -680,7 +747,13 @@ class BedrockProvider(LLMProvider):
     ) -> LLMResponse:
         try:
             kwargs = self._build_kwargs(
-                messages, tools, model, max_tokens, temperature, reasoning_effort, tool_choice
+                messages,
+                tools,
+                model,
+                max_tokens,
+                temperature,
+                reasoning_effort,
+                tool_choice,
             )
             response = await asyncio.to_thread(self._client.converse, **kwargs)
             return self._parse_response(response)
@@ -710,7 +783,13 @@ class BedrockProvider(LLMProvider):
 
         try:
             kwargs = self._build_kwargs(
-                messages, tools, model, max_tokens, temperature, reasoning_effort, tool_choice
+                messages,
+                tools,
+                model,
+                max_tokens,
+                temperature,
+                reasoning_effort,
+                tool_choice,
             )
             response = await asyncio.to_thread(self._client.converse_stream, **kwargs)
             stream = iter(response.get("stream") or [])

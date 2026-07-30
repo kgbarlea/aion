@@ -122,13 +122,18 @@ class RuntimeEventBus:
                 if inspect.isawaitable(result):
                     await result
             except Exception:
-                logger.exception("runtime event handler failed for {}", type(event).__name__)
+                logger.exception(
+                    "runtime event handler failed for {}", type(event).__name__
+                )
 
     def publish_nowait(self, event: RuntimeEvent) -> None:
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
-            logger.debug("dropping runtime event without a running loop: {}", type(event).__name__)
+            logger.debug(
+                "dropping runtime event without a running loop: {}",
+                type(event).__name__,
+            )
             return
         loop.create_task(self.publish(event))
 

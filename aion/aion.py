@@ -89,7 +89,8 @@ class aion:
         self._loop._extra_hooks = [capture, *base_hooks]
         try:
             response = await self._loop.process_direct(
-                message, session_key=session_key,
+                message,
+                session_key=session_key,
             )
         finally:
             self._loop._extra_hooks = prev
@@ -110,4 +111,3 @@ class aion:
 
     async def __aexit__(self, *exc: object) -> None:
         await self.aclose()
-

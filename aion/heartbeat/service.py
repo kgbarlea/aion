@@ -65,7 +65,9 @@ class HeartbeatService:
         self.workspace = workspace
         if llm_runtime is None:
             if provider is None or model is None:
-                raise ValueError("HeartbeatService requires either llm_runtime or provider/model")
+                raise ValueError(
+                    "HeartbeatService requires either llm_runtime or provider/model"
+                )
             llm_runtime = static_llm_runtime(provider, model)
         self._llm_runtime = llm_runtime
         self.on_execute = on_execute
@@ -99,12 +101,18 @@ class HeartbeatService:
 
         response = await llm.provider.chat_with_retry(
             messages=[
-                {"role": "system", "content": "You are a heartbeat agent. Call the heartbeat tool to report your decision."},
-                {"role": "user", "content": (
-                    f"Current Time: {current_time_str(self.timezone)}\n\n"
-                    "Review the following HEARTBEAT.md and decide whether there are active tasks.\n\n"
-                    f"{content}"
-                )},
+                {
+                    "role": "system",
+                    "content": "You are a heartbeat agent. Call the heartbeat tool to report your decision.",
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Current Time: {current_time_str(self.timezone)}\n\n"
+                        "Review the following HEARTBEAT.md and decide whether there are active tasks.\n\n"
+                        f"{content}"
+                    ),
+                },
             ],
             tools=_HEARTBEAT_TOOL,
             model=llm.model,
@@ -222,7 +230,10 @@ class HeartbeatService:
 
                 llm = self._llm_runtime()
                 should_notify = await evaluate_response(
-                    response, tasks, llm.provider, llm.model,
+                    response,
+                    tasks,
+                    llm.provider,
+                    llm.model,
                 )
                 if should_notify and self.on_notify:
                     logger.info("Heartbeat: completed, delivering response")

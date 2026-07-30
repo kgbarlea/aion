@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 
 class ImageGenerationToolConfig(Base):
     """Image generation tool configuration."""
+
     enabled: bool = False
     provider: str = "openrouter"
     model: str = "openai/gpt-5.4-image-2"
@@ -52,7 +53,9 @@ class ImageGenerationToolConfig(Base):
             min_length=1,
         ),
         reference_images=ArraySchema(
-            StringSchema("Local path of an existing image artifact or user-provided image to use as an edit reference."),
+            StringSchema(
+                "Local path of an existing image artifact or user-provided image to use as an edit reference."
+            ),
             description="Optional local image paths. Use generated artifact paths for iterative edits.",
         ),
         aspect_ratio=StringSchema(
@@ -140,7 +143,9 @@ class ImageGenerationTool(Tool):
                 value,
                 workspace=workspace,
                 allowed_root=access.allowed_root,
-                extra_allowed_roots=[get_media_dir()] if access.allowed_root is not None else None,
+                extra_allowed_roots=(
+                    [get_media_dir()] if access.allowed_root is not None else None
+                ),
                 strict=True,
             )
         except WorkspaceBoundaryError as exc:
@@ -172,7 +177,9 @@ class ImageGenerationTool(Tool):
     ) -> str:
         client = self._provider_client()
         if client is None:
-            return f"Error: unsupported image generation provider '{self.config.provider}'"
+            return (
+                f"Error: unsupported image generation provider '{self.config.provider}'"
+            )
 
         requested = count or 1
         if requested > self.config.max_images_per_turn:

@@ -263,7 +263,12 @@ MCP_PRESETS: tuple[McpPreset, ...] = (
         server=MCPServerConfig(
             type="stdio",
             command="npx",
-            args=["-y", "@brave/brave-search-mcp-server@latest", "--transport", "stdio"],
+            args=[
+                "-y",
+                "@brave/brave-search-mcp-server@latest",
+                "--transport",
+                "stdio",
+            ],
             tool_timeout=45,
         ),
         fields=(
@@ -512,7 +517,7 @@ def _arg_value(args: list[str], flag: str) -> str | None:
         if item == flag and index + 1 < len(args):
             return args[index + 1]
         if item.startswith(prefix):
-            return item[len(prefix):]
+            return item[len(prefix) :]
     return None
 
 
@@ -534,7 +539,9 @@ def _with_arg_value(args: list[str], flag: str, value: str) -> list[str]:
     return out
 
 
-def _field_value_from_config(field: McpPresetField, cfg: MCPServerConfig | None) -> str | None:
+def _field_value_from_config(
+    field: McpPresetField, cfg: MCPServerConfig | None
+) -> str | None:
     if cfg is None:
         return None
     target_kind, target_name = field.target
@@ -561,7 +568,9 @@ def _field_configured(field: McpPresetField, cfg: MCPServerConfig | None) -> boo
     return bool(field.env_var and os.environ.get(field.env_var))
 
 
-def _field_payload(field: McpPresetField, cfg: MCPServerConfig | None) -> dict[str, Any]:
+def _field_payload(
+    field: McpPresetField, cfg: MCPServerConfig | None
+) -> dict[str, Any]:
     return {
         "name": field.name,
         "label": field.label,
@@ -638,7 +647,9 @@ def _config_available(cfg: MCPServerConfig | None) -> bool:
 def _status_for(preset: McpPreset, cfg: MCPServerConfig | None) -> str:
     if cfg is None:
         return "not_installed" if preset.install_supported else "coming_soon"
-    if any(field.required and not _field_configured(field, cfg) for field in preset.fields):
+    if any(
+        field.required and not _field_configured(field, cfg) for field in preset.fields
+    ):
         return "missing_credentials"
     if cfg.command and not _command_available(cfg.command):
         return "missing_dependency"
@@ -652,7 +663,9 @@ def _connection_summary(cfg: MCPServerConfig | None) -> str:
         return " ".join([cfg.command, *cfg.args[:2]]).strip()
     if cfg.url:
         parsed = urllib.parse.urlsplit(cfg.url)
-        return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
+        return urllib.parse.urlunsplit(
+            (parsed.scheme, parsed.netloc, parsed.path, "", "")
+        )
     return ""
 
 
@@ -672,24 +685,28 @@ def _preset_manifest(preset: McpPreset, *, logo_url: str) -> dict[str, Any]:
     server = preset.server
     managed_paths = _managed_mcp_path(preset.name, server)
     field_specs = [
-        compact_dict({
-            "name": field.name,
-            "target": field.target[0],
-            "required": field.required,
-            "secret": field.secret,
-            "env_var": field.env_var,
-        })
+        compact_dict(
+            {
+                "name": field.name,
+                "target": field.target[0],
+                "required": field.required,
+                "secret": field.secret,
+                "env_var": field.env_var,
+            }
+        )
         for field in preset.fields
     ]
     capabilities = [
-        compact_dict({
-            "type": "mcp",
-            "transport": preset.transport,
-            "command": server.command if server and server.command else None,
-            "args": list(server.args) if server and server.command else None,
-            "url": _connection_summary(server) if server and server.url else None,
-            "fields": field_specs,
-        })
+        compact_dict(
+            {
+                "type": "mcp",
+                "transport": preset.transport,
+                "command": server.command if server and server.command else None,
+                "args": list(server.args) if server and server.command else None,
+                "url": _connection_summary(server) if server and server.url else None,
+                "fields": field_specs,
+            }
+        )
     ]
     return app_manifest(
         app_id=preset.name,
@@ -701,18 +718,26 @@ def _preset_manifest(preset: McpPreset, *, logo_url: str) -> dict[str, Any]:
         logo_url=logo_url,
         brand_color=preset.brand_color,
         capabilities=capabilities,
-        install=compact_dict({
-            "supported": preset.install_supported,
-            "strategy": "config",
-            "managed_paths": managed_paths,
-            "verification": ["config_present", "dependency_available"],
-        }),
-        remove=compact_dict({
-            "supported": True,
-            "strategy": "config",
-            "managed_paths": managed_paths,
-            "verification": ["config_absent", "managed_paths_absent"] if managed_paths else ["config_absent"],
-        }),
+        install=compact_dict(
+            {
+                "supported": preset.install_supported,
+                "strategy": "config",
+                "managed_paths": managed_paths,
+                "verification": ["config_present", "dependency_available"],
+            }
+        ),
+        remove=compact_dict(
+            {
+                "supported": True,
+                "strategy": "config",
+                "managed_paths": managed_paths,
+                "verification": (
+                    ["config_absent", "managed_paths_absent"]
+                    if managed_paths
+                    else ["config_absent"]
+                ),
+            }
+        ),
         trust={
             "registry": "mcp-presets",
             "level": "builtin",
@@ -732,25 +757,35 @@ def _custom_manifest(name: str, cfg: MCPServerConfig) -> dict[str, Any]:
         source="mcp-custom",
         brand_color="#64748B",
         capabilities=[
-            compact_dict({
-                "type": "mcp",
-                "transport": transport,
-                "command": cfg.command or None,
-                "url": _connection_summary(cfg) if cfg.url else None,
-            })
+            compact_dict(
+                {
+                    "type": "mcp",
+                    "transport": transport,
+                    "command": cfg.command or None,
+                    "url": _connection_summary(cfg) if cfg.url else None,
+                }
+            )
         ],
-        install=compact_dict({
-            "supported": True,
-            "strategy": "config",
-            "managed_paths": managed_paths,
-            "verification": ["config_present", "dependency_available"],
-        }),
-        remove=compact_dict({
-            "supported": True,
-            "strategy": "config",
-            "managed_paths": managed_paths,
-            "verification": ["config_absent", "managed_paths_absent"] if managed_paths else ["config_absent"],
-        }),
+        install=compact_dict(
+            {
+                "supported": True,
+                "strategy": "config",
+                "managed_paths": managed_paths,
+                "verification": ["config_present", "dependency_available"],
+            }
+        ),
+        remove=compact_dict(
+            {
+                "supported": True,
+                "strategy": "config",
+                "managed_paths": managed_paths,
+                "verification": (
+                    ["config_absent", "managed_paths_absent"]
+                    if managed_paths
+                    else ["config_absent"]
+                ),
+            }
+        ),
         trust={
             "registry": "user-config",
             "level": "user",
@@ -759,7 +794,9 @@ def _custom_manifest(name: str, cfg: MCPServerConfig) -> dict[str, Any]:
     )
 
 
-def _preset_payload(preset: McpPreset, configured_servers: dict[str, MCPServerConfig]) -> dict[str, Any]:
+def _preset_payload(
+    preset: McpPreset, configured_servers: dict[str, MCPServerConfig]
+) -> dict[str, Any]:
     cfg = configured_servers.get(preset.name)
     status = _status_for(preset, cfg)
     configured = cfg is not None and status not in {"missing_credentials"}
@@ -796,8 +833,16 @@ def _custom_payload(
 ) -> dict[str, Any]:
     transport = cfg.type
     if not transport:
-        transport = "stdio" if cfg.command else ("sse" if cfg.url.rstrip("/").endswith("/sse") else "streamableHttp")
-    status = "missing_dependency" if cfg.command and not _command_available(cfg.command) else "configured"
+        transport = (
+            "stdio"
+            if cfg.command
+            else ("sse" if cfg.url.rstrip("/").endswith("/sse") else "streamableHttp")
+        )
+    status = (
+        "missing_dependency"
+        if cfg.command and not _command_available(cfg.command)
+        else "configured"
+    )
     return {
         "name": name,
         "display_name": name,
@@ -832,7 +877,11 @@ def mcp_presets_payload(
     known = _known_preset_names()
     preset_rows = [
         _preset_payload(preset, config.tools.mcp_servers)
-        | ({"tool_names": tool_preview.get(preset.name, [])} if tool_preview and preset.name in tool_preview else {})
+        | (
+            {"tool_names": tool_preview.get(preset.name, [])}
+            if tool_preview and preset.name in tool_preview
+            else {}
+        )
         for preset in MCP_PRESETS
     ]
     custom_rows = [
@@ -853,7 +902,9 @@ def _display_name_for(name: str, preset: McpPreset | None = None) -> str:
     return preset.display_name if preset is not None else name
 
 
-def _action_message(action: str, preset: McpPreset, *, ok: bool = True) -> dict[str, Any]:
+def _action_message(
+    action: str, preset: McpPreset, *, ok: bool = True
+) -> dict[str, Any]:
     verb = {
         "enable": "Enabled",
         "remove": "Removed",
@@ -872,7 +923,9 @@ def _action_message(action: str, preset: McpPreset, *, ok: bool = True) -> dict[
     return payload
 
 
-def _server_action_message(action: str, name: str, *, ok: bool = True) -> dict[str, Any]:
+def _server_action_message(
+    action: str, name: str, *, ok: bool = True
+) -> dict[str, Any]:
     verb = {
         "custom": "Saved",
         "import": "Imported",
@@ -929,21 +982,29 @@ async def mcp_presets_test_action(query: QueryParams) -> dict[str, Any]:
     try:
         config = resolve_config_env_vars(load_config())
     except ValueError as exc:
-        return mcp_presets_payload(last_action={
-            "ok": False,
-            "message": _scrub_test_error(str(exc)),
-            "error": _scrub_test_error(str(exc)),
-            "tool_count": 0,
-            "tool_names": [],
-            "checked_at": _checked_at(),
-        })
+        return mcp_presets_payload(
+            last_action={
+                "ok": False,
+                "message": _scrub_test_error(str(exc)),
+                "error": _scrub_test_error(str(exc)),
+                "tool_count": 0,
+                "tool_names": [],
+                "checked_at": _checked_at(),
+            }
+        )
 
     cfg = config.tools.mcp_servers.get(name)
     if cfg is None:
         raise McpPresetError(f"{display_name} is not enabled", status=404)
 
-    status = _status_for(preset, cfg) if preset is not None else (
-        "missing_dependency" if cfg.command and not _command_available(cfg.command) else "configured"
+    status = (
+        _status_for(preset, cfg)
+        if preset is not None
+        else (
+            "missing_dependency"
+            if cfg.command and not _command_available(cfg.command)
+            else "configured"
+        )
     )
     if status == "missing_credentials":
         last_action = {
@@ -975,7 +1036,9 @@ async def mcp_presets_test_action(query: QueryParams) -> dict[str, Any]:
             timeout=_test_timeout(cfg),
         )
         tool_prefix = f"mcp_{name}_"
-        tool_names = sorted(name for name in registry.tool_names if name.startswith(tool_prefix))
+        tool_names = sorted(
+            name for name in registry.tool_names if name.startswith(tool_prefix)
+        )
         ok = name in stacks
         if ok:
             last_action = {
@@ -1020,7 +1083,11 @@ async def mcp_presets_test_action(query: QueryParams) -> dict[str, Any]:
     finally:
         await _close_mcp_stacks(stacks)
 
-    preview = {name: last_action.get("tool_names", [])} if last_action.get("tool_names") else None
+    preview = (
+        {name: last_action.get("tool_names", [])}
+        if last_action.get("tool_names")
+        else None
+    )
     return mcp_presets_payload(last_action=last_action, tool_preview=preview)
 
 
@@ -1066,7 +1133,9 @@ def _parse_enabled_tools(raw: str | None) -> list[str]:
     return values
 
 
-def _normalize_transport(value: str | None, *, command: str = "", url: str = "") -> Literal["stdio", "sse", "streamableHttp"]:
+def _normalize_transport(
+    value: str | None, *, command: str = "", url: str = ""
+) -> Literal["stdio", "sse", "streamableHttp"]:
     raw = (value or "").strip()
     if not raw:
         if command:
@@ -1098,7 +1167,9 @@ def _custom_server_from_query(query: QueryParams) -> tuple[str, MCPServerConfig]
     name = _validated_server_name((_query_first(query, "name") or "").strip())
     command = (_query_first(query, "command") or "").strip()
     url = (_query_first(query, "url") or "").strip()
-    transport = _normalize_transport(_query_first(query, "transport"), command=command, url=url)
+    transport = _normalize_transport(
+        _query_first(query, "transport"), command=command, url=url
+    )
     if transport == "stdio" and not command:
         raise McpPresetError("stdio MCP servers require a command")
     if transport in {"sse", "streamableHttp"} and not url:
@@ -1133,26 +1204,40 @@ def _mcp_server_config(name: str, raw: Any) -> tuple[str, MCPServerConfig]:
     transport_value = str(raw.get("type", raw.get("transport", "")) or "")
     transport = _normalize_transport(transport_value, command=command, url=url)
     if transport == "stdio" and not command:
-        raise McpPresetError(f"MCP server '{server_name}' stdio transport requires a command")
+        raise McpPresetError(
+            f"MCP server '{server_name}' stdio transport requires a command"
+        )
     if transport in {"sse", "streamableHttp"} and not url:
-        raise McpPresetError(f"MCP server '{server_name}' remote transport requires a URL")
+        raise McpPresetError(
+            f"MCP server '{server_name}' remote transport requires a URL"
+        )
     args = raw.get("args") or []
     env = raw.get("env") or {}
     headers = raw.get("headers") or {}
     cwd = str(raw.get("cwd") or "").strip()
     enabled_tools = raw.get("enabledTools", raw.get("enabled_tools", ["*"]))
-    tool_timeout = raw.get("toolTimeout", raw.get("tool_timeout", _DEFAULT_CUSTOM_TIMEOUT))
+    tool_timeout = raw.get(
+        "toolTimeout", raw.get("tool_timeout", _DEFAULT_CUSTOM_TIMEOUT)
+    )
     try:
         timeout_int = max(5, min(int(tool_timeout), 600))
     except (TypeError, ValueError):
         timeout_int = _DEFAULT_CUSTOM_TIMEOUT
     if not isinstance(args, list) or not all(isinstance(item, str) for item in args):
         raise McpPresetError(f"MCP server '{server_name}' args must be a string array")
-    if not isinstance(env, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in env.items()):
+    if not isinstance(env, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in env.items()
+    ):
         raise McpPresetError(f"MCP server '{server_name}' env must be a string object")
-    if not isinstance(headers, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in headers.items()):
-        raise McpPresetError(f"MCP server '{server_name}' headers must be a string object")
-    if not isinstance(enabled_tools, list) or not all(isinstance(item, str) for item in enabled_tools):
+    if not isinstance(headers, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in headers.items()
+    ):
+        raise McpPresetError(
+            f"MCP server '{server_name}' headers must be a string object"
+        )
+    if not isinstance(enabled_tools, list) or not all(
+        isinstance(item, str) for item in enabled_tools
+    ):
         enabled_tools = ["*"]
     return server_name, MCPServerConfig(
         type=transport,
@@ -1199,10 +1284,12 @@ def custom_mcp_action(action: str, query: QueryParams) -> dict[str, Any]:
         servers = _import_mcp_servers(_query_first(query, "config"))
         config.tools.mcp_servers.update(servers)
         save_config(config)
-        payload = mcp_presets_payload(last_action={
-            "ok": True,
-            "message": f"Imported {len(servers)} MCP server(s).",
-        })
+        payload = mcp_presets_payload(
+            last_action={
+                "ok": True,
+                "message": f"Imported {len(servers)} MCP server(s).",
+            }
+        )
         payload["requires_restart"] = True
         return payload
 
@@ -1233,7 +1320,9 @@ def mcp_presets_action(action: str, query: QueryParams) -> dict[str, Any]:
     if action == "enable":
         if preset is None:
             raise McpPresetError("unknown MCP preset", status=404)
-        config.tools.mcp_servers[preset.name] = _materialize_server(preset, query, existing)
+        config.tools.mcp_servers[preset.name] = _materialize_server(
+            preset, query, existing
+        )
         save_config(config)
         payload = mcp_presets_payload(last_action=_action_message(action, preset))
         payload["requires_restart"] = True
@@ -1258,7 +1347,9 @@ def mcp_presets_action(action: str, query: QueryParams) -> dict[str, Any]:
             else _server_action_message(action, name)
         )
         if removed_runtime_files:
-            last_action["message"] = f"{last_action['message']} Removed managed runtime files."
+            last_action["message"] = (
+                f"{last_action['message']} Removed managed runtime files."
+            )
             last_action["managed_paths_removed"] = [f"runtime:mcp/{name}"]
             last_action["verification"] = ["config_absent", "managed_paths_absent"]
         if cleanup_error:
@@ -1272,7 +1363,9 @@ def mcp_presets_action(action: str, query: QueryParams) -> dict[str, Any]:
         return payload
 
     if action == "test":
-        raise McpPresetError("MCP preset test must run through the async test action", status=500)
+        raise McpPresetError(
+            "MCP preset test must run through the async test action", status=500
+        )
 
     raise McpPresetError(f"unknown MCP preset action '{action}'", status=404)
 

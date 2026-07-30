@@ -29,7 +29,9 @@ class WhatsAppConfig(Base):
     bridge_url: str = "ws://localhost:3001"
     bridge_token: str = ""
     allow_from: list[str] = Field(default_factory=list)
-    group_policy: Literal["open", "mention"] = "open"  # "open" responds to all, "mention" only when @mentioned
+    group_policy: Literal["open", "mention"] = (
+        "open"  # "open" responds to all, "mention" only when @mentioned
+    )
 
 
 def _bridge_token_path() -> Path:
@@ -132,7 +134,9 @@ class WhatsAppChannel(BaseChannel):
                 async with websockets.connect(bridge_url) as ws:
                     self._ws = ws
                     await ws.send(
-                        json.dumps({"type": "auth", "token": self._effective_bridge_token()})
+                        json.dumps(
+                            {"type": "auth", "token": self._effective_bridge_token()}
+                        )
                     )
                     self._connected = True
                     self.logger.info("Connected to WhatsApp bridge")
@@ -216,7 +220,9 @@ class WhatsAppChannel(BaseChannel):
 
             # Extract just the phone number or lid as chat_id
             is_group = data.get("isGroup", False)
-            was_mentioned = bool(data.get("wasMentioned", False) or data.get("isReplyToBot", False))
+            was_mentioned = bool(
+                data.get("wasMentioned", False) or data.get("isReplyToBot", False)
+            )
 
             if is_group and getattr(self.config, "group_policy", "open") == "mention":
                 if not was_mentioned:
@@ -240,7 +246,9 @@ class WhatsAppChannel(BaseChannel):
                 elif extracted and not phone_id:
                     phone_id = extracted  # best guess for bare values
 
-            sender_id = phone_id or self._lid_to_phone.get(lid_id, "") or lid_id or id_a or id_b
+            sender_id = (
+                phone_id or self._lid_to_phone.get(lid_id, "") or lid_id or id_a or id_b
+            )
             if not self.is_allowed(sender_id):
                 return
 
@@ -254,7 +262,12 @@ class WhatsAppChannel(BaseChannel):
             if phone_id and lid_id:
                 self._lid_to_phone[lid_id] = phone_id
 
-            self.logger.info("Sender phone={} lid={} → sender_id={}", phone_id or "(empty)", lid_id or "(empty)", sender_id)
+            self.logger.info(
+                "Sender phone={} lid={} → sender_id={}",
+                phone_id or "(empty)",
+                lid_id or "(empty)",
+                sender_id,
+            )
 
             # Extract media paths (images/documents/videos downloaded by the bridge)
             media_paths = data.get("media") or []
@@ -267,7 +280,11 @@ class WhatsAppChannel(BaseChannel):
                     if transcription:
                         content = transcription
                         media_paths = []
-                        self.logger.info("Transcribed voice from {}: {}...", sender_id, transcription[:50])
+                        self.logger.info(
+                            "Transcribed voice from {}: {}...",
+                            sender_id,
+                            transcription[:50],
+                        )
                     else:
                         content = "[Voice Message: Transcription failed]"
                 else:
@@ -277,7 +294,9 @@ class WhatsAppChannel(BaseChannel):
             if media_paths:
                 for p in media_paths:
                     mime, _ = mimetypes.guess_type(p)
-                    media_type = "image" if mime and mime.startswith("image/") else "file"
+                    media_type = (
+                        "image" if mime and mime.startswith("image/") else "file"
+                    )
                     media_tag = f"[{media_type}: {p}]"
                     content = f"{content}\n{media_tag}" if content else media_tag
 
@@ -373,13 +392,19 @@ def _ensure_bridge_setup() -> Path:
     user_bridge.parent.mkdir(parents=True, exist_ok=True)
     if user_bridge.exists():
         shutil.rmtree(user_bridge)
-    shutil.copytree(source, user_bridge, ignore=shutil.ignore_patterns("node_modules", "dist"))
+    shutil.copytree(
+        source, user_bridge, ignore=shutil.ignore_patterns("node_modules", "dist")
+    )
 
     logger.info("  Installing dependencies...")
-    subprocess.run([npm_path, "install"], cwd=user_bridge, check=True, capture_output=True)
+    subprocess.run(
+        [npm_path, "install"], cwd=user_bridge, check=True, capture_output=True
+    )
 
     logger.info("  Building...")
-    subprocess.run([npm_path, "run", "build"], cwd=user_bridge, check=True, capture_output=True)
+    subprocess.run(
+        [npm_path, "run", "build"], cwd=user_bridge, check=True, capture_output=True
+    )
     stamp_file.write_text(expected_hash + "\n")
 
     logger.info("Bridge ready")

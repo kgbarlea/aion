@@ -73,23 +73,43 @@ class aionDingTalkHandler(CallbackHandler):
             if chatbot_msg.message_type == "picture" and chatbot_msg.image_content:
                 download_code = chatbot_msg.image_content.download_code
                 if download_code:
-                    sender_uid = chatbot_msg.sender_staff_id or chatbot_msg.sender_id or "unknown"
-                    fp = await self.channel._download_dingtalk_file(download_code, "image.jpg", sender_uid)
+                    sender_uid = (
+                        chatbot_msg.sender_staff_id
+                        or chatbot_msg.sender_id
+                        or "unknown"
+                    )
+                    fp = await self.channel._download_dingtalk_file(
+                        download_code, "image.jpg", sender_uid
+                    )
                     if fp:
                         file_paths.append(fp)
                         content = content or "[Image]"
 
             elif chatbot_msg.message_type == "file":
-                download_code = message.data.get("content", {}).get("downloadCode") or message.data.get("downloadCode")
-                fname = message.data.get("content", {}).get("fileName") or message.data.get("fileName") or "file"
+                download_code = message.data.get("content", {}).get(
+                    "downloadCode"
+                ) or message.data.get("downloadCode")
+                fname = (
+                    message.data.get("content", {}).get("fileName")
+                    or message.data.get("fileName")
+                    or "file"
+                )
                 if download_code:
-                    sender_uid = chatbot_msg.sender_staff_id or chatbot_msg.sender_id or "unknown"
-                    fp = await self.channel._download_dingtalk_file(download_code, fname, sender_uid)
+                    sender_uid = (
+                        chatbot_msg.sender_staff_id
+                        or chatbot_msg.sender_id
+                        or "unknown"
+                    )
+                    fp = await self.channel._download_dingtalk_file(
+                        download_code, fname, sender_uid
+                    )
                     if fp:
                         file_paths.append(fp)
                         content = content or "[File]"
 
-            elif chatbot_msg.message_type == "richText" and chatbot_msg.rich_text_content:
+            elif (
+                chatbot_msg.message_type == "richText" and chatbot_msg.rich_text_content
+            ):
                 rich_list = chatbot_msg.rich_text_content.rich_text_list or []
                 for item in rich_list:
                     if not isinstance(item, dict):
@@ -101,8 +121,14 @@ class aionDingTalkHandler(CallbackHandler):
                     elif item.get("downloadCode"):
                         dc = item["downloadCode"]
                         fname = item.get("fileName") or "file"
-                        sender_uid = chatbot_msg.sender_staff_id or chatbot_msg.sender_id or "unknown"
-                        fp = await self.channel._download_dingtalk_file(dc, fname, sender_uid)
+                        sender_uid = (
+                            chatbot_msg.sender_staff_id
+                            or chatbot_msg.sender_id
+                            or "unknown"
+                        )
+                        fp = await self.channel._download_dingtalk_file(
+                            dc, fname, sender_uid
+                        )
                         if fp:
                             file_paths.append(fp)
                             content = content or "[File]"
@@ -122,12 +148,13 @@ class aionDingTalkHandler(CallbackHandler):
             sender_name = chatbot_msg.sender_nick or "Unknown"
 
             conversation_type = message.data.get("conversationType")
-            conversation_id = (
-                message.data.get("conversationId")
-                or message.data.get("openConversationId")
+            conversation_id = message.data.get("conversationId") or message.data.get(
+                "openConversationId"
             )
 
-            self.channel.logger.info("Received message from {} ({}): {}", sender_name, sender_id, content)
+            self.channel.logger.info(
+                "Received message from {} ({}): {}", sender_name, sender_id, content
+            )
 
             # Forward to aion via _on_message (non-blocking).
             # Store reference to prevent GC before task completes.
@@ -160,7 +187,9 @@ class DingTalkConfig(Base):
     allow_from: list[str] = Field(default_factory=list)
     allow_remote_media_redirects: bool = False
     remote_media_redirect_allowed_hosts: list[str] = Field(default_factory=list)
-    group_user_isolation: bool = False  # If True, each user in group chat gets their own session
+    group_user_isolation: bool = (
+        False  # If True, each user in group chat gets their own session
+    )
 
 
 class DingTalkChannel(BaseChannel):
@@ -297,7 +326,11 @@ class DingTalkChannel(BaseChannel):
 
     def _guess_filename(self, media_ref: str, upload_type: str) -> str:
         name = os.path.basename(urlparse(media_ref).path)
-        return name or {"image": "image.jpg", "voice": "audio.amr", "video": "video.mp4"}.get(upload_type, "file.bin")
+        return name or {
+            "image": "image.jpg",
+            "voice": "audio.amr",
+            "video": "video.mp4",
+        }.get(upload_type, "file.bin")
 
     @staticmethod
     def _zip_bytes(filename: str, data: bytes) -> tuple[bytes, str, str]:
@@ -305,7 +338,9 @@ class DingTalkChannel(BaseChannel):
         safe_name = filename or "attachment.bin"
         zip_name = f"{stem}.zip"
         buffer = BytesIO()
-        with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(
+            buffer, mode="w", compression=zipfile.ZIP_DEFLATED
+        ) as archive:
             archive.writestr(safe_name, data)
         return buffer.getvalue(), zip_name, "application/zip"
 
@@ -327,7 +362,9 @@ class DingTalkChannel(BaseChannel):
     def _validate_remote_media_url(self, media_ref: str) -> bool:
         ok, err = validate_url_target(media_ref)
         if not ok:
-            self.logger.warning("remote media URL blocked ref={} reason={}", media_ref, err)
+            self.logger.warning(
+                "remote media URL blocked ref={} reason={}", media_ref, err
+            )
             return False
         return True
 
@@ -338,15 +375,21 @@ class DingTalkChannel(BaseChannel):
             return False
         if next_host == current_host:
             return True
-        allowed_hosts = {host.lower() for host in self.config.remote_media_redirect_allowed_hosts}
+        allowed_hosts = {
+            host.lower() for host in self.config.remote_media_redirect_allowed_hosts
+        }
         return next_host in allowed_hosts
 
-    def _next_remote_media_url(self, current_url: str, location: str | None) -> str | None:
+    def _next_remote_media_url(
+        self, current_url: str, location: str | None
+    ) -> str | None:
         if not self.config.allow_remote_media_redirects:
             self.logger.warning("media download redirect refused ref={}", current_url)
             return None
         if not location:
-            self.logger.warning("media download redirect without Location ref={}", current_url)
+            self.logger.warning(
+                "media download redirect without Location ref={}", current_url
+            )
             return None
         next_url = urljoin(current_url, location)
         if not self._redirect_host_allowed(current_url, next_url):
@@ -379,7 +422,9 @@ class DingTalkChannel(BaseChannel):
             if stream is not None:
                 current_url = media_ref
                 for _ in range(DINGTALK_MAX_REMOTE_MEDIA_REDIRECTS + 1):
-                    async with stream("GET", current_url, follow_redirects=False) as resp:
+                    async with stream(
+                        "GET", current_url, follow_redirects=False
+                    ) as resp:
                         final_ok, final_err = validate_resolved_url(str(resp.url))
                         if not final_ok:
                             self.logger.warning(
@@ -416,14 +461,20 @@ class DingTalkChannel(BaseChannel):
                                 )
                                 return None, None
                             chunks.append(chunk)
-                        return b"".join(chunks), (resp.headers.get("content-type") or "")
-                self.logger.warning("media download exceeded redirect limit ref={}", media_ref)
+                        return b"".join(chunks), (
+                            resp.headers.get("content-type") or ""
+                        )
+                self.logger.warning(
+                    "media download exceeded redirect limit ref={}", media_ref
+                )
                 return None, None
 
             current_url = media_ref
             for _ in range(DINGTALK_MAX_REMOTE_MEDIA_REDIRECTS + 1):
                 resp = await self._http.get(current_url, follow_redirects=False)
-                final_ok, final_err = validate_resolved_url(str(getattr(resp, "url", current_url)))
+                final_ok, final_err = validate_resolved_url(
+                    str(getattr(resp, "url", current_url))
+                )
                 if not final_ok:
                     self.logger.warning(
                         "remote media redirect blocked ref={} final={} reason={}",
@@ -434,7 +485,8 @@ class DingTalkChannel(BaseChannel):
                     return None, None
                 if 300 <= resp.status_code < 400:
                     next_url = self._next_remote_media_url(
-                        str(getattr(resp, "url", current_url)), resp.headers.get("location")
+                        str(getattr(resp, "url", current_url)),
+                        resp.headers.get("location"),
                     )
                     if not next_url:
                         return None, None
@@ -455,7 +507,9 @@ class DingTalkChannel(BaseChannel):
                     )
                     return None, None
                 return resp.content, (resp.headers.get("content-type") or "")
-            self.logger.warning("media download exceeded redirect limit ref={}", media_ref)
+            self.logger.warning(
+                "media download exceeded redirect limit ref={}", media_ref
+            )
             return None, None
         except httpx.TransportError:
             self.logger.exception("media download network error ref={}", media_ref)
@@ -476,7 +530,9 @@ class DingTalkChannel(BaseChannel):
             if data is None:
                 return None, None, None
             content_type = (raw_content_type or "").split(";")[0].strip()
-            filename = self._guess_filename(media_ref, self._guess_upload_type(media_ref))
+            filename = self._guess_filename(
+                media_ref, self._guess_upload_type(media_ref)
+            )
             return data, filename, content_type or None
 
         try:
@@ -506,22 +562,45 @@ class DingTalkChannel(BaseChannel):
         if not self._http:
             return None
         url = f"https://oapi.dingtalk.com/media/upload?access_token={token}&type={media_type}"
-        mime = content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        mime = (
+            content_type
+            or mimetypes.guess_type(filename)[0]
+            or "application/octet-stream"
+        )
         files = {"media": (filename, data, mime)}
 
         try:
             resp = await self._http.post(url, files=files)
             text = resp.text
-            result = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            result = (
+                resp.json()
+                if resp.headers.get("content-type", "").startswith("application/json")
+                else {}
+            )
             if resp.status_code >= 400:
-                self.logger.error("media upload failed status={} type={} body={}", resp.status_code, media_type, text[:500])
+                self.logger.error(
+                    "media upload failed status={} type={} body={}",
+                    resp.status_code,
+                    media_type,
+                    text[:500],
+                )
                 return None
             errcode = result.get("errcode", 0)
             if errcode != 0:
-                self.logger.error("media upload api error type={} errcode={} body={}", media_type, errcode, text[:500])
+                self.logger.error(
+                    "media upload api error type={} errcode={} body={}",
+                    media_type,
+                    errcode,
+                    text[:500],
+                )
                 return None
             sub = result.get("result") or {}
-            media_id = result.get("media_id") or result.get("mediaId") or sub.get("media_id") or sub.get("mediaId")
+            media_id = (
+                result.get("media_id")
+                or result.get("mediaId")
+                or sub.get("media_id")
+                or sub.get("mediaId")
+            )
             if not media_id:
                 self.logger.error("media upload missing media_id body={}", text[:500])
                 return None
@@ -568,7 +647,12 @@ class DingTalkChannel(BaseChannel):
             resp = await self._http.post(url, json=payload, headers=headers)
             body = resp.text
             if resp.status_code != 200:
-                self.logger.error("send failed msgKey={} status={} body={}", msg_key, resp.status_code, body[:500])
+                self.logger.error(
+                    "send failed msgKey={} status={} body={}",
+                    msg_key,
+                    resp.status_code,
+                    body[:500],
+                )
                 return False
             try:
                 result = resp.json()
@@ -576,7 +660,12 @@ class DingTalkChannel(BaseChannel):
                 result = {}
             errcode = result.get("errcode")
             if errcode not in (None, 0):
-                self.logger.error("send api error msgKey={} errcode={} body={}", msg_key, errcode, body[:500])
+                self.logger.error(
+                    "send api error msgKey={} errcode={} body={}",
+                    msg_key,
+                    errcode,
+                    body[:500],
+                )
                 return False
             self.logger.debug("message sent to {} with msgKey={}", chat_id, msg_key)
             return True
@@ -610,7 +699,9 @@ class DingTalkChannel(BaseChannel):
             )
             if ok:
                 return True
-            self.logger.warning("image url send failed, trying upload fallback: {}", media_ref)
+            self.logger.warning(
+                "image url send failed, trying upload fallback: {}", media_ref
+            )
 
         data, filename, content_type = await self._read_media_bytes(media_ref)
         if not data:
@@ -618,7 +709,9 @@ class DingTalkChannel(BaseChannel):
             return False
 
         filename = filename or self._guess_filename(media_ref, upload_type)
-        data, filename, content_type = self._normalize_upload_payload(filename, data, content_type)
+        data, filename, content_type = self._normalize_upload_payload(
+            filename, data, content_type
+        )
         file_type = Path(filename).suffix.lower().lstrip(".")
         if not file_type:
             guessed = mimetypes.guess_extension(content_type or "")
@@ -646,7 +739,9 @@ class DingTalkChannel(BaseChannel):
             )
             if ok:
                 return True
-            self.logger.warning("image media_id send failed, falling back to file: {}", media_ref)
+            self.logger.warning(
+                "image media_id send failed, falling back to file: {}", media_ref
+            )
 
         return await self._send_batch_message(
             token,
@@ -670,7 +765,9 @@ class DingTalkChannel(BaseChannel):
                 continue
             self.logger.error("media send failed for {}", media_ref)
             # Send visible fallback so failures are observable by the user.
-            filename = self._guess_filename(media_ref, self._guess_upload_type(media_ref))
+            filename = self._guess_filename(
+                media_ref, self._guess_upload_type(media_ref)
+            )
             await self._send_markdown_text(
                 token,
                 msg.chat_id,
@@ -728,11 +825,21 @@ class DingTalkChannel(BaseChannel):
 
             # Step 1: Exchange downloadCode for a temporary download URL
             api_url = "https://api.dingtalk.com/v1.0/robot/messageFiles/download"
-            headers = {"x-acs-dingtalk-access-token": token, "Content-Type": "application/json"}
-            payload = {"downloadCode": download_code, "robotCode": self.config.client_id}
+            headers = {
+                "x-acs-dingtalk-access-token": token,
+                "Content-Type": "application/json",
+            }
+            payload = {
+                "downloadCode": download_code,
+                "robotCode": self.config.client_id,
+            }
             resp = await self._http.post(api_url, json=payload, headers=headers)
             if resp.status_code != 200:
-                self.logger.error("get download URL failed: status={}, body={}", resp.status_code, resp.text)
+                self.logger.error(
+                    "get download URL failed: status={}, body={}",
+                    resp.status_code,
+                    resp.text,
+                )
                 return None
 
             result = resp.json()
@@ -744,7 +851,9 @@ class DingTalkChannel(BaseChannel):
             # Step 2: Download the file content
             file_resp = await self._http.get(download_url, follow_redirects=True)
             if file_resp.status_code != 200:
-                self.logger.error("file download failed: status={}", file_resp.status_code)
+                self.logger.error(
+                    "file download failed: status={}", file_resp.status_code
+                )
                 return None
 
             # Save to media directory (accessible under workspace)

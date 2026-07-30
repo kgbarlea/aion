@@ -26,18 +26,22 @@ from aion.security.network import validate_url_target
 # Transient connection errors that warrant a single retry.
 # These typically happen when an MCP server restarts or a network
 # connection is interrupted between calls.
-_TRANSIENT_EXC_NAMES: frozenset[str] = frozenset((
-    "ClosedResourceError",
-    "BrokenResourceError",
-    "EndOfStream",
-    "BrokenPipeError",
-    "ConnectionResetError",
-    "ConnectionRefusedError",
-    "ConnectionAbortedError",
-    "ConnectionError",
-))
+_TRANSIENT_EXC_NAMES: frozenset[str] = frozenset(
+    (
+        "ClosedResourceError",
+        "BrokenResourceError",
+        "EndOfStream",
+        "BrokenPipeError",
+        "ConnectionResetError",
+        "ConnectionRefusedError",
+        "ConnectionAbortedError",
+        "ConnectionError",
+    )
+)
 
-_WINDOWS_SHELL_LAUNCHERS: frozenset[str] = frozenset(("npx", "npm", "pnpm", "yarn", "bunx"))
+_WINDOWS_SHELL_LAUNCHERS: frozenset[str] = frozenset(
+    ("npx", "npm", "pnpm", "yarn", "bunx")
+)
 
 # Characters allowed in tool names by model providers (Anthropic, OpenAI, etc.).
 # Replace anything outside [a-zA-Z0-9_-] with underscore and collapse runs.
@@ -121,7 +125,14 @@ def _normalize_windows_stdio_command(
         return command, normalized_args, env
 
     basename = _windows_command_basename(command)
-    if basename in {"cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe"}:
+    if basename in {
+        "cmd",
+        "cmd.exe",
+        "powershell",
+        "powershell.exe",
+        "pwsh",
+        "pwsh.exe",
+    }:
         return command, normalized_args, env
 
     if basename.endswith((".exe", ".com")):
@@ -221,7 +232,11 @@ class _MCPWrapperBase(Tool):
         already_refreshed: bool,
         capability_kind: str,
     ) -> bool:
-        if already_refreshed or not _is_session_terminated(exc) or self._reconnect is None:
+        if (
+            already_refreshed
+            or not _is_session_terminated(exc)
+            or self._reconnect is None
+        ):
             return False
         logger.warning(
             "MCP {} '{}' session terminated; reconnecting server '{}' before retry",
@@ -343,7 +358,9 @@ class MCPResourceWrapper(_MCPWrapperBase):
 
     _plugin_discoverable = False
 
-    def __init__(self, session, server_name: str, resource_def, resource_timeout: int = 30):
+    def __init__(
+        self, session, server_name: str, resource_def, resource_timeout: int = 30
+    ):
         self._set_mcp_connection(session, server_name)
         self._uri = resource_def.uri
         self._name = _sanitize_name(f"mcp_{server_name}_resource_{resource_def.name}")
@@ -385,14 +402,18 @@ class MCPResourceWrapper(_MCPWrapperBase):
                 )
             except asyncio.TimeoutError:
                 logger.warning(
-                    "MCP resource '{}' timed out after {}s", self._name, self._resource_timeout
+                    "MCP resource '{}' timed out after {}s",
+                    self._name,
+                    self._resource_timeout,
                 )
                 return f"(MCP resource read timed out after {self._resource_timeout}s)"
             except asyncio.CancelledError:
                 task = asyncio.current_task()
                 if task is not None and task.cancelling() > 0:
                     raise
-                logger.warning("MCP resource '{}' was cancelled by server/SDK", self._name)
+                logger.warning(
+                    "MCP resource '{}' was cancelled by server/SDK", self._name
+                )
                 return "(MCP resource read was cancelled)"
             except Exception as exc:
                 if await self._refresh_session_after_termination(
@@ -417,7 +438,9 @@ class MCPResourceWrapper(_MCPWrapperBase):
                         self._name,
                         type(exc).__name__,
                     )
-                    return f"(MCP resource read failed after retry: {type(exc).__name__})"
+                    return (
+                        f"(MCP resource read failed after retry: {type(exc).__name__})"
+                    )
                 logger.exception(
                     "MCP resource '{}' failed: {}: {}",
                     self._name,
@@ -501,14 +524,18 @@ class MCPPromptWrapper(_MCPWrapperBase):
                 )
             except asyncio.TimeoutError:
                 logger.warning(
-                    "MCP prompt '{}' timed out after {}s", self._name, self._prompt_timeout
+                    "MCP prompt '{}' timed out after {}s",
+                    self._name,
+                    self._prompt_timeout,
                 )
                 return f"(MCP prompt call timed out after {self._prompt_timeout}s)"
             except asyncio.CancelledError:
                 task = asyncio.current_task()
                 if task is not None and task.cancelling() > 0:
                     raise
-                logger.warning("MCP prompt '{}' was cancelled by server/SDK", self._name)
+                logger.warning(
+                    "MCP prompt '{}' was cancelled by server/SDK", self._name
+                )
                 return "(MCP prompt call was cancelled)"
             except McpError as exc:
                 if await self._refresh_session_after_termination(
@@ -589,7 +616,9 @@ async def connect_mcp_servers(
     from mcp.client.stdio import stdio_client
     from mcp.client.streamable_http import streamable_http_client
 
-    async def connect_single_server(name: str, cfg) -> tuple[str, AsyncExitStack | None]:
+    async def connect_single_server(
+        name: str, cfg
+    ) -> tuple[str, AsyncExitStack | None]:
         server_stack = AsyncExitStack()
         await server_stack.__aenter__()
 
@@ -600,10 +629,14 @@ async def connect_mcp_servers(
                     transport_type = "stdio"
                 elif cfg.url:
                     transport_type = (
-                        "sse" if cfg.url.rstrip("/").endswith("/sse") else "streamableHttp"
+                        "sse"
+                        if cfg.url.rstrip("/").endswith("/sse")
+                        else "streamableHttp"
                     )
                 else:
-                    logger.warning("MCP server '{}': no command or url configured, skipping", name)
+                    logger.warning(
+                        "MCP server '{}': no command or url configured, skipping", name
+                    )
                     await server_stack.aclose()
                     return name, None
 
@@ -631,10 +664,14 @@ async def connect_mcp_servers(
                     env=env,
                     cwd=cfg.cwd or None,
                 )
-                read, write = await server_stack.enter_async_context(stdio_client(params))
+                read, write = await server_stack.enter_async_context(
+                    stdio_client(params)
+                )
             elif transport_type == "sse":
                 if not await _probe_http_url(cfg.url):
-                    logger.warning("MCP server '{}': {} unreachable, skipping", name, cfg.url)
+                    logger.warning(
+                        "MCP server '{}': {} unreachable, skipping", name, cfg.url
+                    )
                     await server_stack.aclose()
                     return name, None
 
@@ -661,7 +698,9 @@ async def connect_mcp_servers(
                 )
             elif transport_type == "streamableHttp":
                 if not await _probe_http_url(cfg.url):
-                    logger.warning("MCP server '{}': {} unreachable, skipping", name, cfg.url)
+                    logger.warning(
+                        "MCP server '{}': {} unreachable, skipping", name, cfg.url
+                    )
                     await server_stack.aclose()
                     return name, None
 
@@ -677,7 +716,9 @@ async def connect_mcp_servers(
                     streamable_http_client(cfg.url, http_client=http_client)
                 )
             else:
-                logger.warning("MCP server '{}': unknown transport type '{}'", name, transport_type)
+                logger.warning(
+                    "MCP server '{}': unknown transport type '{}'", name, transport_type
+                )
                 await server_stack.aclose()
                 return name, None
 
@@ -690,7 +731,10 @@ async def connect_mcp_servers(
             registered_count = 0
             matched_enabled_tools: set[str] = set()
             available_raw_names = [tool_def.name for tool_def in tools.tools]
-            available_wrapped_names = [_sanitize_name(f"mcp_{name}_{tool_def.name}") for tool_def in tools.tools]
+            available_wrapped_names = [
+                _sanitize_name(f"mcp_{name}_{tool_def.name}")
+                for tool_def in tools.tools
+            ]
             for tool_def in tools.tools:
                 wrapped_name = _sanitize_name(f"mcp_{name}_{tool_def.name}")
                 if (
@@ -704,9 +748,13 @@ async def connect_mcp_servers(
                         name,
                     )
                     continue
-                wrapper = MCPToolWrapper(session, name, tool_def, tool_timeout=cfg.tool_timeout)
+                wrapper = MCPToolWrapper(
+                    session, name, tool_def, tool_timeout=cfg.tool_timeout
+                )
                 registry.register(wrapper)
-                logger.debug("MCP: registered tool '{}' from server '{}'", wrapper.name, name)
+                logger.debug(
+                    "MCP: registered tool '{}' from server '{}'", wrapper.name, name
+                )
                 registered_count += 1
                 if enabled_tools:
                     if tool_def.name in enabled_tools:
@@ -735,10 +783,14 @@ async def connect_mcp_servers(
                     registry.register(wrapper)
                     registered_count += 1
                     logger.debug(
-                        "MCP: registered resource '{}' from server '{}'", wrapper.name, name
+                        "MCP: registered resource '{}' from server '{}'",
+                        wrapper.name,
+                        name,
                     )
             except Exception as e:
-                logger.debug("MCP server '{}': resources not supported or failed: {}", name, e)
+                logger.debug(
+                    "MCP server '{}': resources not supported or failed: {}", name, e
+                )
 
             try:
                 prompts_result = await session.list_prompts()
@@ -748,12 +800,20 @@ async def connect_mcp_servers(
                     )
                     registry.register(wrapper)
                     registered_count += 1
-                    logger.debug("MCP: registered prompt '{}' from server '{}'", wrapper.name, name)
+                    logger.debug(
+                        "MCP: registered prompt '{}' from server '{}'",
+                        wrapper.name,
+                        name,
+                    )
             except Exception as e:
-                logger.debug("MCP server '{}': prompts not supported or failed: {}", name, e)
+                logger.debug(
+                    "MCP server '{}': prompts not supported or failed: {}", name, e
+                )
 
             logger.info(
-                "MCP server '{}': connected, {} capabilities registered", name, registered_count
+                "MCP server '{}': connected, {} capabilities registered",
+                name,
+                registered_count,
             )
             return name, server_stack
 
@@ -796,7 +856,11 @@ async def connect_mcp_servers(
 def session_extra(metadata: Mapping[str, Any] | None) -> dict[str, Any]:
     """Return persisted session kwargs for MCP preset attachments."""
     mcp_presets = metadata.get("mcp_presets") if isinstance(metadata, Mapping) else None
-    return {"mcp_presets": mcp_presets} if isinstance(mcp_presets, list) and mcp_presets else {}
+    return (
+        {"mcp_presets": mcp_presets}
+        if isinstance(mcp_presets, list) and mcp_presets
+        else {}
+    )
 
 
 def runtime_lines(
@@ -814,7 +878,11 @@ def runtime_lines(
         configured_server_names = available_server_names
     if connected_server_names is None:
         connected_server_names = available_server_names
-    metadata = message.metadata if isinstance(getattr(message, "metadata", None), Mapping) else None
+    metadata = (
+        message.metadata
+        if isinstance(getattr(message, "metadata", None), Mapping)
+        else None
+    )
     structured = metadata.get("mcp_presets") if isinstance(metadata, Mapping) else None
     if not isinstance(structured, list):
         return []
@@ -829,7 +897,10 @@ def runtime_lines(
         display = str(item.get("display_name") or raw_name).strip() or raw_name
         transport = str(item.get("transport") or "mcp").strip() or "mcp"
         prefix = f"mcp_{raw_name}_"
-        if configured_server_names is not None and raw_name not in configured_server_names:
+        if (
+            configured_server_names is not None
+            and raw_name not in configured_server_names
+        ):
             lines.append(
                 "MCP Preset Attachment: "
                 f"@{raw_name} ({display}; transport={transport}) is configured in WebUI Settings, "
@@ -838,7 +909,10 @@ def runtime_lines(
                 "tell the user to restart aion."
             )
             continue
-        if connected_server_names is not None and raw_name not in connected_server_names:
+        if (
+            connected_server_names is not None
+            and raw_name not in connected_server_names
+        ):
             lines.append(
                 "MCP Preset Attachment: "
                 f"@{raw_name} ({display}; transport={transport}) is configured, "
@@ -859,7 +933,9 @@ def runtime_lines(
 async def connect_missing_servers(state: Any, registry: ToolRegistry) -> None:
     """Connect configured MCP servers that are not currently live."""
     missing_servers = {
-        name: cfg for name, cfg in state._mcp_servers.items() if name not in state._mcp_stacks
+        name: cfg
+        for name, cfg in state._mcp_servers.items()
+        if name not in state._mcp_stacks
     }
     if state._mcp_connecting or not missing_servers:
         return
@@ -872,7 +948,9 @@ async def connect_missing_servers(state: Any, registry: ToolRegistry) -> None:
         if connected:
             logger.info("MCP connected servers: {}", sorted(connected))
         else:
-            logger.warning("No MCP servers connected successfully (will retry next message)")
+            logger.warning(
+                "No MCP servers connected successfully (will retry next message)"
+            )
     except asyncio.CancelledError:
         logger.warning("MCP connection cancelled (will retry next message)")
         state._mcp_connected = bool(state._mcp_stacks)
@@ -908,7 +986,8 @@ async def reload_servers(state: Any, registry: ToolRegistry) -> dict[str, Any]:
         changed = sorted(
             name
             for name in current_names & next_names
-            if _server_signature(current_servers[name]) != _server_signature(next_servers[name])
+            if _server_signature(current_servers[name])
+            != _server_signature(next_servers[name])
         )
 
         tools_removed = 0
@@ -935,7 +1014,10 @@ async def reload_servers(state: Any, registry: ToolRegistry) -> dict[str, Any]:
         unchanged = not removed and not added and not changed and not retry_missing
         ok = not failed
         if failed:
-            message = "MCP config reloaded, but some servers did not connect: " + ", ".join(failed)
+            message = (
+                "MCP config reloaded, but some servers did not connect: "
+                + ", ".join(failed)
+            )
         elif unchanged:
             message = "MCP config is already live."
         elif retry_missing and not added and not changed and not removed:
@@ -992,14 +1074,20 @@ async def request_mcp_reload(bus: Any, *, timeout: float = 15.0) -> dict[str, An
             "message": "MCP hot reload timed out. Restart aion to pick up changes.",
             "requires_restart": True,
         }
-    return result if isinstance(result, dict) else {
-        "ok": False,
-        "message": "MCP hot reload returned an unexpected response.",
-        "requires_restart": True,
-    }
+    return (
+        result
+        if isinstance(result, dict)
+        else {
+            "ok": False,
+            "message": "MCP hot reload returned an unexpected response.",
+            "requires_restart": True,
+        }
+    )
 
 
-async def handle_runtime_control(state: Any, msg: InboundMessage, registry: ToolRegistry) -> bool:
+async def handle_runtime_control(
+    state: Any, msg: InboundMessage, registry: ToolRegistry
+) -> bool:
     metadata = msg.metadata if isinstance(msg.metadata, dict) else {}
     control = metadata.get(INBOUND_META_RUNTIME_CONTROL)
     if control != RUNTIME_CONTROL_MCP_RELOAD:
@@ -1035,7 +1123,9 @@ def _attach_reconnect_handlers(
     registry: ToolRegistry,
     server_names: Mapping[str, Any] | set[str] | list[str] | tuple[str, ...],
 ) -> None:
-    async def reconnect(server_name: str, tool_name: str, stale_tool: Tool) -> Tool | None:
+    async def reconnect(
+        server_name: str, tool_name: str, stale_tool: Tool
+    ) -> Tool | None:
         return await _refresh_terminated_server(
             state,
             registry,
@@ -1078,7 +1168,9 @@ async def _refresh_terminated_server(
         ):
             return current_tool
 
-        logger.warning("MCP server '{}' session terminated; refreshing connection", server_name)
+        logger.warning(
+            "MCP server '{}' session terminated; refreshing connection", server_name
+        )
         _unregister_server_tools(state, registry, server_name)
         await _close_server(state, server_name)
 
@@ -1087,7 +1179,10 @@ async def _refresh_terminated_server(
         _attach_reconnect_handlers(state, registry, connected)
         state._mcp_connected = bool(state._mcp_stacks)
         if server_name not in connected:
-            logger.warning("MCP server '{}' reconnect failed after session termination", server_name)
+            logger.warning(
+                "MCP server '{}' reconnect failed after session termination",
+                server_name,
+            )
             return None
         return registry.get(tool_name)
 
@@ -1102,7 +1197,9 @@ def _tool_prefix(server_name: str) -> str:
     return _sanitize_name(f"mcp_{server_name}_")
 
 
-def _unregister_server_tools(state: Any, registry: ToolRegistry, server_name: str) -> int:
+def _unregister_server_tools(
+    state: Any, registry: ToolRegistry, server_name: str
+) -> int:
     prefix = _tool_prefix(server_name)
     removed = 0
     for tool_name in list(registry.tool_names):

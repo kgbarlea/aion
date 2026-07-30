@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 # MemoryStore — pure file I/O layer
 # ---------------------------------------------------------------------------
 
+
 class MemoryStore:
     """Pure file I/O for memory files: MEMORY.md, history.jsonl, SOUL.md, USER.md."""
 
@@ -50,7 +51,9 @@ class MemoryStore:
         r"^\[\d{4}-\d{2}-\d{2}[^\]]*\]\s+[A-Z][A-Z0-9_]*(?:\s+\[tools:\s*[^\]]+\])?:"
     )
 
-    def __init__(self, workspace: Path, max_history_entries: int = _DEFAULT_MAX_HISTORY):
+    def __init__(
+        self, workspace: Path, max_history_entries: int = _DEFAULT_MAX_HISTORY
+    ):
         self.workspace = workspace
         self.max_history_entries = max_history_entries
         self.memory_dir = ensure_dir(workspace / "memory")
@@ -63,9 +66,15 @@ class MemoryStore:
         self._dream_cursor_file = self.memory_dir / ".dream_cursor"
         self._corruption_logged = False  # rate-limit non-int cursor warning
         self._oversize_logged = False  # rate-limit oversized-entry warning
-        self._git = GitStore(workspace, tracked_files=[
-            "SOUL.md", "USER.md", "memory/MEMORY.md", "memory/.dream_cursor",
-        ])
+        self._git = GitStore(
+            workspace,
+            tracked_files=[
+                "SOUL.md",
+                "USER.md",
+                "memory/MEMORY.md",
+                "memory/.dream_cursor",
+            ],
+        )
         self._maybe_migrate_legacy_history()
         self.search_db = self.memory_dir / "history_search.db"
         self._search_available = False
@@ -141,15 +150,17 @@ class MemoryStore:
             match = self._LEGACY_TIMESTAMP_RE.match(chunk)
             if match:
                 timestamp = match.group(1)
-                remainder = chunk[match.end():].lstrip()
+                remainder = chunk[match.end() :].lstrip()
                 if remainder:
                     content = remainder
 
-            entries.append({
-                "cursor": cursor,
-                "timestamp": timestamp,
-                "content": content,
-            })
+            entries.append(
+                {
+                    "cursor": cursor,
+                    "timestamp": timestamp,
+                    "content": content,
+                }
+            )
         return entries
 
     def _split_legacy_history_chunks(self, text: str) -> list[str]:
@@ -181,7 +192,9 @@ class MemoryStore:
             return False
         if not self._LEGACY_ENTRY_START_RE.match(line):
             return False
-        if self._is_raw_legacy_chunk(current) and self._LEGACY_RAW_MESSAGE_RE.match(line):
+        if self._is_raw_legacy_chunk(current) and self._LEGACY_RAW_MESSAGE_RE.match(
+            line
+        ):
             return False
         return True
 
@@ -190,7 +203,7 @@ class MemoryStore:
         match = self._LEGACY_TIMESTAMP_RE.match(first_nonempty)
         if not match:
             return False
-        return first_nonempty[match.end():].lstrip().startswith("[RAW]")
+        return first_nonempty[match.end() :].lstrip().startswith("[RAW]")
 
     def _legacy_fallback_timestamp(self) -> str:
         try:
@@ -240,7 +253,9 @@ class MemoryStore:
 
     def _init_search_index(self) -> None:
         try:
-            with sqlite3.connect(str(self.search_db), timeout=30, check_same_thread=False) as conn:
+            with sqlite3.connect(
+                str(self.search_db), timeout=30, check_same_thread=False
+            ) as conn:
                 conn.execute("PRAGMA journal_mode=WAL")
                 conn.execute(
                     "CREATE VIRTUAL TABLE IF NOT EXISTS history_fts USING fts5("
@@ -261,7 +276,9 @@ class MemoryStore:
     # -- trades DB ---------------------------------------------------------
     def _init_trades_db(self) -> None:
         try:
-            with sqlite3.connect(str(self.trades_db), timeout=30, check_same_thread=False) as conn:
+            with sqlite3.connect(
+                str(self.trades_db), timeout=30, check_same_thread=False
+            ) as conn:
                 conn.execute("PRAGMA journal_mode=WAL")
                 conn.execute(
                     "CREATE TABLE IF NOT EXISTS trades ("
@@ -295,9 +312,13 @@ class MemoryStore:
                     "tags TEXT,"
                     "session_key TEXT)"
                 )
-                conn.execute("CREATE INDEX IF NOT EXISTS trades_instrument_idx ON trades(instrument)")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS trades_instrument_idx ON trades(instrument)"
+                )
                 conn.execute("CREATE INDEX IF NOT EXISTS trades_ts_idx ON trades(ts)")
-                conn.execute("CREATE INDEX IF NOT EXISTS trades_session_idx ON trades(session_name)")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS trades_session_idx ON trades(session_name)"
+                )
                 conn.commit()
         except (sqlite3.Error, OSError) as exc:
             logger.warning("Trades DB unavailable: {}", exc)
@@ -338,7 +359,11 @@ class MemoryStore:
                         1 if trade.get("screenshot_saved") else 0,
                         trade.get("lesson"),
                         trade.get("notes"),
-                        ",".join(trade.get("tags", [])) if isinstance(trade.get("tags"), (list, tuple)) else trade.get("tags"),
+                        (
+                            ",".join(trade.get("tags", []))
+                            if isinstance(trade.get("tags"), (list, tuple))
+                            else trade.get("tags")
+                        ),
                         trade.get("session_key"),
                     ),
                 )
@@ -348,7 +373,13 @@ class MemoryStore:
             logger.exception("Failed to record trade")
             return -1
 
-    def search_trades(self, query: str | None = None, instrument: str | None = None, since_ts: str | None = None, max_results: int = 10) -> list[dict[str, Any]]:
+    def search_trades(
+        self,
+        query: str | None = None,
+        instrument: str | None = None,
+        since_ts: str | None = None,
+        max_results: int = 10,
+    ) -> list[dict[str, Any]]:
         """Search trades by free-text query or instrument and time range."""
         try:
             with self._get_trades_connection() as conn:
@@ -372,42 +403,46 @@ class MemoryStore:
                 rows = cur.fetchall()
                 results = []
                 for r in rows:
-                    results.append({
-                        "id": r[0],
-                        "ts": r[1],
-                        "instrument": r[2],
-                        "session_name": r[3],
-                        "timeframe": r[4],
-                        "timeframe_alignment": r[5],
-                        "entry_price": r[6],
-                        "exit_price": r[7],
-                        "stop_price": r[8],
-                        "target_price": r[9],
-                        "ohlc_open": r[10],
-                        "ohlc_high": r[11],
-                        "ohlc_low": r[12],
-                        "ohlc_close": r[13],
-                        "pnl": r[14],
-                        "size": r[15],
-                        "direction": r[16],
-                        "entry_reason": r[17],
-                        "rejection_type": r[18],
-                        "continuation_type": r[19],
-                        "reference_candle": r[20],
-                        "stop_logic": r[21],
-                        "target_logic": r[22],
-                        "emotional_state": r[23],
-                        "screenshot_saved": bool(r[24]),
-                        "lesson": r[25],
-                        "notes": r[26],
-                        "tags": r[27],
-                    })
+                    results.append(
+                        {
+                            "id": r[0],
+                            "ts": r[1],
+                            "instrument": r[2],
+                            "session_name": r[3],
+                            "timeframe": r[4],
+                            "timeframe_alignment": r[5],
+                            "entry_price": r[6],
+                            "exit_price": r[7],
+                            "stop_price": r[8],
+                            "target_price": r[9],
+                            "ohlc_open": r[10],
+                            "ohlc_high": r[11],
+                            "ohlc_low": r[12],
+                            "ohlc_close": r[13],
+                            "pnl": r[14],
+                            "size": r[15],
+                            "direction": r[16],
+                            "entry_reason": r[17],
+                            "rejection_type": r[18],
+                            "continuation_type": r[19],
+                            "reference_candle": r[20],
+                            "stop_logic": r[21],
+                            "target_logic": r[22],
+                            "emotional_state": r[23],
+                            "screenshot_saved": bool(r[24]),
+                            "lesson": r[25],
+                            "notes": r[26],
+                            "tags": r[27],
+                        }
+                    )
                 return results
         except sqlite3.Error:
             logger.exception("Trade search failed")
             return []
 
-    def trade_stats(self, instrument: str | None = None, since_ts: str | None = None) -> dict[str, Any]:
+    def trade_stats(
+        self, instrument: str | None = None, since_ts: str | None = None
+    ) -> dict[str, Any]:
         try:
             with self._get_trades_connection() as conn:
                 sql = "SELECT COUNT(1), SUM(pnl), AVG(pnl) FROM trades"
@@ -423,19 +458,30 @@ class MemoryStore:
                     sql = sql + " WHERE " + " AND ".join(clauses)
                 cur = conn.execute(sql, tuple(params))
                 row = cur.fetchone()
-                return {"count": row[0] or 0, "sum_pnl": row[1] or 0.0, "avg_pnl": row[2] or 0.0}
+                return {
+                    "count": row[0] or 0,
+                    "sum_pnl": row[1] or 0.0,
+                    "avg_pnl": row[2] or 0.0,
+                }
         except sqlite3.Error:
             logger.exception("Trade stats failed")
             return {"count": 0, "sum_pnl": 0.0, "avg_pnl": 0.0}
 
-    def _index_history_entry(self, entry: dict[str, Any], session_key: str | None = None) -> None:
+    def _index_history_entry(
+        self, entry: dict[str, Any], session_key: str | None = None
+    ) -> None:
         if not self._search_available:
             return
         try:
             with self._get_search_connection() as conn:
                 conn.execute(
                     "INSERT INTO history_fts(cursor, timestamp, content, session_key) VALUES (?, ?, ?, ?)",
-                    (entry["cursor"], entry["timestamp"], entry.get("content", ""), session_key or ""),
+                    (
+                        entry["cursor"],
+                        entry["timestamp"],
+                        entry.get("content", ""),
+                        session_key or "",
+                    ),
                 )
                 conn.commit()
         except sqlite3.Error:
@@ -471,7 +517,9 @@ class MemoryStore:
 
         if self._search_available:
             try:
-                tokens = [token for token in re.findall(r"\w{3,}", query) if len(token) > 2]
+                tokens = [
+                    token for token in re.findall(r"\w{3,}", query) if len(token) > 2
+                ]
                 if tokens:
                     match_query = " OR ".join(tokens)
                     with self._get_search_connection() as conn:
@@ -491,7 +539,9 @@ class MemoryStore:
 
         return self._search_history_fallback(query, max_results)
 
-    def _search_history_fallback(self, query: str, max_results: int) -> list[dict[str, Any]]:
+    def _search_history_fallback(
+        self, query: str, max_results: int
+    ) -> list[dict[str, Any]]:
         terms = [term.lower() for term in re.findall(r"\w{3,}", query)]
         if not terms:
             return []
@@ -513,7 +563,13 @@ class MemoryStore:
 
     # -- history.jsonl — append-only, JSONL format ---------------------------
 
-    def append_history(self, entry: str, *, max_chars: int | None = None, session_key: str | None = None) -> int:
+    def append_history(
+        self,
+        entry: str,
+        *,
+        max_chars: int | None = None,
+        session_key: str | None = None,
+    ) -> int:
         """Append *entry* to history.jsonl and return its auto-incrementing cursor.
 
         Entries are passed through `strip_think` to drop template-level leaks
@@ -539,7 +595,8 @@ class MemoryStore:
                     "history entry exceeds {} chars ({}); truncating. "
                     "Usually means a caller forgot its own cap; "
                     "further occurrences suppressed.",
-                    limit, len(raw),
+                    limit,
+                    len(raw),
                 )
             raw = truncate_text(raw, limit)
         content = strip_think(raw)
@@ -608,7 +665,7 @@ class MemoryStore:
         entries = self._read_entries()
         if len(entries) <= self.max_history_entries:
             return
-        kept = entries[-self.max_history_entries:]
+        kept = entries[-self.max_history_entries :]
         self._write_entries(kept)
 
     # -- JSONL helpers -------------------------------------------------------
@@ -690,24 +747,26 @@ class MemoryStore:
         for message in messages:
             if not message.get("content"):
                 continue
-            tools = f" [tools: {', '.join(message['tools_used'])}]" if message.get("tools_used") else ""
+            tools = (
+                f" [tools: {', '.join(message['tools_used'])}]"
+                if message.get("tools_used")
+                else ""
+            )
             lines.append(
                 f"[{message.get('timestamp', '?')[:16]}] {message['role'].upper()}{tools}: {message['content']}"
             )
         return "\n".join(lines)
 
-    def raw_archive(self, messages: list[dict], *, max_chars: int | None = None) -> None:
+    def raw_archive(
+        self, messages: list[dict], *, max_chars: int | None = None
+    ) -> None:
         """Fallback: dump raw messages to history.jsonl without LLM summarization."""
         limit = max_chars if max_chars is not None else _RAW_ARCHIVE_MAX_CHARS
         formatted = truncate_text(self._format_messages(messages), limit)
-        self.append_history(
-            f"[RAW] {len(messages)} messages\n"
-            f"{formatted}"
-        )
+        self.append_history(f"[RAW] {len(messages)} messages\n" f"{formatted}")
         logger.warning(
             "Memory consolidation degraded: raw-archived {} messages", len(messages)
         )
-
 
 
 # ---------------------------------------------------------------------------
@@ -718,9 +777,9 @@ class MemoryStore:
 # Individual history.jsonl writers cap their own payloads tightly; the
 # _HISTORY_ENTRY_HARD_CAP at append_history() is a belt-and-suspenders default
 # that catches any new caller that forgot to set its own cap.
-_RAW_ARCHIVE_MAX_CHARS = 16_000       # fallback dump (LLM failed)
-_ARCHIVE_SUMMARY_MAX_CHARS = 8_000    # LLM-produced consolidation summary
-_HISTORY_ENTRY_HARD_CAP = 64_000      # emergency cap in append_history
+_RAW_ARCHIVE_MAX_CHARS = 16_000  # fallback dump (LLM failed)
+_ARCHIVE_SUMMARY_MAX_CHARS = 8_000  # LLM-produced consolidation summary
+_HISTORY_ENTRY_HARD_CAP = 64_000  # emergency cap in append_history
 
 
 class Consolidator:
@@ -814,7 +873,11 @@ class Consolidator:
     ) -> int | None:
         if not replay_max_messages or replay_max_messages <= 0:
             return None
-        tail = list(enumerate(session.messages[session.last_consolidated:], session.last_consolidated))
+        tail = list(
+            enumerate(
+                session.messages[session.last_consolidated :], session.last_consolidated
+            )
+        )
         if len(tail) <= replay_max_messages:
             return None
 
@@ -847,7 +910,7 @@ class Consolidator:
         end_idx = self._replay_overflow_boundary(session, replay_max_messages)
         if end_idx is None:
             return None
-        chunk = session.messages[session.last_consolidated:end_idx]
+        chunk = session.messages[session.last_consolidated : end_idx]
         if not chunk:
             return None
         logger.info(
@@ -875,10 +938,16 @@ class Consolidator:
     ) -> tuple[int, str]:
         """Estimate prompt size from the full unconsolidated session tail."""
         history = self._full_unconsolidated_history(session, include_timestamps=True)
-        channel, chat_id = (session.key.split(":", 1) if ":" in session.key else (None, None))
+        channel, chat_id = (
+            session.key.split(":", 1) if ":" in session.key else (None, None)
+        )
         # Include archived summary in estimation so the budget accounts for it.
         meta = session.metadata.get("_last_summary")
-        summary = meta.get("text") if isinstance(meta, dict) else (meta if isinstance(meta, str) else None)
+        summary = (
+            meta.get("text")
+            if isinstance(meta, dict)
+            else (meta if isinstance(meta, str) else None)
+        )
         probe_messages = self._build_messages(
             history=history,
             current_message="[token-probe]",
@@ -898,7 +967,11 @@ class Consolidator:
     @property
     def _input_token_budget(self) -> int:
         """Available input token budget for consolidation LLM."""
-        return self.context_window_tokens - self.max_completion_tokens - self._SAFETY_BUFFER
+        return (
+            self.context_window_tokens
+            - self.max_completion_tokens
+            - self._SAFETY_BUFFER
+        )
 
     def _truncate_to_token_budget(self, text: str) -> str:
         """Truncate text so it fits within the consolidation LLM's token budget."""
@@ -1005,7 +1078,9 @@ class Consolidator:
                 if estimated <= target:
                     break
 
-                boundary = self.pick_consolidation_boundary(session, max(1, estimated - target))
+                boundary = self.pick_consolidation_boundary(
+                    session, max(1, estimated - target)
+                )
                 if boundary is None:
                     logger.debug(
                         "Token consolidation: no safe boundary for {} (round {})",
@@ -1016,7 +1091,7 @@ class Consolidator:
 
                 end_idx = boundary[0]
 
-                chunk = session.messages[session.last_consolidated:end_idx]
+                chunk = session.messages[session.last_consolidated : end_idx]
                 if not chunk:
                     break
 
@@ -1075,7 +1150,7 @@ class Consolidator:
             self.sessions.invalidate(session_key)
             session = self.sessions.get_or_create(session_key)
 
-            tail = list(session.messages[session.last_consolidated:])
+            tail = list(session.messages[session.last_consolidated :])
             if not tail:
                 session.updated_at = datetime.now()
                 self.sessions.save(session)
@@ -1192,7 +1267,11 @@ class Dream:
         """Build a minimal tool registry for the Dream agent."""
         from aion.agent.skills import BUILTIN_SKILLS_DIR
         from aion.agent.tools.file_state import FileStates
-        from aion.agent.tools.filesystem import EditFileTool, ReadFileTool, WriteFileTool
+        from aion.agent.tools.filesystem import (
+            EditFileTool,
+            ReadFileTool,
+            WriteFileTool,
+        )
 
         tools = ToolRegistry()
         workspace = self.store.workspace
@@ -1201,13 +1280,19 @@ class Dream:
         # Dream gets its own FileStates so its caches stay isolated from the
         # main loop's sessions (issue #3571).
         file_states = FileStates()
-        tools.register(ReadFileTool(
-            workspace=workspace,
-            allowed_dir=workspace,
-            extra_allowed_dirs=extra_read,
-            file_states=file_states,
-        ))
-        tools.register(EditFileTool(workspace=workspace, allowed_dir=workspace, file_states=file_states))
+        tools.register(
+            ReadFileTool(
+                workspace=workspace,
+                allowed_dir=workspace,
+                extra_allowed_dirs=extra_read,
+                file_states=file_states,
+            )
+        )
+        tools.register(
+            EditFileTool(
+                workspace=workspace, allowed_dir=workspace, file_states=file_states
+            )
+        )
         # write_file resolves relative paths from workspace root, but can only
         # write under skills/ so the prompt can safely use skills/<name>/SKILL.md.
         skills_dir = workspace / "skills"
@@ -1216,7 +1301,13 @@ class Dream:
             write_allowed_dir = workspace
         else:
             write_allowed_dir = skills_dir
-        tools.register(WriteFileTool(workspace=workspace, allowed_dir=write_allowed_dir, file_states=file_states))
+        tools.register(
+            WriteFileTool(
+                workspace=workspace,
+                allowed_dir=write_allowed_dir,
+                file_states=file_states,
+            )
+        )
         return tools
 
     # -- skill listing --------------------------------------------------------
@@ -1277,7 +1368,9 @@ class Dream:
         if len(lines) != len(ages):
             logger.debug(
                 "line_ages length mismatch for {} (lines={}, ages={}); skipping annotation",
-                file_path, len(lines), len(ages),
+                file_path,
+                len(lines),
+                len(ages),
             )
             return content
 
@@ -1307,7 +1400,10 @@ class Dream:
         batch = entries[: self.max_batch_size]
         logger.info(
             "Dream: processing {} entries (cursor {}→{}), batch={}",
-            len(entries), last_cursor, batch[-1]["cursor"], len(batch),
+            len(entries),
+            last_cursor,
+            batch[-1]["cursor"],
+            len(batch),
         )
 
         # Build history text for LLM — cap each entry so a legacy oversized
@@ -1330,10 +1426,12 @@ class Dream:
         )
         current_memory = truncate_text(annotated_memory, self._MEMORY_FILE_MAX_CHARS)
         current_soul = truncate_text(
-            self.store.read_soul() or "(empty)", self._SOUL_FILE_MAX_CHARS,
+            self.store.read_soul() or "(empty)",
+            self._SOUL_FILE_MAX_CHARS,
         )
         current_user = truncate_text(
-            self.store.read_user() or "(empty)", self._USER_FILE_MAX_CHARS,
+            self.store.read_user() or "(empty)",
+            self._USER_FILE_MAX_CHARS,
         )
 
         file_context = (
@@ -1344,9 +1442,7 @@ class Dream:
         )
 
         # Phase 1: Analyze (no skills list — dedup is Phase 2's job)
-        phase1_prompt = (
-            f"## Conversation History\n{history_text}\n\n{file_context}"
-        )
+        phase1_prompt = f"## Conversation History\n{history_text}\n\n{file_context}"
 
         try:
             phase1_response = await self.provider.chat_with_retry(
@@ -1366,7 +1462,9 @@ class Dream:
                 tool_choice=None,
             )
             analysis = phase1_response.content or ""
-            logger.debug("Dream Phase 1 analysis ({} chars): {}", len(analysis), analysis[:500])
+            logger.debug(
+                "Dream Phase 1 analysis ({} chars): {}", len(analysis), analysis[:500]
+            )
         except Exception:
             logger.exception("Dream Phase 1 failed")
             return False
@@ -1375,17 +1473,22 @@ class Dream:
         existing_skills = self._list_existing_skills()
         skills_section = ""
         if existing_skills:
-            skills_section = (
-                "\n\n## Existing Skills\n"
-                + "\n".join(f"- {s}" for s in existing_skills)
+            skills_section = "\n\n## Existing Skills\n" + "\n".join(
+                f"- {s}" for s in existing_skills
             )
-        phase2_prompt = f"## Analysis Result\n{analysis}\n\n{file_context}{skills_section}"
+        phase2_prompt = (
+            f"## Analysis Result\n{analysis}\n\n{file_context}{skills_section}"
+        )
 
         tools = self._tools
-        skill_creator_path = self.store.workspace / "skills" / "skill-creator" / "SKILL.md"
+        skill_creator_path = (
+            self.store.workspace / "skills" / "skill-creator" / "SKILL.md"
+        )
         if not skill_creator_path.exists():
             skill_creator_path = BUILTIN_SKILLS_DIR / "skill-creator" / "SKILL.md"
-        self_improvement_path = self.store.workspace / "skills" / "self-improvement" / "SKILL.md"
+        self_improvement_path = (
+            self.store.workspace / "skills" / "self-improvement" / "SKILL.md"
+        )
         if not self_improvement_path.exists():
             self_improvement_path = BUILTIN_SKILLS_DIR / "self-improvement" / "SKILL.md"
         messages: list[dict[str, Any]] = [
@@ -1403,20 +1506,28 @@ class Dream:
         ]
 
         try:
-            result = await self._runner.run(AgentRunSpec(
-                initial_messages=messages,
-                tools=tools,
-                model=self.model,
-                max_iterations=self.max_iterations,
-                max_tool_result_chars=self.max_tool_result_chars,
-                fail_on_tool_error=False,
-            ))
+            result = await self._runner.run(
+                AgentRunSpec(
+                    initial_messages=messages,
+                    tools=tools,
+                    model=self.model,
+                    max_iterations=self.max_iterations,
+                    max_tool_result_chars=self.max_tool_result_chars,
+                    fail_on_tool_error=False,
+                )
+            )
             logger.debug(
                 "Dream Phase 2 complete: stop_reason={}, tool_events={}",
-                result.stop_reason, len(result.tool_events),
+                result.stop_reason,
+                len(result.tool_events),
             )
-            for ev in (result.tool_events or []):
-                logger.info("Dream tool_event: name={}, status={}, detail={}", ev.get("name"), ev.get("status"), ev.get("detail", "")[:200])
+            for ev in result.tool_events or []:
+                logger.info(
+                    "Dream tool_event: name={}, status={}, detail={}",
+                    ev.get("name"),
+                    ev.get("status"),
+                    ev.get("detail", "")[:200],
+                )
         except Exception:
             logger.exception("Dream Phase 2 failed")
             result = None
@@ -1434,7 +1545,8 @@ class Dream:
             self.store.set_last_dream_cursor(new_cursor)
             logger.info(
                 "Dream done: {} change(s), cursor advanced to {}",
-                len(changelog), new_cursor,
+                len(changelog),
+                new_cursor,
             )
         else:
             reason = result.stop_reason if result else "exception"

@@ -35,9 +35,15 @@ class SpawnTool(Tool, ContextAware):
 
     def __init__(self, manager: "SubagentManager"):
         self._manager = manager
-        self._origin_channel: ContextVar[str] = ContextVar("spawn_origin_channel", default="cli")
-        self._origin_chat_id: ContextVar[str] = ContextVar("spawn_origin_chat_id", default="direct")
-        self._session_key: ContextVar[str] = ContextVar("spawn_session_key", default="cli:direct")
+        self._origin_channel: ContextVar[str] = ContextVar(
+            "spawn_origin_channel", default="cli"
+        )
+        self._origin_chat_id: ContextVar[str] = ContextVar(
+            "spawn_origin_chat_id", default="direct"
+        )
+        self._session_key: ContextVar[str] = ContextVar(
+            "spawn_session_key", default="cli:direct"
+        )
         self._origin_message_id: ContextVar[str | None] = ContextVar(
             "spawn_origin_message_id",
             default=None,

@@ -51,10 +51,7 @@ class _FsTool(Tool):
     def create(cls, ctx: Any) -> Tool:
         from aion.agent.skills import BUILTIN_SKILLS_DIR
 
-        restrict = (
-            ctx.config.restrict_to_workspace
-            or ctx.config.exec.sandbox
-        )
+        restrict = ctx.config.restrict_to_workspace or ctx.config.exec.sandbox
         sandbox_restricts = bool(ctx.config.exec.sandbox)
         allowed_dir = Path(ctx.workspace) if restrict else None
         extra_read = [BUILTIN_SKILLS_DIR]
@@ -95,17 +92,28 @@ class _FsTool(Tool):
 # ---------------------------------------------------------------------------
 
 
-_BLOCKED_DEVICE_PATHS = frozenset({
-    "/dev/zero", "/dev/random", "/dev/urandom", "/dev/full",
-    "/dev/stdin", "/dev/stdout", "/dev/stderr",
-    "/dev/tty", "/dev/console",
-    "/dev/fd/0", "/dev/fd/1", "/dev/fd/2",
-})
+_BLOCKED_DEVICE_PATHS = frozenset(
+    {
+        "/dev/zero",
+        "/dev/random",
+        "/dev/urandom",
+        "/dev/full",
+        "/dev/stdin",
+        "/dev/stdout",
+        "/dev/stderr",
+        "/dev/tty",
+        "/dev/console",
+        "/dev/fd/0",
+        "/dev/fd/1",
+        "/dev/fd/2",
+    }
+)
 
 
 def _is_blocked_device(path: str | Path) -> bool:
     """Check if path is a blocked device that could hang or produce infinite output."""
     import re
+
     raw = str(path)
 
     # Resolve symlinks to check the actual target
@@ -118,7 +126,9 @@ def _is_blocked_device(path: str | Path) -> bool:
         return True
     if re.match(r"/proc/\d+/fd/[012]$", raw) or re.match(r"/proc/self/fd/[012]$", raw):
         return True
-    if re.match(r"/proc/\d+/fd/[012]$", resolved) or re.match(r"/proc/self/fd/[012]$", resolved):
+    if re.match(r"/proc/\d+/fd/[012]$", resolved) or re.match(
+        r"/proc/self/fd/[012]$", resolved
+    ):
         return True
 
     # Check if resolved path starts with /dev/ (covers symlinks to devices)
@@ -151,7 +161,9 @@ def _parse_page_range(pages: str, total: int) -> tuple[int, int]:
             description="Maximum number of lines to read (default 2000)",
             minimum=1,
         ),
-        pages=StringSchema("Page range for PDF files, e.g. '1-5' (default: all, max 20 pages)"),
+        pages=StringSchema(
+            "Page range for PDF files, e.g. '1-5' (default: all, max 20 pages)"
+        ),
         force=BooleanSchema(
             description="Bypass same-file read deduplication and return content again.",
             default=False,
@@ -161,6 +173,7 @@ def _parse_page_range(pages: str, total: int) -> tuple[int, int]:
 )
 class ReadFileTool(_FsTool):
     """Read file contents with optional line-based pagination."""
+
     _scopes = {"core", "subagent", "memory"}
 
     _MAX_CHARS = 128_000
@@ -229,7 +242,9 @@ class ReadFileTool(_FsTool):
 
             mime = detect_image_mime(raw) or mimetypes.guess_type(path)[0]
             if mime and mime.startswith("image/"):
-                return build_image_content_blocks(raw, mime, str(fp), f"(Image file: {path})")
+                return build_image_content_blocks(
+                    raw, mime, str(fp), f"(Image file: {path})"
+                )
 
             # Read dedup: same path + offset + limit + unchanged mtime → stub
             # Always check for external modifications before dedup
@@ -248,7 +263,9 @@ class ReadFileTool(_FsTool):
                 if current_mtime != entry.mtime:
                     # File was modified externally - force full read and mark as not dedupable
                     entry.can_dedup = False
-                    self._file_states.record_read(fp, offset=offset, limit=limit)  # Update state with new mtime
+                    self._file_states.record_read(
+                        fp, offset=offset, limit=limit
+                    )  # Update state with new mtime
                     # Continue to read full content (don't return dedup message)
                 else:
                     # File unchanged - return dedup message
@@ -275,7 +292,9 @@ class ReadFileTool(_FsTool):
                 # Binary file - return error message
                 mime = detect_image_mime(raw) or mimetypes.guess_type(path)[0]
                 if mime and mime.startswith("image/"):
-                    return build_image_content_blocks(raw, mime, str(fp), f"(Image file: {path})")
+                    return build_image_content_blocks(
+                        raw, mime, str(fp), f"(Image file: {path})"
+                    )
                 return f"Error: Cannot read binary file {path} (MIME: {mime or 'unknown'}). Only UTF-8 text and images are supported."
 
             # Normalize CRLF -> LF before line-splitting. Primarily a Windows
@@ -294,7 +313,10 @@ class ReadFileTool(_FsTool):
 
             start = offset - 1
             end = min(start + (limit or self._DEFAULT_LIMIT), total)
-            numbered = [f"{start + i + 1}| {line}" for i, line in enumerate(all_lines[start:end])]
+            numbered = [
+                f"{start + i + 1}| {line}"
+                for i, line in enumerate(all_lines[start:end])
+            ]
             result = "\n".join(numbered)
 
             if len(result) > self._MAX_CHARS:
@@ -322,7 +344,9 @@ class ReadFileTool(_FsTool):
         try:
             import fitz  # pymupdf
         except ImportError:
-            return "Error: PDF reading requires pymupdf. Install with: pip install pymupdf"
+            return (
+                "Error: PDF reading requires pymupdf. Install with: pip install pymupdf"
+            )
 
         try:
             doc = fitz.open(str(fp))
@@ -361,7 +385,9 @@ class ReadFileTool(_FsTool):
         if end < total_pages - 1:
             result += f"\n\n(Showing pages {start + 1}-{end + 1} of {total_pages}. Use pages='{end + 2}-{min(end + 1 + self._MAX_PDF_PAGES, total_pages)}' to continue.)"
         if len(result) > self._MAX_CHARS:
-            result = result[:self._MAX_CHARS] + "\n\n(PDF text truncated at ~128K chars)"
+            result = (
+                result[: self._MAX_CHARS] + "\n\n(PDF text truncated at ~128K chars)"
+            )
         return result
 
     def _read_office_doc(self, fp: Path) -> str:
@@ -379,7 +405,10 @@ class ReadFileTool(_FsTool):
             return f"({fp.suffix.upper().lstrip('.')} has no extractable text: {fp})"
 
         if len(result) > self._MAX_CHARS:
-            result = result[:self._MAX_CHARS] + "\n\n(Document text truncated at ~128K chars)"
+            result = (
+                result[: self._MAX_CHARS]
+                + "\n\n(Document text truncated at ~128K chars)"
+            )
 
         return result
 
@@ -398,6 +427,7 @@ class ReadFileTool(_FsTool):
 )
 class WriteFileTool(_FsTool):
     """Write content to a file."""
+
     _scopes = {"core", "subagent", "memory"}
 
     @property
@@ -413,7 +443,9 @@ class WriteFileTool(_FsTool):
             "apply_patch; use edit_file only for small exact replacements."
         )
 
-    async def execute(self, path: str | None = None, content: str | None = None, **kwargs: Any) -> str:
+    async def execute(
+        self, path: str | None = None, content: str | None = None, **kwargs: Any
+    ) -> str:
         try:
             if not path:
                 raise ValueError("Unknown path")
@@ -434,11 +466,16 @@ class WriteFileTool(_FsTool):
 # edit_file
 # ---------------------------------------------------------------------------
 
-_QUOTE_TABLE = str.maketrans({
-    "\u2018": "'", "\u2019": "'",  # curly single → straight
-    "\u201c": '"', "\u201d": '"',  # curly double → straight
-    "'": "'", '"': '"',            # identity (kept for completeness)
-})
+_QUOTE_TABLE = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",  # curly single → straight
+        "\u201c": '"',
+        "\u201d": '"',  # curly double → straight
+        "'": "'",
+        '"': '"',  # identity (kept for completeness)
+    }
+)
 
 
 def _normalize_quotes(s: str) -> str:
@@ -476,7 +513,10 @@ def _curly_single_quotes(text: str) -> str:
 
 def _preserve_quote_style(old_text: str, actual_text: str, new_text: str) -> str:
     """Preserve curly quote style when a quote-normalized fallback matched."""
-    if _normalize_quotes(old_text.strip()) != _normalize_quotes(actual_text.strip()) or old_text == actual_text:
+    if (
+        _normalize_quotes(old_text.strip()) != _normalize_quotes(actual_text.strip())
+        or old_text == actual_text
+    ):
         return new_text
 
     styled = new_text
@@ -517,7 +557,7 @@ def _reindent_like_match(old_text: str, actual_text: str, new_text: str) -> str:
     if old_ws:
         if not actual_ws.startswith(old_ws):
             return new_text
-        delta = actual_ws[len(old_ws):]
+        delta = actual_ws[len(old_ws) :]
     else:
         delta = actual_ws
 
@@ -554,7 +594,9 @@ def _find_exact_matches(content: str, old_text: str) -> list[_MatchSpan]:
     return matches
 
 
-def _find_trim_matches(content: str, old_text: str, *, normalize_quotes: bool = False) -> list[_MatchSpan]:
+def _find_trim_matches(
+    content: str, old_text: str, *, normalize_quotes: bool = False
+) -> list[_MatchSpan]:
     old_lines = old_text.splitlines()
     if not old_lines:
         return []
@@ -647,17 +689,26 @@ def _diagnose_near_match(old_text: str, actual_text: str) -> list[str]:
 
     if old_text.lower() == actual_text.lower() and old_text != actual_text:
         hints.append("letter case differs")
-    if _collapse_internal_whitespace(old_text) == _collapse_internal_whitespace(actual_text) and old_text != actual_text:
+    if (
+        _collapse_internal_whitespace(old_text)
+        == _collapse_internal_whitespace(actual_text)
+        and old_text != actual_text
+    ):
         hints.append("whitespace differs")
     if old_text.rstrip("\n") == actual_text.rstrip("\n") and old_text != actual_text:
         hints.append("trailing newline differs")
-    if _normalize_quotes(old_text) == _normalize_quotes(actual_text) and old_text != actual_text:
+    if (
+        _normalize_quotes(old_text) == _normalize_quotes(actual_text)
+        and old_text != actual_text
+    ):
         hints.append("quote style differs")
 
     return hints
 
 
-def _best_window(old_text: str, content: str) -> tuple[float, int, list[str], list[str]]:
+def _best_window(
+    old_text: str, content: str
+) -> tuple[float, int, list[str], list[str]]:
     """Find the closest line-window match and return ratio/start/snippet/hints."""
     lines = content.splitlines(keepends=True)
     old_lines = old_text.splitlines(keepends=True)
@@ -674,7 +725,9 @@ def _best_window(old_text: str, content: str) -> tuple[float, int, list[str], li
             best_window_lines = current
 
     actual_text = "".join(best_window_lines).replace("\r\n", "\n").rstrip("\n")
-    hints = _diagnose_near_match(old_text.replace("\r\n", "\n").rstrip("\n"), actual_text)
+    hints = _diagnose_near_match(
+        old_text.replace("\r\n", "\n").rstrip("\n"), actual_text
+    )
     return best_ratio, best_start, best_window_lines, hints
 
 
@@ -699,7 +752,9 @@ def _find_match(content: str, old_text: str) -> tuple[str | None, int]:
         path=StringSchema("The file path to edit"),
         old_text=StringSchema("The text to find and replace"),
         new_text=StringSchema("The text to replace with"),
-        replace_all=BooleanSchema(description="Replace all occurrences (default false)"),
+        replace_all=BooleanSchema(
+            description="Replace all occurrences (default false)"
+        ),
         occurrence=IntegerSchema(
             1,
             description="Optional 1-based occurrence to replace when old_text appears multiple times.",
@@ -723,6 +778,7 @@ def _find_match(content: str, old_text: str) -> tuple[str | None, int]:
 )
 class EditFileTool(_FsTool):
     """Edit a file by replacing text with fallback matching."""
+
     _scopes = {"core", "subagent", "memory"}
 
     _MAX_EDIT_FILE_SIZE = 1024 * 1024 * 1024  # 1 GiB
@@ -750,10 +806,15 @@ class EditFileTool(_FsTool):
         return "\n".join(line.rstrip() for line in text.split("\n"))
 
     async def execute(
-        self, path: str | None = None, old_text: str | None = None,
+        self,
+        path: str | None = None,
+        old_text: str | None = None,
         new_text: str | None = None,
-        replace_all: bool = False, occurrence: int | None = None,
-        line_hint: int | None = None, expected_replacements: int | None = None, **kwargs: Any,
+        replace_all: bool = False,
+        occurrence: int | None = None,
+        line_hint: int | None = None,
+        expected_replacements: int | None = None,
+        **kwargs: Any,
     ) -> str:
         try:
             if not path:
@@ -824,9 +885,18 @@ class EditFileTool(_FsTool):
                             f"old_text appears {count} times."
                         )
                 elif line_hint is not None:
-                    nearest = min(matches, key=lambda match: abs(match.line - line_hint))
+                    nearest = min(
+                        matches, key=lambda match: abs(match.line - line_hint)
+                    )
                     distance = abs(nearest.line - line_hint)
-                    if sum(1 for match in matches if abs(match.line - line_hint) == distance) > 1:
+                    if (
+                        sum(
+                            1
+                            for match in matches
+                            if abs(match.line - line_hint) == distance
+                        )
+                        > 1
+                    ):
                         return (
                             f"Error: line_hint {line_hint} is ambiguous; "
                             f"old_text appears {count} times."
@@ -860,7 +930,10 @@ class EditFileTool(_FsTool):
                 selected = [min(matches, key=lambda match: abs(match.line - line_hint))]
             else:
                 selected = [matches[occurrence - 1 if occurrence else 0]]
-            if expected_replacements is not None and len(selected) != expected_replacements:
+            if (
+                expected_replacements is not None
+                and len(selected) != expected_replacements
+            ):
                 return (
                     f"Error: expected {expected_replacements} replacements but "
                     f"would make {len(selected)}."
@@ -873,10 +946,16 @@ class EditFileTool(_FsTool):
                 # Delete-line cleanup: when deleting text (new_text=''), consume trailing
                 # newline to avoid leaving a blank line
                 end = match.end
-                if replacement == "" and not match.text.endswith("\n") and content[end:end + 1] == "\n":
+                if (
+                    replacement == ""
+                    and not match.text.endswith("\n")
+                    and content[end : end + 1] == "\n"
+                ):
                     end += 1
 
-                new_content = new_content[: match.start] + replacement + new_content[end:]
+                new_content = (
+                    new_content[: match.start] + replacement + new_content[end:]
+                )
             if uses_crlf:
                 new_content = new_content.replace("\n", "\r\n")
 
@@ -906,15 +985,19 @@ class EditFileTool(_FsTool):
 
     @staticmethod
     def _not_found_msg(old_text: str, content: str, path: str) -> str:
-        best_ratio, best_start, best_window_lines, hints = _best_window(old_text, content)
+        best_ratio, best_start, best_window_lines, hints = _best_window(
+            old_text, content
+        )
         if best_ratio > 0.5:
-            diff = "\n".join(difflib.unified_diff(
-                old_text.splitlines(keepends=True),
-                best_window_lines,
-                fromfile="old_text (provided)",
-                tofile=f"{path} (actual, line {best_start + 1})",
-                lineterm="",
-            ))
+            diff = "\n".join(
+                difflib.unified_diff(
+                    old_text.splitlines(keepends=True),
+                    best_window_lines,
+                    fromfile="old_text (provided)",
+                    tofile=f"{path} (actual, line {best_start + 1})",
+                    lineterm="",
+                )
+            )
             hint_text = ""
             if hints:
                 hint_text = "\nPossible cause: " + ", ".join(hints) + "."
@@ -936,10 +1019,13 @@ class EditFileTool(_FsTool):
 # list_dir
 # ---------------------------------------------------------------------------
 
+
 @tool_parameters(
     tool_parameters_schema(
         path=StringSchema("The directory path to list"),
-        recursive=BooleanSchema(description="Recursively list all files (default false)"),
+        recursive=BooleanSchema(
+            description="Recursively list all files (default false)"
+        ),
         max_entries=IntegerSchema(
             200,
             description="Maximum entries to return (default 200)",
@@ -950,13 +1036,24 @@ class EditFileTool(_FsTool):
 )
 class ListDirTool(_FsTool):
     """List directory contents with optional recursion."""
+
     _scopes = {"core", "subagent"}
 
     _DEFAULT_MAX = 200
     _IGNORE_DIRS = {
-        ".git", "node_modules", "__pycache__", ".venv", "venv",
-        "dist", "build", ".tox", ".mypy_cache", ".pytest_cache",
-        ".ruff_cache", ".coverage", "htmlcov",
+        ".git",
+        "node_modules",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "dist",
+        "build",
+        ".tox",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".coverage",
+        "htmlcov",
     }
 
     @property
@@ -976,8 +1073,11 @@ class ListDirTool(_FsTool):
         return True
 
     async def execute(
-        self, path: str | None = None, recursive: bool = False,
-        max_entries: int | None = None, **kwargs: Any,
+        self,
+        path: str | None = None,
+        recursive: bool = False,
+        max_entries: int | None = None,
+        **kwargs: Any,
     ) -> str:
         try:
             if path is None:

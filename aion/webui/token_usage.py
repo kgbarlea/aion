@@ -98,7 +98,9 @@ def _normalize_usage(raw: dict[str, Any] | None) -> dict[str, int]:
     if usage["estimated_tokens"] <= 0 and usage["provider_tokens"] <= 0:
         usage["provider_tokens"] = usage["total_tokens"]
     elif usage["estimated_tokens"] > 0 and usage["provider_tokens"] <= 0:
-        usage["estimated_tokens"] = min(usage["estimated_tokens"], usage["total_tokens"])
+        usage["estimated_tokens"] = min(
+            usage["estimated_tokens"], usage["total_tokens"]
+        )
     elif usage["provider_tokens"] > 0 and usage["estimated_tokens"] <= 0:
         usage["provider_tokens"] = min(usage["provider_tokens"], usage["total_tokens"])
     return usage if usage["total_tokens"] > 0 else {}
@@ -107,7 +109,9 @@ def _normalize_usage(raw: dict[str, Any] | None) -> dict[str, int]:
 def _normalize_usage_row(row: dict[str, Any]) -> dict[str, int]:
     cleaned = {key: _clean_int(row.get(key)) for key in _USAGE_KEYS}
     if cleaned["total_tokens"] <= 0:
-        cleaned["total_tokens"] = cleaned["prompt_tokens"] + cleaned["completion_tokens"]
+        cleaned["total_tokens"] = (
+            cleaned["prompt_tokens"] + cleaned["completion_tokens"]
+        )
     if cleaned["provider_tokens"] <= 0 and cleaned["estimated_tokens"] <= 0:
         cleaned["provider_tokens"] = cleaned["total_tokens"]
     requests = {key: _clean_int(row.get(key)) for key in _REQUEST_KEYS}
@@ -237,7 +241,10 @@ def record_token_usage(
         for key in _USAGE_KEYS:
             row[key] = _clean_int(row.get(key)) + normalized.get(key, 0)
         row["requests"] = _clean_int(row.get("requests")) + 1
-        if normalized.get("estimated_tokens", 0) > 0 and normalized.get("provider_tokens", 0) <= 0:
+        if (
+            normalized.get("estimated_tokens", 0) > 0
+            and normalized.get("provider_tokens", 0) <= 0
+        ):
             row["estimated_requests"] = _clean_int(row.get("estimated_requests")) + 1
         else:
             row["provider_requests"] = _clean_int(row.get("provider_requests")) + 1
@@ -248,10 +255,17 @@ def record_token_usage(
         for key in _USAGE_KEYS:
             source_row[key] = _clean_int(source_row.get(key)) + normalized.get(key, 0)
         source_row["requests"] = _clean_int(source_row.get("requests")) + 1
-        if normalized.get("estimated_tokens", 0) > 0 and normalized.get("provider_tokens", 0) <= 0:
-            source_row["estimated_requests"] = _clean_int(source_row.get("estimated_requests")) + 1
+        if (
+            normalized.get("estimated_tokens", 0) > 0
+            and normalized.get("provider_tokens", 0) <= 0
+        ):
+            source_row["estimated_requests"] = (
+                _clean_int(source_row.get("estimated_requests")) + 1
+            )
         else:
-            source_row["provider_requests"] = _clean_int(source_row.get("provider_requests")) + 1
+            source_row["provider_requests"] = (
+                _clean_int(source_row.get("provider_requests")) + 1
+            )
         sources[source_key] = source_row
         row["sources"] = sources
 
@@ -329,11 +343,17 @@ def token_usage_payload(
         "days": day_rows,
         "total_tokens": sum(_clean_int(row.get("total_tokens")) for row in all_rows),
         "total_tokens_30d": sum(_clean_int(row.get("total_tokens")) for row in last_30),
-        "total_tokens_365d": sum(_clean_int(row.get("total_tokens")) for row in last_365),
-        "peak_day_tokens": max([_clean_int(row.get("total_tokens")) for row in all_rows] or [0]),
+        "total_tokens_365d": sum(
+            _clean_int(row.get("total_tokens")) for row in last_365
+        ),
+        "peak_day_tokens": max(
+            [_clean_int(row.get("total_tokens")) for row in all_rows] or [0]
+        ),
         "current_streak_days": current_streak,
         "longest_streak_days": longest_streak,
-        "active_days_30d": sum(1 for row in last_30 if _clean_int(row.get("total_tokens")) > 0),
+        "active_days_30d": sum(
+            1 for row in last_30 if _clean_int(row.get("total_tokens")) > 0
+        ),
         "requests_30d": sum(_clean_int(row.get("requests")) for row in last_30),
         "updated_at": state.get("updated_at"),
     }

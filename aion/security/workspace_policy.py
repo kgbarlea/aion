@@ -20,7 +20,9 @@ class WorkspaceBoundaryError(PermissionError):
     """Raised when a requested path escapes an allowed workspace boundary."""
 
 
-def resolve_path(path: str | Path, workspace: str | Path | None = None, *, strict: bool = False) -> Path:
+def resolve_path(
+    path: str | Path, workspace: str | Path | None = None, *, strict: bool = False
+) -> Path:
     """Resolve *path*, interpreting relative paths against *workspace* when set."""
     candidate = Path(path).expanduser()
     if not candidate.is_absolute() and workspace is not None:

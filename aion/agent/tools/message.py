@@ -59,7 +59,9 @@ class MessageTool(Tool, ContextAware):
     ):
         self._send_callback = send_callback
         self._workspace = (
-            Path(workspace).expanduser() if workspace is not None else get_workspace_path()
+            Path(workspace).expanduser()
+            if workspace is not None
+            else get_workspace_path()
         )
         self._restrict_to_workspace = restrict_to_workspace
         self._default_channel: ContextVar[str] = ContextVar(
@@ -76,7 +78,9 @@ class MessageTool(Tool, ContextAware):
             "message_default_metadata",
             default={},
         )
-        self._sent_in_turn_var: ContextVar[bool] = ContextVar("message_sent_in_turn", default=False)
+        self._sent_in_turn_var: ContextVar[bool] = ContextVar(
+            "message_sent_in_turn", default=False
+        )
         self._turn_delivered_media_var: ContextVar[tuple[str, ...]] = ContextVar(
             "message_turn_delivered_media",
             default=(),
@@ -106,7 +110,9 @@ class MessageTool(Tool, ContextAware):
         self._default_message_id.set(ctx.message_id)
         self._default_metadata.set(dict(ctx.metadata or {}))
 
-    def set_send_callback(self, callback: Callable[[OutboundMessage], Awaitable[None]]) -> None:
+    def set_send_callback(
+        self, callback: Callable[[OutboundMessage], Awaitable[None]]
+    ) -> None:
         """Set the callback for sending messages."""
         self._send_callback = callback
 
@@ -176,7 +182,9 @@ class MessageTool(Tool, ContextAware):
                 path = Path(p).expanduser()
                 resolved.append(p if path.is_absolute() else str(workspace / path))
             else:
-                resolved.append(str(resolve_workspace_path(p, workspace, access.allowed_root)))
+                resolved.append(
+                    str(resolve_workspace_path(p, workspace, access.allowed_root))
+                )
         return resolved
 
     async def execute(
@@ -195,7 +203,8 @@ class MessageTool(Tool, ContextAware):
 
         if buttons is not None:
             if not isinstance(buttons, list) or any(
-                not isinstance(row, list) or any(not isinstance(label, str) for label in row)
+                not isinstance(row, list)
+                or any(not isinstance(label, str) for label in row)
                 for row in buttons
             ):
                 return "Error: buttons must be a list of list of strings"
@@ -265,9 +274,13 @@ class MessageTool(Tool, ContextAware):
                 self._sent_in_turn = True
                 if media:
                     prev = self._turn_delivered_media_var.get()
-                    self._turn_delivered_media_var.set(prev + tuple(str(p) for p in media))
+                    self._turn_delivered_media_var.set(
+                        prev + tuple(str(p) for p in media)
+                    )
             media_info = f" with {len(media)} attachments" if media else ""
-            button_info = f" with {sum(len(row) for row in buttons)} button(s)" if buttons else ""
+            button_info = (
+                f" with {sum(len(row) for row in buttons)} button(s)" if buttons else ""
+            )
             return f"Message sent to {channel}:{chat_id}{media_info}{button_info}"
         except Exception as e:
             return f"Error sending message: {str(e)}"

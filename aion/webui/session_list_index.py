@@ -39,7 +39,9 @@ def list_webui_sessions(session_manager: SessionManager) -> list[dict[str, Any]]
     return sorted(sessions, key=lambda row: row.get("updated_at", ""), reverse=True)
 
 
-def _reconcile_index(session_manager: SessionManager) -> tuple[list[dict[str, Any]], bool]:
+def _reconcile_index(
+    session_manager: SessionManager,
+) -> tuple[list[dict[str, Any]], bool]:
     existing_rows = _read_index_rows(session_manager.sessions_dir)
     existing_by_file = {
         row.get("file"): row
@@ -93,7 +95,9 @@ def _write_index_rows(sessions_dir: Path, rows: list[dict[str, Any]]) -> None:
     tmp_path = path.with_suffix(".json.tmp")
     data = {"version": _INDEX_VERSION, "sessions": rows}
     try:
-        tmp_path.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp_path.write_text(
+            json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         os.replace(tmp_path, path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
@@ -106,9 +110,13 @@ def _file_signature(path: Path) -> dict[str, int]:
 
 
 def _indexed_row_matches_file(row: dict[str, Any], path: Path) -> bool:
-    if not all(isinstance(row.get(key), str) for key in ("key", "created_at", "updated_at")):
+    if not all(
+        isinstance(row.get(key), str) for key in ("key", "created_at", "updated_at")
+    ):
         return False
-    if not isinstance(row.get("title", ""), str) or not isinstance(row.get("preview", ""), str):
+    if not isinstance(row.get("title", ""), str) or not isinstance(
+        row.get("preview", ""), str
+    ):
         return False
     if row.get("file") != path.name:
         return False
@@ -116,7 +124,10 @@ def _indexed_row_matches_file(row: dict[str, Any], path: Path) -> bool:
         signature = _file_signature(path)
     except OSError:
         return False
-    return row.get("mtime_ns") == signature["mtime_ns"] and row.get("size") == signature["size"]
+    return (
+        row.get("mtime_ns") == signature["mtime_ns"]
+        and row.get("size") == signature["size"]
+    )
 
 
 def _public_row(sessions_dir: Path, row: dict[str, Any]) -> dict[str, Any]:
@@ -166,7 +177,9 @@ def _indexed_row_for_session(session: Session, path: Path) -> dict[str, Any]:
     }
 
 
-def _scan_session_row(session_manager: SessionManager, path: Path) -> dict[str, Any] | None:
+def _scan_session_row(
+    session_manager: SessionManager, path: Path
+) -> dict[str, Any] | None:
     fallback_key = path.stem.replace("_", ":", 1)
     try:
         with open(path, encoding="utf-8") as f:

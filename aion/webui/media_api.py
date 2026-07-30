@@ -53,16 +53,18 @@ def _default_media_dir(channel: str | None = None) -> Path:
 # outside this set is degraded to ``application/octet-stream`` so an
 # attacker who somehow gets a signed URL for an unexpected file type can't
 # trick the browser into sniffing executable content.
-_MEDIA_ALLOWED_MIMES: frozenset[str] = frozenset({
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "image/gif",
-    "image/svg+xml",
-    "video/mp4",
-    "video/webm",
-    "video/quicktime",
-})
+_MEDIA_ALLOWED_MIMES: frozenset[str] = frozenset(
+    {
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "image/svg+xml",
+        "video/mp4",
+        "video/webm",
+        "video/quicktime",
+    }
+)
 _SVG_MEDIA_HEADERS: tuple[tuple[str, str], ...] = (
     (
         "Content-Security-Policy",
@@ -214,7 +216,9 @@ def serve_signed_media(
         provided_mac = b64url_decode(sig)
     except (ValueError, binascii.Error):
         return _http_error(401, "invalid signature")
-    expected_mac = hmac.new(secret, payload.encode("ascii"), hashlib.sha256).digest()[:16]
+    expected_mac = hmac.new(secret, payload.encode("ascii"), hashlib.sha256).digest()[
+        :16
+    ]
     if not hmac.compare_digest(expected_mac, provided_mac):
         return _http_error(401, "invalid signature")
     try:

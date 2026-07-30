@@ -207,7 +207,9 @@ class WebUISettingsRouter:
             return self._error_response(e.status, e.message)
         return self._json_response(self._with_restart_state(payload, section="runtime"))
 
-    def _handle_settings_model_configuration_create(self, request: WsRequest) -> Response:
+    def _handle_settings_model_configuration_create(
+        self, request: WsRequest
+    ) -> Response:
         if not self._authorized(request):
             return self._unauthorized()
         try:
@@ -216,7 +218,9 @@ class WebUISettingsRouter:
             return self._error_response(e.status, e.message)
         return self._json_response(self._with_restart_state(payload))
 
-    def _handle_settings_model_configuration_update(self, request: WsRequest) -> Response:
+    def _handle_settings_model_configuration_update(
+        self, request: WsRequest
+    ) -> Response:
         if not self._authorized(request):
             return self._unauthorized()
         try:
@@ -238,7 +242,9 @@ class WebUISettingsRouter:
         if not self._authorized(request):
             return self._unauthorized()
         try:
-            payload = await asyncio.to_thread(provider_models_payload, self._query(request))
+            payload = await asyncio.to_thread(
+                provider_models_payload, self._query(request)
+            )
         except WebUISettingsError as e:
             return self._error_response(e.status, e.message)
         except Exception:
@@ -317,7 +323,9 @@ class WebUISettingsRouter:
         if not self._authorized(request):
             return self._unauthorized()
         try:
-            payload = await asyncio.to_thread(cli_apps_action, action, self._query(request))
+            payload = await asyncio.to_thread(
+                cli_apps_action, action, self._query(request)
+            )
         except WebUISettingsError as e:
             return self._error_response(e.status, e.message)
         except Exception as e:
@@ -359,6 +367,8 @@ class WebUISettingsRouter:
         except Exception:
             self.logger.exception("version check failed")
             return self._error_response(500, "version check failed")
-        return self._json_response({
-            "updateAvailable": update_info,
-        })
+        return self._json_response(
+            {
+                "updateAvailable": update_info,
+            }
+        )

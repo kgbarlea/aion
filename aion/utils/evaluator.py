@@ -39,6 +39,7 @@ _EVALUATE_TOOL = [
     }
 ]
 
+
 async def evaluate_response(
     response: str,
     task_context: str,
@@ -54,13 +55,19 @@ async def evaluate_response(
     try:
         llm_response = await provider.chat_with_retry(
             messages=[
-                {"role": "system", "content": render_template("agent/evaluator.md", part="system")},
-                {"role": "user", "content": render_template(
-                    "agent/evaluator.md",
-                    part="user",
-                    task_context=task_context,
-                    response=response,
-                )},
+                {
+                    "role": "system",
+                    "content": render_template("agent/evaluator.md", part="system"),
+                },
+                {
+                    "role": "user",
+                    "content": render_template(
+                        "agent/evaluator.md",
+                        part="user",
+                        task_context=task_context,
+                        response=response,
+                    ),
+                },
             ],
             tools=_EVALUATE_TOOL,
             model=model,
@@ -86,9 +93,13 @@ async def evaluate_response(
         args = llm_response.tool_calls[0].arguments
         should_notify = args.get("should_notify", default_notify)
         reason = args.get("reason", "")
-        logger.info("evaluate_response: should_notify={}, reason={}", should_notify, reason)
+        logger.info(
+            "evaluate_response: should_notify={}, reason={}", should_notify, reason
+        )
         return bool(should_notify)
 
     except Exception:
-        logger.exception("evaluate_response failed, defaulting to notify={}", default_notify)
+        logger.exception(
+            "evaluate_response failed, defaulting to notify={}", default_notify
+        )
         return default_notify

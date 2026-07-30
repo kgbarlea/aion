@@ -71,7 +71,9 @@ class AgentProgressHook(AgentHook):
             sig = inspect.signature(cb)
         except (TypeError, ValueError):
             return False
-        if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
+        if any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+        ):
             return True
         return name in sig.parameters
 
@@ -110,11 +112,15 @@ class AgentProgressHook(AgentHook):
     async def before_execute_tools(self, context: AgentHookContext) -> None:
         if self._on_progress:
             if not self._on_stream and not context.streamed_content:
-                thought = self._strip_think(context.response.content if context.response else None)
+                thought = self._strip_think(
+                    context.response.content if context.response else None
+                )
                 if thought:
                     await self._on_progress(thought)
             tool_hint = self._strip_think(self._tool_hint(context.tool_calls))
-            tool_events = [build_tool_event_start_payload(tc) for tc in context.tool_calls]
+            tool_events = [
+                build_tool_event_start_payload(tc) for tc in context.tool_calls
+            ]
             await invoke_on_progress(
                 self._on_progress,
                 tool_hint,
@@ -174,5 +180,7 @@ class AgentProgressHook(AgentHook):
             u.get("cached_tokens", 0),
         )
 
-    def finalize_content(self, context: AgentHookContext, content: str | None) -> str | None:
+    def finalize_content(
+        self, context: AgentHookContext, content: str | None
+    ) -> str | None:
         return self._strip_think(content)

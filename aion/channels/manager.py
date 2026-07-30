@@ -15,7 +15,10 @@ from aion.bus.events import OutboundMessage
 from aion.bus.queue import MessageBus
 from aion.channels.base import BaseChannel
 from aion.config.schema import Config
-from aion.utils.restart import consume_restart_notice_from_env, format_restart_completed_message
+from aion.utils.restart import (
+    consume_restart_notice_from_env,
+    format_restart_completed_message,
+)
 
 if TYPE_CHECKING:
     from aion.session.manager import SessionManager
@@ -39,6 +42,7 @@ _BOOL_CAMEL_ALIASES: dict[str, str] = {
     "send_tool_hints": "sendToolHints",
     "show_reasoning": "showReasoning",
 }
+
 
 class ChannelManager:
     """
@@ -112,7 +116,9 @@ class ChannelManager:
                     from aion.webui.gateway_services import build_gateway_services
 
                     parsed = WebSocketConfig.model_validate(section)
-                    static_path = _default_webui_dist() if self._webui_static_dist else None
+                    static_path = (
+                        _default_webui_dist() if self._webui_static_dist else None
+                    )
                     workspace = Path(self.config.workspace_path)
                     gateway = build_gateway_services(
                         config=parsed,
@@ -121,7 +127,9 @@ class ChannelManager:
                         static_dist_path=static_path,
                         workspace_path=workspace,
                         default_restrict_to_workspace=self.config.tools.restrict_to_workspace,
-                        disabled_skills=set(self.config.agents.defaults.disabled_skills),
+                        disabled_skills=set(
+                            self.config.agents.defaults.disabled_skills
+                        ),
                         runtime_model_name=self._webui_runtime_model_name,
                         runtime_surface=self._webui_runtime_surface,
                         runtime_capabilities_overrides=self._webui_runtime_capabilities,
@@ -131,13 +139,19 @@ class ChannelManager:
                     kwargs["gateway"] = gateway
                 channel = cls(section, self.bus, **kwargs)
                 channel.send_progress = self._resolve_bool_override(
-                    section, "send_progress", self.config.channels.send_progress,
+                    section,
+                    "send_progress",
+                    self.config.channels.send_progress,
                 )
                 channel.send_tool_hints = self._resolve_bool_override(
-                    section, "send_tool_hints", self.config.channels.send_tool_hints,
+                    section,
+                    "send_tool_hints",
+                    self.config.channels.send_tool_hints,
                 )
                 channel.show_reasoning = self._resolve_bool_override(
-                    section, "show_reasoning", self.config.channels.show_reasoning,
+                    section,
+                    "show_reasoning",
+                    self.config.channels.show_reasoning,
                 )
                 self.channels[name] = channel
                 logger.info("{} channel enabled", cls.display_name)
@@ -164,7 +178,9 @@ class ChannelManager:
                     name,
                 )
 
-    def _should_send_progress(self, channel_name: str, *, tool_hint: bool = False) -> bool:
+    def _should_send_progress(
+        self, channel_name: str, *, tool_hint: bool = False
+    ) -> bool:
         """Return whether progress (or tool-hints) may be sent to *channel_name*."""
         ch = self.channels.get(channel_name)
         if ch is None:
@@ -224,15 +240,17 @@ class ChannelManager:
         target = self.channels.get(notice.channel)
         if not target:
             return
-        asyncio.create_task(self._send_with_retry(
-            target,
-            OutboundMessage(
-                channel=notice.channel,
-                chat_id=notice.chat_id,
-                content=format_restart_completed_message(notice.started_at_raw),
-                metadata=dict(notice.metadata or {}),
-            ),
-        ))
+        asyncio.create_task(
+            self._send_with_retry(
+                target,
+                OutboundMessage(
+                    channel=notice.channel,
+                    chat_id=notice.chat_id,
+                    content=format_restart_completed_message(notice.started_at_raw),
+                    metadata=dict(notice.metadata or {}),
+                ),
+            )
+        )
 
     async def stop_all(self) -> None:
         """Stop all channels and the dispatcher."""
@@ -255,7 +273,9 @@ class ChannelManager:
     @staticmethod
     def _fingerprint_content(content: str) -> str:
         normalized = " ".join(content.split())
-        return hashlib.sha1(normalized.encode("utf-8")).hexdigest() if normalized else ""
+        return (
+            hashlib.sha1(normalized.encode("utf-8")).hexdigest() if normalized else ""
+        )
 
     def _should_suppress_outbound(self, msg: OutboundMessage) -> bool:
         metadata = msg.metadata or {}
@@ -294,8 +314,7 @@ class ChannelManager:
                     msg = pending.pop(0)
                 else:
                     msg = await asyncio.wait_for(
-                        self.bus.consume_outbound(),
-                        timeout=1.0
+                        self.bus.consume_outbound(), timeout=1.0
                     )
 
                 if (
@@ -316,12 +335,18 @@ class ChannelManager:
                     continue
 
                 if msg.metadata.get("_progress"):
-                    if msg.metadata.get("_tool_hint") and not self._should_send_progress(
-                        msg.channel, tool_hint=True,
+                    if msg.metadata.get(
+                        "_tool_hint"
+                    ) and not self._should_send_progress(
+                        msg.channel,
+                        tool_hint=True,
                     ):
                         continue
-                    if not msg.metadata.get("_tool_hint") and not self._should_send_progress(
-                        msg.channel, tool_hint=False,
+                    if not msg.metadata.get(
+                        "_tool_hint"
+                    ) and not self._should_send_progress(
+                        msg.channel,
+                        tool_hint=False,
                     ):
                         continue
 
@@ -337,7 +362,9 @@ class ChannelManager:
 
                 # Coalesce consecutive _stream_delta messages for the same (channel, chat_id)
                 # to reduce API calls and improve streaming latency
-                if msg.metadata.get("_stream_delta") and not msg.metadata.get("_stream_end"):
+                if msg.metadata.get("_stream_delta") and not msg.metadata.get(
+                    "_stream_end"
+                ):
                     msg, extra_pending = self._coalesce_stream_deltas(msg)
                     pending.extend(extra_pending)
 
@@ -351,7 +378,11 @@ class ChannelManager:
                         and not msg.metadata.get("_streamed")
                     ):
                         if self._should_suppress_outbound(msg):
-                            logger.info("Suppressing duplicate outbound message to {}:{}", msg.channel, msg.chat_id)
+                            logger.info(
+                                "Suppressing duplicate outbound message to {}:{}",
+                                msg.channel,
+                                msg.chat_id,
+                            )
                             continue
                     await self._send_with_retry(channel, msg)
                 else:
@@ -436,7 +467,9 @@ class ChannelManager:
         )
         return merged, non_matching
 
-    async def _send_with_retry(self, channel: BaseChannel, msg: OutboundMessage) -> None:
+    async def _send_with_retry(
+        self, channel: BaseChannel, msg: OutboundMessage
+    ) -> None:
         """Send a message with retry on failure using exponential backoff.
 
         Note: CancelledError is re-raised to allow graceful shutdown.
@@ -453,13 +486,18 @@ class ChannelManager:
                 if attempt == max_attempts - 1:
                     logger.exception(
                         "Failed to send to {} after {} attempts",
-                        msg.channel, max_attempts
+                        msg.channel,
+                        max_attempts,
                     )
                     return
                 delay = _SEND_RETRY_DELAYS[min(attempt, len(_SEND_RETRY_DELAYS) - 1)]
                 logger.warning(
                     "Send to {} failed (attempt {}/{}): {}, retrying in {}s",
-                    msg.channel, attempt + 1, max_attempts, type(e).__name__, delay
+                    msg.channel,
+                    attempt + 1,
+                    max_attempts,
+                    type(e).__name__,
+                    delay,
                 )
                 try:
                     await asyncio.sleep(delay)
@@ -473,10 +511,7 @@ class ChannelManager:
     def get_status(self) -> dict[str, Any]:
         """Get status of all channels."""
         return {
-            name: {
-                "enabled": True,
-                "running": channel.is_running
-            }
+            name: {"enabled": True, "running": channel.is_running}
             for name, channel in self.channels.items()
         }
 

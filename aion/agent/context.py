@@ -28,11 +28,18 @@ class ContextBuilder:
     _MAX_HISTORY_CHARS = 32_000  # hard cap on recent history section size
     _RUNTIME_CONTEXT_END = "[/Runtime Context]"
 
-    def __init__(self, workspace: Path, timezone: str | None = None, disabled_skills: list[str] | None = None):
+    def __init__(
+        self,
+        workspace: Path,
+        timezone: str | None = None,
+        disabled_skills: list[str] | None = None,
+    ):
         self.workspace = workspace
         self.timezone = timezone
         self.memory = MemoryStore(workspace)
-        self.skills = SkillsLoader(workspace, disabled_skills=set(disabled_skills) if disabled_skills else None)
+        self.skills = SkillsLoader(
+            workspace, disabled_skills=set(disabled_skills) if disabled_skills else None
+        )
 
     def build_system_prompt(
         self,
@@ -51,7 +58,9 @@ class ContextBuilder:
         parts.append(render_template("agent/tool_contract.md"))
 
         memory = self.memory.get_memory_context()
-        if memory and not self._is_template_content(self.memory.read_memory(), "memory/MEMORY.md"):
+        if memory and not self._is_template_content(
+            self.memory.read_memory(), "memory/MEMORY.md"
+        ):
             parts.append(f"# Memory\n\n{memory}")
 
         always_skills = self.skills.get_always_skills()
@@ -62,13 +71,18 @@ class ContextBuilder:
 
         skills_summary = self.skills.build_skills_summary(exclude=set(always_skills))
         if skills_summary:
-            parts.append(render_template("agent/skills_section.md", skills_summary=skills_summary))
+            parts.append(
+                render_template(
+                    "agent/skills_section.md", skills_summary=skills_summary
+                )
+            )
 
         if history_query:
             retrieved = self.memory.search_history(history_query, max_results=5)
             if retrieved:
                 retrieved_text = "\n".join(
-                    f"- [{r['timestamp']}] {truncate_text(r['content'], 1200)}" for r in retrieved
+                    f"- [{r['timestamp']}] {truncate_text(r['content'], 1200)}"
+                    for r in retrieved
                 )
                 parts.append("# Retrieved History\n\n" + retrieved_text)
             # quick trade retrieval when query mentions common instruments or 'trade'
@@ -76,19 +90,28 @@ class ContextBuilder:
                 trade_hits = []
                 if isinstance(history_query, str) and history_query.strip():
                     # if the query contains currency-like tokens or the word trade, search trades
-                    if re.search(r"\b(trade|pnl|entry|exit|btc|eth|gold|xau|usd|eur|jpy|aud)\b", history_query, re.I):
-                        trade_hits = self.memory.search_trades(query=history_query, max_results=5)
+                    if re.search(
+                        r"\b(trade|pnl|entry|exit|btc|eth|gold|xau|usd|eur|jpy|aud)\b",
+                        history_query,
+                        re.I,
+                    ):
+                        trade_hits = self.memory.search_trades(
+                            query=history_query, max_results=5
+                        )
                 if trade_hits:
                     trades_text = "\n".join(
-                        f"- [{t['ts']}] {t['instrument']} {t.get('direction','')} pnl={t.get('pnl')} notes={truncate_text(str(t.get('notes','')),200)}" for t in trade_hits
+                        f"- [{t['ts']}] {t['instrument']} {t.get('direction','')} pnl={t.get('pnl')} notes={truncate_text(str(t.get('notes','')),200)}"
+                        for t in trade_hits
                     )
                     parts.append("# Retrieved Trades\n\n" + trades_text)
             except Exception:
                 pass
 
-        entries = self.memory.read_unprocessed_history(since_cursor=self.memory.get_last_dream_cursor())
+        entries = self.memory.read_unprocessed_history(
+            since_cursor=self.memory.get_last_dream_cursor()
+        )
         if entries:
-            capped = entries[-self._MAX_RECENT_HISTORY:]
+            capped = entries[-self._MAX_RECENT_HISTORY :]
             history_text = "\n".join(
                 f"- [{e['timestamp']}] {e['content']}" for e in capped
             )
@@ -130,7 +153,13 @@ class ContextBuilder:
             lines += [f"Sender ID: {sender_id}"]
         if supplemental_lines:
             lines.extend(supplemental_lines)
-        return ContextBuilder._RUNTIME_CONTEXT_TAG + "\n" + "\n".join(lines) + "\n" + ContextBuilder._RUNTIME_CONTEXT_END
+        return (
+            ContextBuilder._RUNTIME_CONTEXT_TAG
+            + "\n"
+            + "\n".join(lines)
+            + "\n"
+            + ContextBuilder._RUNTIME_CONTEXT_END
+        )
 
     @staticmethod
     def _merge_message_content(left: Any, right: Any) -> str | list[dict[str, Any]]:
@@ -139,7 +168,14 @@ class ContextBuilder:
 
         def _to_blocks(value: Any) -> list[dict[str, Any]]:
             if isinstance(value, list):
-                return [item if isinstance(item, dict) else {"type": "text", "text": str(item)} for item in value]
+                return [
+                    (
+                        item
+                        if isinstance(item, dict)
+                        else {"type": "text", "text": str(item)}
+                    )
+                    for item in value
+                ]
             if value is None:
                 return []
             return [{"type": "text", "text": str(value)}]
@@ -206,7 +242,9 @@ class ContextBuilder:
                     skill_names,
                     channel=channel,
                     session_summary=session_summary,
-                    history_query=current_message if isinstance(current_message, str) else None,
+                    history_query=(
+                        current_message if isinstance(current_message, str) else None
+                    ),
                 ),
             },
             *history,
@@ -219,7 +257,9 @@ class ContextBuilder:
         messages.append({"role": current_role, "content": merged})
         return messages
 
-    def _build_user_content(self, text: str, media: list[str] | None) -> str | list[dict[str, Any]]:
+    def _build_user_content(
+        self, text: str, media: list[str] | None
+    ) -> str | list[dict[str, Any]]:
         """Build user message content with optional base64-encoded images."""
         if not media:
             return text
@@ -234,11 +274,13 @@ class ContextBuilder:
             if not mime or not mime.startswith("image/"):
                 continue
             b64 = base64.b64encode(raw).decode()
-            images.append({
-                "type": "image_url",
-                "image_url": {"url": f"data:{mime};base64,{b64}"},
-                "_meta": {"path": str(p)},
-            })
+            images.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                    "_meta": {"path": str(p)},
+                }
+            )
 
         if not images:
             return text

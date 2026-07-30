@@ -121,6 +121,7 @@ class _SearchTool(_FsTool):
 
 class FindFilesTool(_SearchTool):
     """Find files by path fragment, glob, or type."""
+
     _scopes = {"core", "subagent"}
 
     @property
@@ -278,6 +279,7 @@ class FindFilesTool(_SearchTool):
 
 class GrepTool(_SearchTool):
     """Search file contents using a regex-like pattern."""
+
     _scopes = {"core", "subagent"}
 
     _MAX_RESULT_CHARS = 128_000
@@ -355,9 +357,7 @@ class GrepTool(_SearchTool):
                 },
                 "max_matches": {
                     "type": "integer",
-                    "description": (
-                        "Legacy alias for head_limit in content mode"
-                    ),
+                    "description": ("Legacy alias for head_limit in content mode"),
                     "minimum": 1,
                     "maximum": 1000,
                 },
@@ -554,15 +554,11 @@ class GrepTool(_SearchTool):
 
             notes: list[str] = []
             if output_mode == "content" and truncated:
-                notes.append(
-                    f"(pagination: limit={limit}, offset={offset})"
-                )
+                notes.append(f"(pagination: limit={limit}, offset={offset})")
             elif output_mode == "content" and size_truncated:
                 notes.append("(output truncated due to size)")
             elif truncated and output_mode in {"count", "files_with_matches"}:
-                notes.append(
-                    f"(pagination: limit={limit}, offset={offset})"
-                )
+                notes.append(f"(pagination: limit={limit}, offset={offset})")
             elif output_mode in {"count", "files_with_matches"} and offset > 0:
                 notes.append(f"(pagination: offset={offset})")
             elif output_mode == "content" and offset > 0 and blocks:

@@ -71,21 +71,33 @@ class OpenAICodexProvider(LLMProvider):
 
         try:
             try:
-                content, tool_calls, finish_reason, usage, reasoning_content = await _request_codex(
-                    DEFAULT_CODEX_URL, headers, body, verify=True,
-                    on_content_delta=on_content_delta,
-                    on_thinking_delta=on_thinking_delta,
-                    on_tool_call_delta=on_tool_call_delta,
+                content, tool_calls, finish_reason, usage, reasoning_content = (
+                    await _request_codex(
+                        DEFAULT_CODEX_URL,
+                        headers,
+                        body,
+                        verify=True,
+                        on_content_delta=on_content_delta,
+                        on_thinking_delta=on_thinking_delta,
+                        on_tool_call_delta=on_tool_call_delta,
+                    )
                 )
             except Exception as e:
                 if "CERTIFICATE_VERIFY_FAILED" not in str(e):
                     raise
-                logger.warning("SSL verification failed for Codex API; retrying with verify=False")
-                content, tool_calls, finish_reason, usage, reasoning_content = await _request_codex(
-                    DEFAULT_CODEX_URL, headers, body, verify=False,
-                    on_content_delta=on_content_delta,
-                    on_thinking_delta=on_thinking_delta,
-                    on_tool_call_delta=on_tool_call_delta,
+                logger.warning(
+                    "SSL verification failed for Codex API; retrying with verify=False"
+                )
+                content, tool_calls, finish_reason, usage, reasoning_content = (
+                    await _request_codex(
+                        DEFAULT_CODEX_URL,
+                        headers,
+                        body,
+                        verify=False,
+                        on_content_delta=on_content_delta,
+                        on_thinking_delta=on_thinking_delta,
+                        on_tool_call_delta=on_tool_call_delta,
+                    )
                 )
             return LLMResponse(
                 content=content,
@@ -96,7 +108,9 @@ class OpenAICodexProvider(LLMProvider):
             )
         except Exception as e:
             response = _codex_error_response(e)
-            exc_type = "CodexHTTPError" if isinstance(e, _CodexHTTPError) else type(e).__name__
+            exc_type = (
+                "CodexHTTPError" if isinstance(e, _CodexHTTPError) else type(e).__name__
+            )
             logger.warning(
                 "Codex API request failed: type={} kind={} retryable={} status={} "
                 "error_type={} error_code={} retry_after={} summary={}",
@@ -112,16 +126,26 @@ class OpenAICodexProvider(LLMProvider):
             return response
 
     async def chat(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None,
-        model: str | None = None, max_tokens: int = 4096, temperature: float = 0.7,
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        model: str | None = None,
+        max_tokens: int = 4096,
+        temperature: float = 0.7,
         reasoning_effort: str | None = None,
         tool_choice: str | dict[str, Any] | None = None,
     ) -> LLMResponse:
-        return await self._call_codex(messages, tools, model, reasoning_effort, tool_choice)
+        return await self._call_codex(
+            messages, tools, model, reasoning_effort, tool_choice
+        )
 
     async def chat_stream(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None,
-        model: str | None = None, max_tokens: int = 4096, temperature: float = 0.7,
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        model: str | None = None,
+        max_tokens: int = 4096,
+        temperature: float = 0.7,
         reasoning_effort: str | None = None,
         tool_choice: str | dict[str, Any] | None = None,
         on_content_delta: Callable[[str], Awaitable[None]] | None = None,
@@ -205,7 +229,9 @@ async def _request_codex(
             if response.status_code != 200:
                 text = await response.aread()
                 raw = text.decode("utf-8", "ignore")
-                retry_after = LLMProvider._extract_retry_after_from_headers(response.headers)
+                retry_after = LLMProvider._extract_retry_after_from_headers(
+                    response.headers
+                )
                 error_type, error_code = LLMProvider._extract_error_type_code(raw)
                 raise _CodexHTTPError(
                     _friendly_error(response.status_code, raw),
@@ -213,7 +239,9 @@ async def _request_codex(
                     retry_after=retry_after,
                     error_type=error_type,
                     error_code=error_code,
-                    should_retry=_should_retry_status(response.status_code, error_type, error_code, raw),
+                    should_retry=_should_retry_status(
+                        response.status_code, error_type, error_code, raw
+                    ),
                 )
             return await consume_sse_with_reasoning(
                 response,
@@ -237,7 +265,9 @@ def _friendly_error(status_code: int, raw: str) -> str:
 
 def _codex_error_response(exc: Exception) -> LLMResponse:
     """Convert Codex transport/API failures into actionable, retryable metadata."""
-    exc_type = "CodexHTTPError" if isinstance(exc, _CodexHTTPError) else type(exc).__name__
+    exc_type = (
+        "CodexHTTPError" if isinstance(exc, _CodexHTTPError) else type(exc).__name__
+    )
     detail = str(exc).strip()
 
     status_code = getattr(exc, "status_code", None)
@@ -262,7 +292,11 @@ def _codex_error_response(exc: Exception) -> LLMResponse:
         default_detail = "HTTP request failed"
 
     if status_code is not None and should_retry is None:
-        retry_content = None if int(status_code) == 429 and isinstance(exc, _CodexHTTPError) else detail
+        retry_content = (
+            None
+            if int(status_code) == 429 and isinstance(exc, _CodexHTTPError)
+            else detail
+        )
         should_retry = _should_retry_status(
             int(status_code),
             getattr(exc, "error_type", None),
@@ -272,7 +306,9 @@ def _codex_error_response(exc: Exception) -> LLMResponse:
 
     detail = detail or default_detail or "unexpected error"
     message = f"Error calling Codex ({exc_type}): {detail}"
-    retry_after = getattr(exc, "retry_after", None) or LLMProvider._extract_retry_after(message)
+    retry_after = getattr(exc, "retry_after", None) or LLMProvider._extract_retry_after(
+        message
+    )
     return LLMResponse(
         content=message,
         finish_reason="error",

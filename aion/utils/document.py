@@ -125,7 +125,9 @@ def _extract_xlsx(path: Path) -> str:
                 ws = wb[sheet_name]
                 rows: list[str] = []
                 for row in ws.iter_rows(values_only=True):
-                    row_text = "\t".join(str(cell) if cell is not None else "" for cell in row)
+                    row_text = "\t".join(
+                        str(cell) if cell is not None else "" for cell in row
+                    )
                     if row_text.strip():
                         rows.append(row_text)
                 if rows:
@@ -251,7 +253,8 @@ def is_image_file(path: str) -> bool:
 
 
 def reference_non_image_attachments(
-    content: str, media: list[str],
+    content: str,
+    media: list[str],
 ) -> tuple[str, list[str]]:
     """Separate images from non-image attachments without reading file content.
 
@@ -302,7 +305,9 @@ def extract_documents(
         if size > max_file_size:
             logger.warning(
                 "Skipping oversized file for extraction: {} ({:.1f} MB > {} MB limit)",
-                p.name, size / (1024 * 1024), max_file_size // (1024 * 1024),
+                p.name,
+                size / (1024 * 1024),
+                max_file_size // (1024 * 1024),
             )
             continue
 

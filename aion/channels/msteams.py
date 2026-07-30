@@ -211,7 +211,9 @@ class MSTeamsChannel(BaseChannel):
             def log_message(self, format: str, *args: Any) -> None:
                 return
 
-        self._server = ThreadingHTTPServer((self.config.host, self.config.port), Handler)
+        self._server = ThreadingHTTPServer(
+            (self.config.host, self.config.port), Handler
+        )
         self._server_thread = threading.Thread(
             target=self._server.serve_forever,
             name="aion-msteams",
@@ -250,7 +252,9 @@ class MSTeamsChannel(BaseChannel):
 
         ref = self._conversation_refs.get(str(msg.chat_id))
         if not ref:
-            raise RuntimeError(f"MSTeams conversation ref not found for chat_id={msg.chat_id}")
+            raise RuntimeError(
+                f"MSTeams conversation ref not found for chat_id={msg.chat_id}"
+            )
 
         if not self._is_trusted_service_url(ref.service_url):
             raise RuntimeError(
@@ -290,7 +294,9 @@ class MSTeamsChannel(BaseChannel):
         recipient = activity.get("recipient") or {}
         channel_data = activity.get("channelData") or {}
 
-        sender_id = str(from_user.get("aadObjectId") or from_user.get("id") or "").strip()
+        sender_id = str(
+            from_user.get("aadObjectId") or from_user.get("id") or ""
+        ).strip()
         conversation_id = str(conversation.get("id") or "").strip()
         service_url = str(activity.get("serviceUrl") or "").strip()
         activity_id = str(activity.get("id") or "").strip()
@@ -318,14 +324,17 @@ class MSTeamsChannel(BaseChannel):
         if not text:
             text = self.config.mention_only_response.strip()
             if not text:
-                self.logger.debug("Ignoring empty message after Teams text sanitization")
+                self.logger.debug(
+                    "Ignoring empty message after Teams text sanitization"
+                )
                 return
 
         if not self.is_allowed(sender_id):
             self.logger.warning(
                 "Access denied for sender {} on channel {}. "
                 "Add them to allowFrom list in config to grant access.",
-                sender_id, self.name,
+                sender_id,
+                self.name,
             )
             return
 
@@ -336,7 +345,8 @@ class MSTeamsChannel(BaseChannel):
                 bot_id=str(recipient.get("id") or "") or None,
                 activity_id=activity_id or None,
                 conversation_type=conversation_type or None,
-                tenant_id=str((channel_data.get("tenant") or {}).get("id") or "") or None,
+                tenant_id=str((channel_data.get("tenant") or {}).get("id") or "")
+                or None,
                 updated_at=time.time(),
             )
             self._save_refs_locked()
@@ -365,21 +375,31 @@ class MSTeamsChannel(BaseChannel):
         reply_to_id = str(activity.get("replyToId") or "").strip()
         normalized_preview = html.unescape(text).replace("&rsquo", "’").strip()
         normalized_preview = normalized_preview.replace("\xa0", " ")
-        normalized_preview = normalized_preview.replace("\r\n", "\n").replace("\r", "\n")
+        normalized_preview = normalized_preview.replace("\r\n", "\n").replace(
+            "\r", "\n"
+        )
         preview_lines = [line.strip() for line in normalized_preview.split("\n")]
         while preview_lines and not preview_lines[0]:
             preview_lines.pop(0)
         first_line = preview_lines[0] if preview_lines else ""
-        looks_like_quote_wrapper = first_line.lower().startswith("replying to ") or first_line.startswith("Reply wrapper")
+        looks_like_quote_wrapper = first_line.lower().startswith(
+            "replying to "
+        ) or first_line.startswith("Reply wrapper")
 
-        if reply_to_id or channel_data.get("messageType") == "reply" or looks_like_quote_wrapper:
+        if (
+            reply_to_id
+            or channel_data.get("messageType") == "reply"
+            or looks_like_quote_wrapper
+        ):
             text = self._normalize_teams_reply_quote(text)
 
         return text.strip()
 
     def _strip_possible_bot_mention(self, text: str) -> str:
         """Remove simple Teams mention markup from message text."""
-        cleaned = re.sub(r"<at\b[^>]*>.*?</at>", " ", text, flags=re.IGNORECASE | re.DOTALL)
+        cleaned = re.sub(
+            r"<at\b[^>]*>.*?</at>", " ", text, flags=re.IGNORECASE | re.DOTALL
+        )
         cleaned = re.sub(r"[^\S\r\n]+", " ", cleaned)
         cleaned = re.sub(r"(?:\r?\n){3,}", "\n\n", cleaned)
         return cleaned.strip()
@@ -413,7 +433,11 @@ class MSTeamsChannel(BaseChannel):
         # synthetic "Reply wrapper" header, sometimes with a blank line separating quote
         # and reply, and sometimes as a compact line-based fallback shape.
         if lines and lines[0].strip().startswith("Reply wrapper"):
-            body = normalized_newlines.split("\n", 1)[1] if "\n" in normalized_newlines else ""
+            body = (
+                normalized_newlines.split("\n", 1)[1]
+                if "\n" in normalized_newlines
+                else ""
+            )
             body = body.lstrip()
             parts = re.split(r"\n\s*\n", body, maxsplit=1)
             if len(parts) == 2:
@@ -455,7 +479,9 @@ class MSTeamsChannel(BaseChannel):
             return reply
         return quoted
 
-    async def _validate_inbound_auth(self, auth_header: str, activity: dict[str, Any]) -> None:
+    async def _validate_inbound_auth(
+        self, auth_header: str, activity: dict[str, Any]
+    ) -> None:
         """Validate inbound Bot Framework bearer token."""
         if not MSTEAMS_AVAILABLE:
             raise RuntimeError("PyJWT not installed. Run: pip install aion-ai[msteams]")
@@ -494,14 +520,21 @@ class MSTeamsChannel(BaseChannel):
             claims.get("serviceurl") or claims.get("serviceUrl") or "",
         ).strip()
         activity_service_url = str(activity.get("serviceUrl") or "").strip()
-        if claim_service_url and activity_service_url and claim_service_url != activity_service_url:
+        if (
+            claim_service_url
+            and activity_service_url
+            and claim_service_url != activity_service_url
+        ):
             raise ValueError("serviceUrl claim mismatch")
 
     async def _get_botframework_openid_config(self) -> dict[str, Any]:
         """Fetch and cache Bot Framework OpenID configuration."""
 
         now = time.time()
-        if self._botframework_openid_config and now < self._botframework_openid_config_expires_at:
+        if (
+            self._botframework_openid_config
+            and now < self._botframework_openid_config_expires_at
+        ):
             return self._botframework_openid_config
 
         if not self._http:
@@ -578,7 +611,9 @@ class MSTeamsChannel(BaseChannel):
 
         if meta_exists:
             try:
-                loaded_meta = json.loads(self._refs_meta_path.read_text(encoding="utf-8"))
+                loaded_meta = json.loads(
+                    self._refs_meta_path.read_text(encoding="utf-8")
+                )
                 if isinstance(loaded_meta, dict):
                     meta_data = loaded_meta
             except Exception as e:
@@ -645,7 +680,9 @@ class MSTeamsChannel(BaseChannel):
             return False
         host = (urlparse(normalized).hostname or "").strip().lower()
         if host:
-            return host == MSTEAMS_WEBCHAT_HOST or host.endswith(f".{MSTEAMS_WEBCHAT_HOST}")
+            return host == MSTEAMS_WEBCHAT_HOST or host.endswith(
+                f".{MSTEAMS_WEBCHAT_HOST}"
+            )
         return MSTEAMS_WEBCHAT_HOST in normalized.lower()
 
     def _is_trusted_service_url(self, service_url: str) -> bool:
@@ -686,17 +723,25 @@ class MSTeamsChannel(BaseChannel):
                 keys_to_drop.append(key)
                 continue
 
-            if self.config.prune_web_chat_refs and self._is_webchat_service_url(ref.service_url):
+            if self.config.prune_web_chat_refs and self._is_webchat_service_url(
+                ref.service_url
+            ):
                 keys_to_drop.append(key)
                 continue
 
             conv_type = str(ref.conversation_type or "").strip().lower()
-            if self.config.prune_non_personal_refs and conv_type and conv_type != "personal":
+            if (
+                self.config.prune_non_personal_refs
+                and conv_type
+                and conv_type != "personal"
+            ):
                 keys_to_drop.append(key)
                 continue
 
             try:
-                updated_at = float(ref.updated_at) if ref.updated_at is not None else 0.0
+                updated_at = (
+                    float(ref.updated_at) if ref.updated_at is not None else 0.0
+                )
             except (TypeError, ValueError):
                 updated_at = 0.0
             if updated_at <= 0 or updated_at < stale_before:

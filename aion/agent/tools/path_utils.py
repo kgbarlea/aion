@@ -21,7 +21,9 @@ def resolve_workspace_path(
     extra_allowed_dirs: list[Path] | None = None,
 ) -> Path:
     """Resolve path against workspace and enforce allowed directory containment."""
-    extra_roots = [get_media_dir(), *(extra_allowed_dirs or [])] if allowed_dir else None
+    extra_roots = (
+        [get_media_dir(), *(extra_allowed_dirs or [])] if allowed_dir else None
+    )
     return resolve_allowed_path(
         path,
         workspace=workspace,

@@ -322,7 +322,10 @@ def resolve_effective_workspace_scope(
     default_restrict_to_workspace: bool,
     source_channel: str | None = None,
 ) -> WorkspaceScope:
-    if isinstance(message_metadata, dict) and WORKSPACE_SCOPE_METADATA_KEY in message_metadata:
+    if (
+        isinstance(message_metadata, dict)
+        and WORKSPACE_SCOPE_METADATA_KEY in message_metadata
+    ):
         return workspace_scope_from_metadata(
             message_metadata,
             default_workspace=default_workspace,
@@ -361,7 +364,11 @@ def current_tool_workspace(
     project_path = (
         scope.project_path
         if scope is not None
-        else Path(default_workspace).expanduser() if default_workspace is not None else None
+        else (
+            Path(default_workspace).expanduser()
+            if default_workspace is not None
+            else None
+        )
     )
     restrict = (
         scope.restrict_to_workspace

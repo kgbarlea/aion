@@ -55,7 +55,9 @@ def _save(data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Convert sets back to lists for JSON serialization
     payload = {
-        "approved": {ch: sorted(list(users)) for ch, users in data.get("approved", {}).items()},
+        "approved": {
+            ch: sorted(list(users)) for ch, users in data.get("approved", {}).items()
+        },
         "pending": dict(data.get("pending", {})),
     }
     _write_text_atomic(path, json.dumps(payload, indent=2, ensure_ascii=False))
@@ -65,7 +67,9 @@ def _gc_pending(data: dict[str, Any]) -> None:
     """Remove expired pending entries in-place."""
     now = time.time()
     pending: dict[str, Any] = data.get("pending", {})
-    expired = [code for code, info in pending.items() if info.get("expires_at", 0) < now]
+    expired = [
+        code for code, info in pending.items() if info.get("expires_at", 0) < now
+    ]
     for code in expired:
         del pending[code]
 
@@ -148,8 +152,7 @@ def list_pending() -> list[dict[str, Any]]:
         data = _load()
         _gc_pending(data)
         return [
-            {"code": code, **info}
-            for code, info in data.get("pending", {}).items()
+            {"code": code, **info} for code, info in data.get("pending", {}).items()
         ]
 
 

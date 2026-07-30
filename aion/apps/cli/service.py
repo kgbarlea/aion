@@ -23,9 +23,13 @@ from aion.config.paths import get_runtime_subdir
 from aion.security.workspace_policy import is_path_within
 
 CLI_ANYTHING_REGISTRY_URL = "https://Kaduabo.github.io/CLI-Anything/registry.json"
-CLI_ANYTHING_PUBLIC_REGISTRY_URL = "https://Kaduabo.github.io/CLI-Anything/public_registry.json"
+CLI_ANYTHING_PUBLIC_REGISTRY_URL = (
+    "https://Kaduabo.github.io/CLI-Anything/public_registry.json"
+)
 CLI_ANYTHING_RAW_BASE = "https://raw.githubusercontent.com/Kaduabo/CLI-Anything/main"
-aion_EXTENSION_REGISTRY_URL = "https://raw.githubusercontent.com/Re-bin/aion-extension/main/registry.json"
+aion_EXTENSION_REGISTRY_URL = (
+    "https://raw.githubusercontent.com/Re-bin/aion-extension/main/registry.json"
+)
 aion_EXTENSION_RAW_BASE = "https://raw.githubusercontent.com/Re-bin/aion-extension/main"
 _CATALOG_SOURCES = (
     ("harness", CLI_ANYTHING_REGISTRY_URL, CLI_ANYTHING_RAW_BASE, True),
@@ -41,38 +45,42 @@ _SAFE_NPM_DIR_RE = re.compile(r"^[a-z0-9._-]+$", re.IGNORECASE)
 _MENTION_RE = re.compile(r"(^|[\s([{])@([a-z0-9_-]+)\b", re.IGNORECASE)
 _SHELL_META_CHARS = ("|", "&&", "||", ";", "$(", "`", ">", "<")
 _ENDORSEMENT_WORD_RE = re.compile(r"\bofficial\s+", re.IGNORECASE)
-_ARTIFACT_EXTENSIONS = frozenset({
-    ".csv",
-    ".drawio",
-    ".gif",
-    ".html",
-    ".jpeg",
-    ".jpg",
-    ".json",
-    ".md",
-    ".pdf",
-    ".png",
-    ".svg",
-    ".txt",
-    ".vsdx",
-    ".webp",
-    ".xml",
-})
+_ARTIFACT_EXTENSIONS = frozenset(
+    {
+        ".csv",
+        ".drawio",
+        ".gif",
+        ".html",
+        ".jpeg",
+        ".jpg",
+        ".json",
+        ".md",
+        ".pdf",
+        ".png",
+        ".svg",
+        ".txt",
+        ".vsdx",
+        ".webp",
+        ".xml",
+    }
+)
 _INLINE_ARTIFACT_EXTENSIONS = frozenset({".gif", ".jpeg", ".jpg", ".png", ".webp"})
-_ARTIFACT_IGNORE_DIRS = frozenset({
-    ".git",
-    ".hg",
-    ".mypy_cache",
-    ".aion",
-    ".pytest_cache",
-    ".ruff_cache",
-    ".venv",
-    "__pycache__",
-    "build",
-    "dist",
-    "node_modules",
-    "venv",
-})
+_ARTIFACT_IGNORE_DIRS = frozenset(
+    {
+        ".git",
+        ".hg",
+        ".mypy_cache",
+        ".aion",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".venv",
+        "__pycache__",
+        "build",
+        "dist",
+        "node_modules",
+        "venv",
+    }
+)
 
 
 class CliAppError(ValueError):
@@ -225,10 +233,7 @@ def _is_pip_install_command(command: str) -> bool:
         tokens = shlex.split(command)
     except ValueError:
         return False
-    return (
-        len(tokens) >= 3
-        and tokens[:2] == ["pip", "install"]
-    ) or (
+    return (len(tokens) >= 3 and tokens[:2] == ["pip", "install"]) or (
         len(tokens) >= 5
         and tokens[1:4] == ["-m", "pip", "install"]
         and tokens[0] in {"python", "python3", sys.executable}
@@ -341,7 +346,9 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 def _write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, indent=2, ensure_ascii=False)
-    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.{int(_now() * 1_000_000)}.tmp")
+    tmp_path = path.with_name(
+        f".{path.name}.{os.getpid()}.{int(_now() * 1_000_000)}.tmp"
+    )
     try:
         tmp_path.write_text(payload, encoding="utf-8")
         tmp_path.replace(path)
@@ -359,7 +366,9 @@ def _safe_skill_path(value: str) -> str | None:
     return value if parts[-1] == "SKILL.md" else None
 
 
-def _skill_content_url(skill_md: str, *, raw_base: str = CLI_ANYTHING_RAW_BASE) -> str | None:
+def _skill_content_url(
+    skill_md: str, *, raw_base: str = CLI_ANYTHING_RAW_BASE
+) -> str | None:
     safe_path = _safe_skill_path(skill_md)
     if safe_path:
         return f"{raw_base.rstrip('/')}/{safe_path}"
@@ -397,7 +406,9 @@ class CliAppManager:
         runtime: CliAppsRuntimeConfig | None = None,
     ) -> None:
         self.workspace = Path(workspace).expanduser()
-        self.data_dir = Path(data_dir) if data_dir is not None else get_runtime_subdir("cli-apps")
+        self.data_dir = (
+            Path(data_dir) if data_dir is not None else get_runtime_subdir("cli-apps")
+        )
         self.runtime = runtime or CliAppsRuntimeConfig()
 
     @property
@@ -430,7 +441,8 @@ class CliAppManager:
         if (
             not force_refresh
             and cached
-            and _now() - float(cached.get("_cached_at", 0)) < self.runtime.catalog_ttl_seconds
+            and _now() - float(cached.get("_cached_at", 0))
+            < self.runtime.catalog_ttl_seconds
         ):
             data = cached.get("data")
             if isinstance(data, dict):
@@ -450,7 +462,9 @@ class CliAppManager:
         _write_json(cache_path, {"_cached_at": _now(), "data": data})
         return data
 
-    def catalog(self, *, force_refresh: bool = False) -> tuple[list[dict[str, Any]], str | None]:
+    def catalog(
+        self, *, force_refresh: bool = False
+    ) -> tuple[list[dict[str, Any]], str | None]:
         registries: list[tuple[str, str, dict[str, Any]]] = []
         for source, url, raw_base, required in _CATALOG_SOURCES:
             try:
@@ -481,12 +495,16 @@ class CliAppManager:
                 if previous:
                     previous_source = str(previous.get("_source") or source)
                     merged_source = (
-                        previous_source if previous_source == source else f"{previous_source}+{source}"
+                        previous_source
+                        if previous_source == source
+                        else f"{previous_source}+{source}"
                     )
                     apps_by_name[key] = {**previous, **entry, "_source": merged_source}
                 else:
                     apps_by_name[key] = entry
-        return list(apps_by_name.values()), max(updated_values) if updated_values else None
+        return list(apps_by_name.values()), (
+            max(updated_values) if updated_values else None
+        )
 
     def _manifest_source(self, app: dict[str, Any]) -> str:
         source = str(app.get("_source") or "harness")
@@ -495,7 +513,11 @@ class CliAppManager:
         return f"cli-anything:{source}"
 
     def _trust_registry(self, app: dict[str, Any]) -> str:
-        return "aion-extension" if str(app.get("_source") or "") == "extensions" else "cli-anything"
+        return (
+            "aion-extension"
+            if str(app.get("_source") or "") == "extensions"
+            else "cli-anything"
+        )
 
     def get_app(self, name: str, *, force_refresh: bool = False) -> dict[str, Any]:
         wanted = name.lower()
@@ -594,7 +616,9 @@ class CliAppManager:
             "logo_url": logo_url,
             "brand_color": brand_color,
             "skill_installed": self._skill_path(name).is_file(),
-            "manifest": self._manifest_payload(app, logo_url=logo_url, brand_color=brand_color),
+            "manifest": self._manifest_payload(
+                app, logo_url=logo_url, brand_color=brand_color
+            ),
         }
 
     def _package_ref(self, app: dict[str, Any]) -> dict[str, Any] | None:
@@ -631,30 +655,36 @@ class CliAppManager:
         strategy = self._strategy(app)
         skill_path = f"skills/{_safe_skill_name(name)}/SKILL.md"
         capabilities = [
-            compact_dict({
-                "type": "cli",
-                "entry_point": entry_point,
-                "package": self._package_ref(app),
-            }),
+            compact_dict(
+                {
+                    "type": "cli",
+                    "entry_point": entry_point,
+                    "package": self._package_ref(app),
+                }
+            ),
             {"type": "skill", "path": skill_path},
         ]
         install_supported = self._install_supported(app)
-        install = compact_dict({
-            "supported": install_supported,
-            "strategy": strategy,
-            "managed_paths": [skill_path],
-            "verification": ["entry_point_available"] if entry_point else [],
-        })
-        remove = compact_dict({
-            "supported": strategy != "unsupported",
-            "strategy": strategy,
-            "managed_paths": [skill_path],
-            "verification": (
-                ["package_manager_ok", "entry_point_absent", "managed_paths_absent"]
-                if strategy not in {"bundled", "unsupported"}
-                else ["aion_state_absent", "managed_paths_absent"]
-            ),
-        })
+        install = compact_dict(
+            {
+                "supported": install_supported,
+                "strategy": strategy,
+                "managed_paths": [skill_path],
+                "verification": ["entry_point_available"] if entry_point else [],
+            }
+        )
+        remove = compact_dict(
+            {
+                "supported": strategy != "unsupported",
+                "strategy": strategy,
+                "managed_paths": [skill_path],
+                "verification": (
+                    ["package_manager_ok", "entry_point_absent", "managed_paths_absent"]
+                    if strategy not in {"bundled", "unsupported"}
+                    else ["aion_state_absent", "managed_paths_absent"]
+                ),
+            }
+        )
         return app_manifest(
             app_id=name,
             display_name=str(app.get("display_name") or name),
@@ -678,7 +708,9 @@ class CliAppManager:
         apps, updated = self.catalog(force_refresh=force_refresh)
         installed = self._load_installed()
         rows = [self._app_payload(app, installed) for app in apps]
-        rows.sort(key=lambda item: (str(item["category"]), str(item["display_name"]).lower()))
+        rows.sort(
+            key=lambda item: (str(item["category"]), str(item["display_name"]).lower())
+        )
         return {
             "apps": rows,
             "installed_count": sum(1 for item in rows if item["installed"]),
@@ -709,7 +741,9 @@ class CliAppManager:
 
         return find_spec("pip") is not None
 
-    def _pip_install_argv(self, app: dict[str, Any], *, update: bool = False) -> list[str]:
+    def _pip_install_argv(
+        self, app: dict[str, Any], *, update: bool = False
+    ) -> list[str]:
         install_cmd = str(app.get("install_cmd") or "")
         if not _is_pip_install_command(install_cmd) or _has_shell_meta(install_cmd):
             raise CliAppError("unsupported pip install command")
@@ -740,17 +774,25 @@ class CliAppManager:
             prefix = ["uv", "pip", "uninstall", "--python", sys.executable]
         else:
             raise CliAppError("pip is not available and uv is not installed")
-        distribution = str((installed_entry or {}).get("pip_distribution") or "").strip()
+        distribution = str(
+            (installed_entry or {}).get("pip_distribution") or ""
+        ).strip()
         if distribution:
             return [*prefix, distribution]
         uninstall_cmd = str(app.get("uninstall_cmd") or "")
         packages = _pip_uninstall_args_from_command(uninstall_cmd)
         if packages:
             return [*prefix, *packages]
-        package = str(app.get("pip_package") or "").strip() or self._pip_package_from_install(app)
+        package = str(
+            app.get("pip_package") or ""
+        ).strip() or self._pip_package_from_install(app)
         if not package:
             entry_point = str(app.get("entry_point") or "").strip()
-            package = entry_point if entry_point.startswith("cli-anything-") else f"cli-anything-{_brand_key(str(app['name']))}"
+            package = (
+                entry_point
+                if entry_point.startswith("cli-anything-")
+                else f"cli-anything-{_brand_key(str(app['name']))}"
+            )
         return [*prefix, package]
 
     def _npm_argv(self, app: dict[str, Any], action: str) -> list[str]:
@@ -769,9 +811,16 @@ class CliAppManager:
     def _cleanup_stale_npm_install(self, app: dict[str, Any]) -> bool:
         npm = shutil.which("npm")
         package = str(app.get("npm_package") or "").strip()
-        if not npm or not package or "/" in package or _SAFE_NPM_DIR_RE.match(package) is None:
+        if (
+            not npm
+            or not package
+            or "/" in package
+            or _SAFE_NPM_DIR_RE.match(package) is None
+        ):
             return False
-        result = self._run_argv([npm, "root", "-g"], timeout=min(self.runtime.install_timeout, 30))
+        result = self._run_argv(
+            [npm, "root", "-g"], timeout=min(self.runtime.install_timeout, 30)
+        )
         if result.returncode != 0:
             return False
         root = Path(result.stdout.strip()).expanduser()
@@ -805,7 +854,9 @@ class CliAppManager:
             return result
         return self._run_argv(argv, timeout=self.runtime.install_timeout)
 
-    def _split_safe_command(self, app: dict[str, Any], key: str, expected: str) -> list[str]:
+    def _split_safe_command(
+        self, app: dict[str, Any], key: str, expected: str
+    ) -> list[str]:
         command = str(app.get(key) or "")
         if not command:
             raise CliAppError(f"no {key} is defined for {app['name']}")
@@ -835,16 +886,26 @@ class CliAppManager:
         if strategy == "npm":
             return self._npm_argv(app, action)
         if strategy == "brew":
-            key = {"install": "install_cmd", "update": "update_cmd", "uninstall": "uninstall_cmd"}[action]
+            key = {
+                "install": "install_cmd",
+                "update": "update_cmd",
+                "uninstall": "uninstall_cmd",
+            }[action]
             return self._split_safe_command(app, key, "brew")
         if strategy == "uv":
-            key = {"install": "install_cmd", "update": "update_cmd", "uninstall": "uninstall_cmd"}[action]
+            key = {
+                "install": "install_cmd",
+                "update": "update_cmd",
+                "uninstall": "uninstall_cmd",
+            }[action]
             return self._split_safe_command(app, key, "uv")
         if strategy == "bundled":
             return None
         raise CliAppError("this CLI app uses an unsupported install strategy")
 
-    def _run_argv(self, argv: list[str], *, timeout: int) -> subprocess.CompletedProcess[str]:
+    def _run_argv(
+        self, argv: list[str], *, timeout: int
+    ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             argv,
             capture_output=True,
@@ -875,7 +936,9 @@ class CliAppManager:
         skill_md = str(app.get("skill_md") or "").strip()
         if not skill_md:
             return None
-        url = _skill_content_url(skill_md, raw_base=str(app.get("_raw_base") or CLI_ANYTHING_RAW_BASE))
+        url = _skill_content_url(
+            skill_md, raw_base=str(app.get("_raw_base") or CLI_ANYTHING_RAW_BASE)
+        )
         if not url:
             return None
         try:
@@ -929,7 +992,13 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         if lines and lines[0].strip() == "---":
             for index, line in enumerate(lines[1:], start=1):
                 if line.strip() == "---":
-                    return "".join(lines[: index + 1]) + "\n" + note + "\n" + "".join(lines[index + 1 :])
+                    return (
+                        "".join(lines[: index + 1])
+                        + "\n"
+                        + note
+                        + "\n"
+                        + "".join(lines[index + 1 :])
+                    )
         return note + "\n" + content
 
     def install_skill(self, app: dict[str, Any]) -> Path:
@@ -966,7 +1035,11 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
                     "ok": True,
                     "message": f"CLI for {app['display_name']} is already available.",
                     "installed": True,
-                    "verification": ["entry_point_available", "state_recorded", "managed_paths_present"],
+                    "verification": [
+                        "entry_point_available",
+                        "state_recorded",
+                        "managed_paths_present",
+                    ],
                 }
             }
         if strategy == "bundled":
@@ -981,7 +1054,10 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
                         "verification": ["entry_point_available", "state_recorded"],
                     }
                 }
-            note = app.get("install_notes") or f"{app['display_name']} is bundled with its parent app."
+            note = (
+                app.get("install_notes")
+                or f"{app['display_name']} is bundled with its parent app."
+            )
             raise CliAppError(str(note))
         argv = self._argv_for_action(app, "install")
         assert argv is not None
@@ -989,14 +1065,21 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         if strategy == "npm" and result.returncode != 0:
             result = self._retry_stale_npm_install(app, argv, result)
         if result.returncode != 0:
-            raise CliAppError(_truncate(result.stderr or result.stdout or "install failed"), status=500)
+            raise CliAppError(
+                _truncate(result.stderr or result.stdout or "install failed"),
+                status=500,
+            )
         self._record_installed(app)
         return self.payload() | {
             "last_action": {
                 "ok": True,
                 "message": f"Installed CLI for {app['display_name']}.",
                 "installed": True,
-                "verification": ["package_manager_ok", "state_recorded", "managed_paths_present"],
+                "verification": [
+                    "package_manager_ok",
+                    "state_recorded",
+                    "managed_paths_present",
+                ],
             }
         }
 
@@ -1018,14 +1101,20 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         assert argv is not None
         result = self._run_argv(argv, timeout=self.runtime.install_timeout)
         if result.returncode != 0:
-            raise CliAppError(_truncate(result.stderr or result.stdout or "update failed"), status=500)
+            raise CliAppError(
+                _truncate(result.stderr or result.stdout or "update failed"), status=500
+            )
         self._record_installed(app)
         return self.payload() | {
             "last_action": {
                 "ok": True,
                 "message": f"Updated CLI for {app['display_name']}.",
                 "installed": True,
-                "verification": ["package_manager_ok", "state_recorded", "managed_paths_present"],
+                "verification": [
+                    "package_manager_ok",
+                    "state_recorded",
+                    "managed_paths_present",
+                ],
             }
         }
 
@@ -1035,17 +1124,26 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         if str(app["name"]) not in installed:
             raise CliAppError("CLI app is not installed")
         raw_installed_entry = installed.get(str(app["name"]))
-        installed_entry = raw_installed_entry if isinstance(raw_installed_entry, dict) else {}
+        installed_entry = (
+            raw_installed_entry if isinstance(raw_installed_entry, dict) else {}
+        )
         strategy = self._strategy(app)
         entry_point = str(app.get("entry_point") or "").strip()
         managed_entry_path = str(installed_entry.get("entry_point_path") or "").strip()
         if strategy != "bundled":
-            argv = self._argv_for_action(app, "uninstall", installed_entry=installed_entry)
+            argv = self._argv_for_action(
+                app, "uninstall", installed_entry=installed_entry
+            )
             assert argv is not None
             result = self._run_argv(argv, timeout=self.runtime.install_timeout)
             if result.returncode != 0:
-                raise CliAppError(_truncate(result.stderr or result.stdout or "uninstall failed"), status=500)
-            still_managed = bool(managed_entry_path and Path(managed_entry_path).exists())
+                raise CliAppError(
+                    _truncate(result.stderr or result.stdout or "uninstall failed"),
+                    status=500,
+                )
+            still_managed = bool(
+                managed_entry_path and Path(managed_entry_path).exists()
+            )
             still_available = bool(entry_point and shutil.which(entry_point))
             if still_managed or (not managed_entry_path and still_available):
                 reason = (
@@ -1089,9 +1187,11 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
                 "message": message,
                 "removed": True,
                 "still_available": still_available,
-                "verification": ["state_absent", "managed_paths_absent"]
-                if still_available
-                else ["entry_point_absent", "state_absent", "managed_paths_absent"],
+                "verification": (
+                    ["state_absent", "managed_paths_absent"]
+                    if still_available
+                    else ["entry_point_absent", "state_absent", "managed_paths_absent"]
+                ),
             }
         }
 
@@ -1101,7 +1201,9 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         resolved = shutil.which(entry)
         if not entry or not resolved:
             raise CliAppError(f"{entry or name} is not available on PATH")
-        result = self._run_argv([resolved, "--help"], timeout=min(self.runtime.run_timeout, 30))
+        result = self._run_argv(
+            [resolved, "--help"], timeout=min(self.runtime.run_timeout, 30)
+        )
         ok = result.returncode == 0
         output = _truncate((result.stdout or result.stderr or "").strip(), 3000)
         return self.payload() | {
@@ -1134,7 +1236,9 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         while stack and scanned < _MAX_ARTIFACT_SCAN_PATHS:
             directory = stack.pop()
             try:
-                entries = sorted(directory.iterdir(), key=lambda path: path.name.lower())
+                entries = sorted(
+                    directory.iterdir(), key=lambda path: path.name.lower()
+                )
             except OSError:
                 continue
             for path in entries:
@@ -1220,8 +1324,14 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
         installed = self._load_installed()
         if str(app["name"]) not in installed:
             raise CliAppError(f"CLI app '{name}' is not installed")
-        cwd = self._resolve_cwd(working_dir, restrict_to_workspace=restrict_to_workspace)
-        entry = str(installed[str(app["name"])].get("entry_point") or app.get("entry_point") or "")
+        cwd = self._resolve_cwd(
+            working_dir, restrict_to_workspace=restrict_to_workspace
+        )
+        entry = str(
+            installed[str(app["name"])].get("entry_point")
+            or app.get("entry_point")
+            or ""
+        )
         resolved = shutil.which(entry)
         if not entry or not resolved:
             raise CliAppError(f"{entry or name} is not available on PATH")
@@ -1255,7 +1365,9 @@ Use the `run_cli_app` tool with `name="{name}"` for command execution. Do not in
                 "\nArtifacts created or updated:\n"
                 + "\n".join(self._format_artifact_lines(cwd, artifacts))
             )
-            if any(path.suffix.lower() in _INLINE_ARTIFACT_EXTENSIONS for path in artifacts):
+            if any(
+                path.suffix.lower() in _INLINE_ARTIFACT_EXTENSIONS for path in artifacts
+            ):
                 output.append(
                     "\nTo show a preview in WebUI, reference a raster artifact with Markdown "
                     "using its workspace-relative path, for example `![diagram](diagram.png)`."

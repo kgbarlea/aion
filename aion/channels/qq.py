@@ -213,7 +213,9 @@ class QQChannel(BaseChannel):
         """Run the bot connection with auto-reconnect."""
         while self._running:
             try:
-                await self._client.start(appid=self.config.app_id, secret=self.config.secret)
+                await self._client.start(
+                    appid=self.config.app_id, secret=self.config.secret
+                )
             except Exception as e:
                 self.logger.warning("bot error: {}", e)
             if self._running:
@@ -366,14 +368,18 @@ class QQChannel(BaseChannel):
             return True
         except (aiohttp.ClientError, OSError) as e:
             # Network / transport errors — propagate for retry by caller
-            self.logger.warning("send media network error filename={} err={}", filename, e)
+            self.logger.warning(
+                "send media network error filename={} err={}", filename, e
+            )
             raise
         except Exception:
             # API-level or other non-network errors — return False so send() can fallback
             self.logger.exception("send media failed filename={}", filename)
             return False
 
-    async def _read_media_bytes(self, media_ref: str) -> tuple[bytes | None, str | None]:
+    async def _read_media_bytes(
+        self, media_ref: str
+    ) -> tuple[bytes | None, str | None]:
         """Read bytes from http(s) or local file path; return (data, filename)."""
         media_ref = (media_ref or "").strip()
         if not media_ref:
@@ -391,19 +397,25 @@ class QQChannel(BaseChannel):
                     local_path = Path(os.path.expanduser(media_ref))
 
                 if not local_path.is_file():
-                    self.logger.warning("outbound media file not found: {}", str(local_path))
+                    self.logger.warning(
+                        "outbound media file not found: {}", str(local_path)
+                    )
                     return None, None
 
                 data = await asyncio.to_thread(local_path.read_bytes)
                 return data, local_path.name
             except Exception as e:
-                self.logger.warning("outbound media read error ref={} err={}", media_ref, e)
+                self.logger.warning(
+                    "outbound media read error ref={} err={}", media_ref, e
+                )
                 return None, None
 
         # Remote URL
         ok, err = validate_url_target(media_ref)
         if not ok:
-            self.logger.warning("outbound media URL validation failed url={} err={}", media_ref, err)
+            self.logger.warning(
+                "outbound media URL validation failed url={} err={}", media_ref, err
+            )
             return None, None
 
         if not self._http:
@@ -423,7 +435,9 @@ class QQChannel(BaseChannel):
                 filename = os.path.basename(urlparse(media_ref).path) or "file.bin"
                 return data, filename
         except Exception as e:
-            self.logger.warning("outbound media download error url={} err={}", media_ref, e)
+            self.logger.warning(
+                "outbound media download error url={} err={}", media_ref, e
+            )
             return None, None
 
     # https://github.com/tencent-connect/botpy/issues/198
@@ -473,7 +487,9 @@ class QQChannel(BaseChannel):
     # Inbound (receive)
     # ---------------------------
 
-    async def _on_message(self, data: C2CMessage | GroupMessage, is_group: bool = False) -> None:
+    async def _on_message(
+        self, data: C2CMessage | GroupMessage, is_group: bool = False
+    ) -> None:
         """Parse inbound message, download attachments, and publish to the bus."""
         try:
             if is_group:
@@ -511,7 +527,9 @@ class QQChannel(BaseChannel):
             # the data used by tests don't contain attachments property
             # so we use getattr with a default of [] to avoid AttributeError in tests
             attachments = getattr(data, "attachments", None) or []
-            media_paths, recv_lines, att_meta = await self._handle_attachments(attachments)
+            media_paths, recv_lines, att_meta = await self._handle_attachments(
+                attachments
+            )
 
             # Compose content that always contains actionable saved paths
             if recv_lines:
@@ -522,7 +540,9 @@ class QQChannel(BaseChannel):
                 )
                 file_block = "Received files:\n" + "\n".join(recv_lines)
                 content = (
-                    f"{content}\n\n{file_block}".strip() if content else f"{tag}\n{file_block}"
+                    f"{content}\n\n{file_block}".strip()
+                    if content
+                    else f"{tag}\n{file_block}"
                 )
 
             if not content and not media_paths:
@@ -551,7 +571,9 @@ class QQChannel(BaseChannel):
                 is_dm=not is_group,
             )
         except Exception:
-            self.logger.exception("Error handling inbound message id={}", getattr(data, "id", "?"))
+            self.logger.exception(
+                "Error handling inbound message id={}", getattr(data, "id", "?")
+            )
 
     async def _handle_attachments(
         self,
@@ -571,7 +593,9 @@ class QQChannel(BaseChannel):
             ctype = getattr(att, "content_type", None) or ""
 
             self.logger.info("Downloading file: {}", filename or url)
-            local_path = await self._download_to_media_dir_chunked(url, filename_hint=filename)
+            local_path = await self._download_to_media_dir_chunked(
+                url, filename_hint=filename
+            )
 
             att_meta.append(
                 {
@@ -621,7 +645,9 @@ class QQChannel(BaseChannel):
                 allow_redirects=True,
             ) as resp:
                 if resp.status != 200:
-                    self.logger.warning("download failed: status={} url={}", resp.status, url)
+                    self.logger.warning(
+                        "download failed: status={} url={}", resp.status, url
+                    )
                     return None
 
                 ctype = (resp.headers.get("Content-Type") or "").lower()
@@ -661,7 +687,8 @@ class QQChannel(BaseChannel):
                 downloaded = 0
                 chunk_size = max(1024, int(self.config.download_chunk_size or 262144))
                 max_bytes = max(
-                    1024 * 1024, int(self.config.download_max_bytes or (200 * 1024 * 1024))
+                    1024 * 1024,
+                    int(self.config.download_max_bytes or (200 * 1024 * 1024)),
                 )
 
                 def _open_tmp():

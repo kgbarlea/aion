@@ -17,7 +17,11 @@ def runtime_lines(message: Any, workspace: Path, *, skip: bool = False) -> list[
     if skip:
         return []
     text = message.content if isinstance(getattr(message, "content", None), str) else ""
-    metadata = message.metadata if isinstance(getattr(message, "metadata", None), Mapping) else None
+    metadata = (
+        message.metadata
+        if isinstance(getattr(message, "metadata", None), Mapping)
+        else None
+    )
     return _cli_app_runtime_lines(text, metadata, workspace)
 
 
@@ -29,7 +33,8 @@ def _cli_app_runtime_lines(
     structured = metadata.get("cli_apps") if isinstance(metadata, Mapping) else None
     if isinstance(structured, list):
         mentions = [
-            item for item in structured
+            item
+            for item in structured
             if isinstance(item, Mapping) and isinstance(item.get("name"), str)
         ]
         if mentions:

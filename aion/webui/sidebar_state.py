@@ -123,7 +123,9 @@ def _clean_view(value: Any) -> dict[str, Any]:
     return {
         "density": density if density in _ALLOWED_DENSITIES else default["density"],
         "show_previews": bool(value.get("show_previews", default["show_previews"])),
-        "show_timestamps": bool(value.get("show_timestamps", default["show_timestamps"])),
+        "show_timestamps": bool(
+            value.get("show_timestamps", default["show_timestamps"])
+        ),
         "show_archived": bool(value.get("show_archived", default["show_archived"])),
         "sort": sort if sort in _ALLOWED_SORTS else default["sort"],
     }

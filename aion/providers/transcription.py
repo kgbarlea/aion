@@ -216,7 +216,9 @@ async def _post_transcription_with_retry(
     try:
         data = path.read_bytes()
     except OSError as e:
-        logger.exception("{} transcription error: cannot read audio file: {}", provider_label, e)
+        logger.exception(
+            "{} transcription error: cannot read audio file: {}", provider_label, e
+        )
         return ""
     headers = {"Authorization": f"Bearer {api_key}"}
 
@@ -229,7 +231,9 @@ async def _post_transcription_with_retry(
             files["language"] = (None, language)
         return {"url": url, "headers": headers, "files": files, "timeout": 60.0}
 
-    return await _post_with_retry(build_request, provider_label, _text_from_transcription_payload)
+    return await _post_with_retry(
+        build_request, provider_label, _text_from_transcription_payload
+    )
 
 
 async def _post_json_transcription_with_retry(
@@ -245,7 +249,9 @@ async def _post_json_transcription_with_retry(
     try:
         data = path.read_bytes()
     except OSError as e:
-        logger.exception("{} transcription error: cannot read audio file: {}", provider_label, e)
+        logger.exception(
+            "{} transcription error: cannot read audio file: {}", provider_label, e
+        )
         return ""
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -264,7 +270,9 @@ async def _post_json_transcription_with_retry(
             body["language"] = language
         return {"url": url, "headers": headers, "json": body, "timeout": 60.0}
 
-    return await _post_with_retry(build_request, provider_label, _text_from_transcription_payload)
+    return await _post_with_retry(
+        build_request, provider_label, _text_from_transcription_payload
+    )
 
 
 async def _post_xiaomi_mimo_asr_with_retry(
@@ -280,7 +288,9 @@ async def _post_xiaomi_mimo_asr_with_retry(
     try:
         data = path.read_bytes()
     except OSError as e:
-        logger.exception("{} transcription error: cannot read audio file: {}", provider_label, e)
+        logger.exception(
+            "{} transcription error: cannot read audio file: {}", provider_label, e
+        )
         return ""
 
     body: dict[str, Any] = {
@@ -312,7 +322,9 @@ async def _post_xiaomi_mimo_asr_with_retry(
     def build_request() -> dict[str, Any]:
         return {"url": url, "headers": headers, "json": body, "timeout": 60.0}
 
-    return await _post_with_retry(build_request, provider_label, _text_from_chat_payload)
+    return await _post_with_retry(
+        build_request, provider_label, _text_from_chat_payload
+    )
 
 
 async def _post_stepfun_asr_with_retry(
@@ -328,7 +340,9 @@ async def _post_stepfun_asr_with_retry(
     try:
         data = path.read_bytes()
     except OSError as e:
-        logger.exception("{} transcription error: cannot read audio file: {}", provider_label, e)
+        logger.exception(
+            "{} transcription error: cannot read audio file: {}", provider_label, e
+        )
         return ""
 
     suffix = path.suffix.lstrip(".").lower()
@@ -410,7 +424,10 @@ async def _post_stepfun_asr_with_retry(
                     )
                     return ""
             except httpx.HTTPStatusError as e:
-                if e.response.status_code in _RETRYABLE_STATUS and attempt < _MAX_RETRIES:
+                if (
+                    e.response.status_code in _RETRYABLE_STATUS
+                    and attempt < _MAX_RETRIES
+                ):
                     await asyncio.sleep(_BACKOFF_S[attempt])
                     continue
                 logger.error(
@@ -521,7 +538,9 @@ def _text_from_chat_payload(payload: dict[str, Any]) -> str:
 
 
 def _assemblyai_speech_models(model: str | None) -> list[str]:
-    return [part for part in (part.strip() for part in (model or "").split(",")) if part]
+    return [
+        part for part in (part.strip() for part in (model or "").split(",")) if part
+    ]
 
 
 class AssemblyAITranscriptionProvider:
@@ -536,8 +555,12 @@ class AssemblyAITranscriptionProvider:
     ):
         base = api_base or os.environ.get("ASSEMBLYAI_BASE_URL")
         self.api_key = api_key or os.environ.get("ASSEMBLYAI_API_KEY")
-        self.upload_url = _resolve_api_path(base, _ASSEMBLYAI_DEFAULT_API_BASE, "upload")
-        self.transcript_url = _resolve_api_path(base, _ASSEMBLYAI_DEFAULT_API_BASE, "transcript")
+        self.upload_url = _resolve_api_path(
+            base, _ASSEMBLYAI_DEFAULT_API_BASE, "upload"
+        )
+        self.transcript_url = _resolve_api_path(
+            base, _ASSEMBLYAI_DEFAULT_API_BASE, "transcript"
+        )
         self.language = language or None
         self.model = model or "universal-3-pro,universal-2"
         logger.debug("AssemblyAI transcription endpoint: {}", self.transcript_url)
@@ -553,7 +576,9 @@ class AssemblyAITranscriptionProvider:
         try:
             data = path.read_bytes()
         except OSError as e:
-            logger.exception("AssemblyAI transcription error: cannot read audio file: {}", e)
+            logger.exception(
+                "AssemblyAI transcription error: cannot read audio file: {}", e
+            )
             return ""
 
         headers = {"Authorization": self.api_key}

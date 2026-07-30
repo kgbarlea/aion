@@ -47,7 +47,9 @@ API_CHAT_ID = "default"
 # ---------------------------------------------------------------------------
 
 
-def _error_json(status: int, message: str, err_type: str = "invalid_request_error") -> web.Response:
+def _error_json(
+    status: int, message: str, err_type: str = "invalid_request_error"
+) -> web.Response:
     return web.json_response(
         {"error": {"message": message, "type": err_type, "code": status}},
         status=status,
@@ -79,12 +81,15 @@ def _response_text(value: Any) -> str:
         return str(getattr(value, "content") or "")
     return str(value)
 
+
 # ---------------------------------------------------------------------------
 # SSE helpers
 # ---------------------------------------------------------------------------
 
 
-def _sse_chunk(delta: str, model: str, chunk_id: str, finish_reason: str | None = None) -> bytes:
+def _sse_chunk(
+    delta: str, model: str, chunk_id: str, finish_reason: str | None = None
+) -> bytes:
     """Format a single OpenAI-compatible SSE chunk."""
     payload = {
         "id": chunk_id,
@@ -149,7 +154,9 @@ def _parse_json_content(body: dict) -> tuple[str, list[str]]:
     return text, media_paths
 
 
-async def _parse_multipart(request: web.Request) -> tuple[str, list[str], str | None, str | None]:
+async def _parse_multipart(
+    request: web.Request,
+) -> tuple[str, list[str], str | None, str | None]:
     """Parse multipart/form-data. Returns (text, media_paths, session_id, model)."""
     media_dir = get_media_dir("api")
     reader = await request.multipart()
@@ -204,7 +211,9 @@ async def handle_chat_completions(request: web.Request) -> web.Response:
     stream = False
     try:
         if content_type.startswith("multipart/"):
-            text, media_paths, session_id, requested_model = await _parse_multipart(request)
+            text, media_paths, session_id, requested_model = await _parse_multipart(
+                request
+            )
         else:
             try:
                 body = await request.json()
@@ -231,7 +240,10 @@ async def handle_chat_completions(request: web.Request) -> web.Response:
 
     logger.info(
         "API request session_key={} media={} text={} stream={}",
-        session_key, len(media_paths), text[:80], stream,
+        session_key,
+        len(media_paths),
+        text[:80],
+        stream,
     )
     # -- streaming path --
     if stream:
@@ -321,7 +333,9 @@ async def handle_chat_completions(request: web.Request) -> web.Response:
                 response_text = _response_text(response)
 
                 if not response_text or not response_text.strip():
-                    logger.warning("Empty response for session {}, retrying", session_key)
+                    logger.warning(
+                        "Empty response for session {}, retrying", session_key
+                    )
                     retry_response = await asyncio.wait_for(
                         agent_loop.process_direct(
                             content=text,
@@ -341,7 +355,9 @@ async def handle_chat_completions(request: web.Request) -> web.Response:
                 return _error_json(504, f"Request timed out after {timeout_s}s")
             except Exception:
                 logger.exception("Error processing request for session {}", session_key)
-                return _error_json(500, "Internal server error", err_type="server_error")
+                return _error_json(
+                    500, "Internal server error", err_type="server_error"
+                )
     except Exception:
         logger.exception("Unexpected API lock error for session {}", session_key)
         return _error_json(500, "Internal server error", err_type="server_error")

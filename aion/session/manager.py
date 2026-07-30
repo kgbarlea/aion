@@ -27,7 +27,7 @@ from aion.utils.subagent_channel_display import scrub_subagent_announce_body
 FILE_MAX_MESSAGES = 2000
 _MESSAGE_TIME_PREFIX_RE = re.compile(r"^\[Message Time: [^\]]+\]\n?")
 _LOCAL_IMAGE_BREADCRUMB_RE = re.compile(r"^\[image: (?:/|~)[^\]]+\]\s*$")
-_TOOL_CALL_ECHO_RE = re.compile(r'^\s*(?:generate_image|message)\([^)]*\)\s*$')
+_TOOL_CALL_ECHO_RE = re.compile(r"^\s*(?:generate_image|message)\([^)]*\)\s*$")
 _SESSION_PREVIEW_MAX_CHARS = 120
 _SESSION_LIST_PREVIEW_MAX_RECORDS = 200
 _SESSION_LIST_PREVIEW_MAX_CHARS = 1_000_000
@@ -142,7 +142,7 @@ class Session:
             "role": role,
             "content": content,
             "timestamp": datetime.now().isoformat(),
-            **kwargs
+            **kwargs,
         }
         self.messages.append(msg)
         self.updated_at = datetime.now()
@@ -159,7 +159,7 @@ class Session:
         History is sliced by message count first (``max_messages``), then by
         token budget from the tail (``max_tokens``) when provided.
         """
-        unconsolidated = self.messages[self.last_consolidated:]
+        unconsolidated = self.messages[self.last_consolidated :]
         max_messages = max_messages if max_messages > 0 else 120
         sliced = unconsolidated[-max_messages:]
 
@@ -192,13 +192,23 @@ class Session:
             # replays as an empty user message — the assistant's reply then
             # looks like it's responding to nothing.
             media = message.get("media")
-            if role == "user" and isinstance(media, list) and media and isinstance(content, str):
+            if (
+                role == "user"
+                and isinstance(media, list)
+                and media
+                and isinstance(content, str)
+            ):
                 breadcrumbs = "\n".join(
                     image_placeholder_text(p) for p in media if isinstance(p, str) and p
                 )
                 content = f"{content}\n{breadcrumbs}" if content else breadcrumbs
             cli_apps = message.get("cli_apps")
-            if role == "user" and isinstance(cli_apps, list) and cli_apps and isinstance(content, str):
+            if (
+                role == "user"
+                and isinstance(cli_apps, list)
+                and cli_apps
+                and isinstance(content, str)
+            ):
                 cli_lines: list[str] = []
                 for item in cli_apps[:8]:
                     if not isinstance(item, dict):
@@ -206,7 +216,9 @@ class Session:
                     name = str(item.get("name") or "").strip().lower()
                     if not name:
                         continue
-                    entry = str(item.get("entry_point") or "unknown").strip() or "unknown"
+                    entry = (
+                        str(item.get("entry_point") or "unknown").strip() or "unknown"
+                    )
                     cli_lines.append(
                         f"[CLI App Attachment: @{name}; tool=run_cli_app; entry_point={entry}; "
                         f"skill=skills/cli-app-{name}/SKILL.md]"
@@ -239,10 +251,19 @@ class Session:
             if include_timestamps:
                 content = self._annotate_message_time(message, content)
             if role == "assistant" and isinstance(content, str) and not content.strip():
-                if not any(key in message for key in ("tool_calls", "reasoning_content", "thinking_blocks")):
+                if not any(
+                    key in message
+                    for key in ("tool_calls", "reasoning_content", "thinking_blocks")
+                ):
                     continue
             entry: dict[str, Any] = {"role": message["role"], "content": content}
-            for key in ("tool_calls", "tool_call_id", "name", "reasoning_content", "thinking_blocks"):
+            for key in (
+                "tool_calls",
+                "tool_call_id",
+                "name",
+                "reasoning_content",
+                "thinking_blocks",
+            ):
                 if key in message:
                     entry[key] = message[key]
             out.append(entry)
@@ -259,7 +280,9 @@ class Session:
             kept.reverse()
 
             # Keep history aligned to the first visible user turn.
-            first_user = next((i for i, m in enumerate(kept) if m.get("role") == "user"), None)
+            first_user = next(
+                (i for i, m in enumerate(kept) if m.get("role") == "user"), None
+            )
             if first_user is not None:
                 kept = kept[first_user:]
             else:
@@ -267,7 +290,11 @@ class Session:
                 # If a user turn exists in the unsliced output, recover the
                 # nearest one even if it slightly exceeds the token budget.
                 recovered_user = next(
-                    (i for i in range(len(out) - 1, -1, -1) if out[i].get("role") == "user"),
+                    (
+                        i
+                        for i in range(len(out) - 1, -1, -1)
+                        if out[i].get("role") == "user"
+                    ),
                     None,
                 )
                 if recovered_user is not None:
@@ -310,19 +337,24 @@ class Session:
         retained = list(self.messages[-max_messages:])
 
         # Prefer starting at a user turn when one exists within the tail.
-        first_user = next((i for i, m in enumerate(retained) if m.get("role") == "user"), None)
+        first_user = next(
+            (i for i, m in enumerate(retained) if m.get("role") == "user"), None
+        )
         if first_user is not None:
             retained = retained[first_user:]
         else:
             # If the tail is assistant/tool-only, anchor to the latest user in
             # the full session and take a capped forward window from there.
             latest_user = next(
-                (i for i in range(len(self.messages) - 1, -1, -1)
-                 if self.messages[i].get("role") == "user"),
+                (
+                    i
+                    for i in range(len(self.messages) - 1, -1, -1)
+                    if self.messages[i].get("role") == "user"
+                ),
                 None,
             )
             if latest_user is not None:
-                retained = list(self.messages[latest_user: latest_user + max_messages])
+                retained = list(self.messages[latest_user : latest_user + max_messages])
 
         # Mirror get_history(): avoid persisting orphan tool results at the front.
         start = find_legal_message_start(retained)
@@ -347,15 +379,15 @@ class Session:
         # dropped may include messages from *after* the consolidated prefix
         # (e.g. in the else branch).
         already_consolidated = sum(
-            1 for i, m in enumerate(original)
+            1
+            for i, m in enumerate(original)
             if i < before_lc and id(m) not in retained_ids
         )
 
         # New last_consolidated = count of retained messages that were inside
         # the old consolidated prefix.
         new_lc = sum(
-            1 for i, m in enumerate(original)
-            if i < before_lc and id(m) in retained_ids
+            1 for i, m in enumerate(original) if i < before_lc and id(m) in retained_ids
         )
 
         self.messages = retained
@@ -466,8 +498,16 @@ class SessionManager:
 
                     if data.get("_type") == "metadata":
                         metadata = data.get("metadata", {})
-                        created_at = datetime.fromisoformat(data["created_at"]) if data.get("created_at") else None
-                        updated_at = datetime.fromisoformat(data["updated_at"]) if data.get("updated_at") else None
+                        created_at = (
+                            datetime.fromisoformat(data["created_at"])
+                            if data.get("created_at")
+                            else None
+                        )
+                        updated_at = (
+                            datetime.fromisoformat(data["updated_at"])
+                            if data.get("updated_at")
+                            else None
+                        )
                         last_consolidated = data.get("last_consolidated", 0)
                     else:
                         messages.append(data)
@@ -478,13 +518,17 @@ class SessionManager:
                 created_at=created_at or datetime.now(),
                 updated_at=updated_at or datetime.now(),
                 metadata=metadata,
-                last_consolidated=last_consolidated
+                last_consolidated=last_consolidated,
             )
         except Exception as e:
             logger.warning("Failed to load session {}: {}", key, e)
             repaired = self._repair(key)
             if repaired is not None:
-                logger.info("Recovered session {} from corrupt file ({} messages)", key, len(repaired.messages))
+                logger.info(
+                    "Recovered session {} from corrupt file ({} messages)",
+                    key,
+                    len(repaired.messages),
+                )
             return repaired
 
     def _repair(self, key: str) -> Session | None:
@@ -536,7 +580,7 @@ class SessionManager:
                 created_at=created_at or datetime.now(),
                 updated_at=updated_at or datetime.now(),
                 metadata=metadata,
-                last_consolidated=last_consolidated
+                last_consolidated=last_consolidated,
             )
         except Exception as e:
             logger.warning("Repair failed for session {}: {}", key, e)
@@ -573,7 +617,7 @@ class SessionManager:
                     "created_at": session.created_at.isoformat(),
                     "updated_at": session.updated_at.isoformat(),
                     "metadata": session.metadata,
-                    "last_consolidated": session.last_consolidated
+                    "last_consolidated": session.last_consolidated,
                 }
                 f.write(json.dumps(metadata_line, ensure_ascii=False) + "\n")
                 for msg in session.messages:
@@ -732,7 +776,9 @@ class SessionManager:
             logger.warning("Failed to read session {}: {}", key, e)
             repaired = self._repair(key)
             if repaired is not None:
-                logger.info("Recovered read-only session view {} from corrupt file", key)
+                logger.info(
+                    "Recovered read-only session view {} from corrupt file", key
+                )
                 return self._session_payload(repaired)
             return None
 
@@ -780,7 +826,10 @@ class SessionManager:
                                 if item.get("role") == "user":
                                     preview = text
                                     break
-                                if not fallback_preview and item.get("role") == "assistant":
+                                if (
+                                    not fallback_preview
+                                    and item.get("role") == "assistant"
+                                ):
                                     fallback_preview = text
                             preview = preview or fallback_preview
                             sessions.append(

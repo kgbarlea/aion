@@ -12,7 +12,9 @@ from aion.providers.factory import ProviderSnapshot, build_provider_snapshot
 PresetSnapshotLoader = Callable[[str], ProviderSnapshot]
 
 
-def default_selection_signature(signature: tuple[object, ...] | None) -> tuple[object, ...] | None:
+def default_selection_signature(
+    signature: tuple[object, ...] | None,
+) -> tuple[object, ...] | None:
     return signature[:2] if signature else None
 
 
@@ -55,11 +57,14 @@ def build_runtime_preset_snapshot(
     return build_static_preset_snapshot(provider, name, presets[name])
 
 
-def normalize_preset_name(name: str | None, presets: dict[str, ModelPresetConfig]) -> str:
+def normalize_preset_name(
+    name: str | None, presets: dict[str, ModelPresetConfig]
+) -> str:
     if not isinstance(name, str) or not name.strip():
         raise ValueError("model_preset must be a non-empty string")
     name = name.strip()
     if name not in presets:
-        raise KeyError(f"model_preset {name!r} not found. Available: {', '.join(presets) or '(none)'}")
+        raise KeyError(
+            f"model_preset {name!r} not found. Available: {', '.join(presets) or '(none)'}"
+        )
     return name
-

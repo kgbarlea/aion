@@ -154,7 +154,9 @@ class AzureOpenAIProvider(LLMProvider):
     ) -> dict[str, Any]:
         """Build the Responses API request body from Chat-Completions-style args."""
         deployment = model or self.default_model
-        instructions, input_items = convert_messages(self._sanitize_empty_content(messages))
+        instructions, input_items = convert_messages(
+            self._sanitize_empty_content(messages)
+        )
 
         body: dict[str, Any] = {
             "model": deployment,
@@ -183,8 +185,14 @@ class AzureOpenAIProvider(LLMProvider):
         response = getattr(e, "response", None)
         body = getattr(e, "body", None) or getattr(response, "text", None)
         body_text = str(body).strip() if body is not None else ""
-        msg = f"Error: {body_text[:500]}" if body_text else f"Error calling Azure OpenAI: {e}"
-        retry_after = LLMProvider._extract_retry_after_from_headers(getattr(response, "headers", None))
+        msg = (
+            f"Error: {body_text[:500]}"
+            if body_text
+            else f"Error calling Azure OpenAI: {e}"
+        )
+        retry_after = LLMProvider._extract_retry_after_from_headers(
+            getattr(response, "headers", None)
+        )
         if retry_after is None:
             retry_after = LLMProvider._extract_retry_after(msg)
         return LLMResponse(content=msg, finish_reason="error", retry_after=retry_after)
@@ -204,8 +212,13 @@ class AzureOpenAIProvider(LLMProvider):
         tool_choice: str | dict[str, Any] | None = None,
     ) -> LLMResponse:
         body = self._build_body(
-            messages, tools, model, max_tokens, temperature,
-            reasoning_effort, tool_choice,
+            messages,
+            tools,
+            model,
+            max_tokens,
+            temperature,
+            reasoning_effort,
+            tool_choice,
         )
         try:
             response = await self._client.responses.create(**body)
@@ -228,8 +241,13 @@ class AzureOpenAIProvider(LLMProvider):
     ) -> LLMResponse:
         _ = on_thinking_delta
         body = self._build_body(
-            messages, tools, model, max_tokens, temperature,
-            reasoning_effort, tool_choice,
+            messages,
+            tools,
+            model,
+            max_tokens,
+            temperature,
+            reasoning_effort,
+            tool_choice,
         )
         body["stream"] = True
 

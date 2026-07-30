@@ -72,6 +72,7 @@ def _build_client_version(version: str) -> int:
     patch = _as_int(2)
     return ((major & 0xFF) << 16) | ((minor & 0xFF) << 8) | (patch & 0xFF)
 
+
 ILINK_APP_CLIENT_VERSION = _build_client_version(WEIXIN_CHANNEL_VERSION)
 BASE_INFO: dict[str, str] = {"channel_version": WEIXIN_CHANNEL_VERSION}
 
@@ -107,7 +108,17 @@ UPLOAD_MEDIA_FILE = 3
 UPLOAD_MEDIA_VOICE = 4
 
 # File extensions considered as images / videos for outbound media
-_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".ico", ".svg"}
+_IMAGE_EXTS = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".bmp",
+    ".webp",
+    ".tiff",
+    ".ico",
+    ".svg",
+}
 _VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv"}
 _VOICE_EXTS = {".mp3", ".wav", ".amr", ".silk", ".ogg", ".m4a", ".aac", ".flac"}
 
@@ -115,7 +126,10 @@ _VOICE_EXTS = {".mp3", ".wav", ".amr", ".silk", ".ogg", ".m4a", ".aac", ".flac"}
 def _has_downloadable_media_locator(media: dict[str, Any] | None) -> bool:
     if not isinstance(media, dict):
         return False
-    return bool(str(media.get("encrypt_query_param", "") or "") or str(media.get("full_url", "") or "").strip())
+    return bool(
+        str(media.get("encrypt_query_param", "") or "")
+        or str(media.get("full_url", "") or "").strip()
+    )
 
 
 class WeixinConfig(Base):
@@ -316,7 +330,9 @@ class WeixinChannel(BaseChannel):
         payload = body or {}
         if "base_info" not in payload:
             payload["base_info"] = BASE_INFO
-        resp = await self._client.post(url, json=payload, headers=self._make_headers(auth=auth))
+        resp = await self._client.post(
+            url, json=payload, headers=self._make_headers(auth=auth)
+        )
         resp.raise_for_status()
         return resp.json()
 
@@ -381,12 +397,18 @@ class WeixinChannel(BaseChannel):
                         )
                         return True
                     else:
-                        self.logger.error("Login confirmed but no bot_token in response")
+                        self.logger.error(
+                            "Login confirmed but no bot_token in response"
+                        )
                         return False
                 elif status == "scaned_but_redirect":
-                    redirect_host = str(status_data.get("redirect_host", "") or "").strip()
+                    redirect_host = str(
+                        status_data.get("redirect_host", "") or ""
+                    ).strip()
                     if redirect_host:
-                        if redirect_host.startswith("http://") or redirect_host.startswith("https://"):
+                        if redirect_host.startswith(
+                            "http://"
+                        ) or redirect_host.startswith("https://"):
                             redirected_base = redirect_host
                         else:
                             redirected_base = f"https://{redirect_host}"
@@ -477,7 +499,9 @@ class WeixinChannel(BaseChannel):
             self._token = self.config.token
         elif not self._load_state():
             if not await self._qr_login():
-                self.logger.error("login failed. Run 'aion channels login weixin' to authenticate.")
+                self.logger.error(
+                    "login failed. Run 'aion channels login weixin' to authenticate."
+                )
                 self._running = False
                 return
 
@@ -513,6 +537,7 @@ class WeixinChannel(BaseChannel):
             await self._client.aclose()
             self._client = None
         self._save_state()
+
     # ------------------------------------------------------------------
     # Polling  (matches monitor.ts monitorWeixinProvider)
     # ------------------------------------------------------------------
@@ -556,7 +581,9 @@ class WeixinChannel(BaseChannel):
         ret = data.get("ret", 0)
         errcode = data.get("errcode", 0)
 
-        is_error = (ret is not None and ret != 0) or (errcode is not None and errcode != 0)
+        is_error = (ret is not None and ret != 0) or (
+            errcode is not None and errcode != 0
+        )
 
         if is_error:
             if errcode == ERRCODE_SESSION_EXPIRED or ret == ERRCODE_SESSION_EXPIRED:
@@ -695,11 +722,15 @@ class WeixinChannel(BaseChannel):
                             if ref.get("title"):
                                 parts.append(ref["title"])
                             if ref_item:
-                                ref_text = (ref_item.get("text_item") or {}).get("text", "")
+                                ref_text = (ref_item.get("text_item") or {}).get(
+                                    "text", ""
+                                )
                                 if ref_text:
                                     parts.append(ref_text)
                             if parts:
-                                content_parts.append(f"[引用: {' | '.join(parts)}]\n{text}")
+                                content_parts.append(
+                                    f"[引用: {' | '.join(parts)}]\n{text}"
+                                )
                             else:
                                 content_parts.append(text)
                     else:
@@ -731,7 +762,9 @@ class WeixinChannel(BaseChannel):
                         if transcription:
                             content_parts.append(f"[voice] {transcription}")
                         else:
-                            content_parts.append(f"[voice]\n[Audio: source: {file_path}]")
+                            content_parts.append(
+                                f"[voice]\n[Audio: source: {file_path}]"
+                            )
                         media_paths.append(file_path)
                     else:
                         content_parts.append("[voice]")
@@ -747,7 +780,9 @@ class WeixinChannel(BaseChannel):
                     file_name,
                 )
                 if file_path:
-                    content_parts.append(f"[file: {file_name}]\n[File: source: {file_path}]")
+                    content_parts.append(
+                        f"[file: {file_name}]\n[File: source: {file_path}]"
+                    )
                     media_paths.append(file_path)
                 else:
                     content_parts.append(f"[file: {file_name}]")
@@ -773,7 +808,12 @@ class WeixinChannel(BaseChannel):
                     continue
                 ref = item.get("ref_msg") or {}
                 candidate = ref.get("message_item") or {}
-                if candidate.get("type", 0) in (ITEM_IMAGE, ITEM_VOICE, ITEM_FILE, ITEM_VIDEO):
+                if candidate.get("type", 0) in (
+                    ITEM_IMAGE,
+                    ITEM_VOICE,
+                    ITEM_FILE,
+                    ITEM_VIDEO,
+                ):
                     ref_media_item = candidate
                     break
 
@@ -793,14 +833,20 @@ class WeixinChannel(BaseChannel):
                         if transcription:
                             content_parts.append(f"[voice] {transcription}")
                         else:
-                            content_parts.append(f"[voice]\n[Audio: source: {file_path}]")
+                            content_parts.append(
+                                f"[voice]\n[Audio: source: {file_path}]"
+                            )
                         media_paths.append(file_path)
                 elif ref_type == ITEM_FILE:
                     file_item = ref_media_item.get("file_item") or {}
                     file_name = file_item.get("file_name", "unknown")
-                    file_path = await self._download_media_item(file_item, "file", file_name)
+                    file_path = await self._download_media_item(
+                        file_item, "file", file_name
+                    )
                     if file_path:
-                        content_parts.append(f"[file: {file_name}]\n[File: source: {file_path}]")
+                        content_parts.append(
+                            f"[file: {file_name}]\n[File: source: {file_path}]"
+                        )
                         media_paths.append(file_path)
                 elif ref_type == ITEM_VIDEO:
                     video_item = ref_media_item.get("video_item") or {}
@@ -954,7 +1000,11 @@ class WeixinChannel(BaseChannel):
             }
             return ticket
 
-        prev_delay = float(entry.get("retry_delay_s", CONFIG_CACHE_INITIAL_RETRY_S)) if entry else CONFIG_CACHE_INITIAL_RETRY_S
+        prev_delay = (
+            float(entry.get("retry_delay_s", CONFIG_CACHE_INITIAL_RETRY_S))
+            if entry
+            else CONFIG_CACHE_INITIAL_RETRY_S
+        )
         next_delay = min(prev_delay * 2, CONFIG_CACHE_MAX_RETRY_S)
         if entry:
             entry["next_fetch_at"] = now + next_delay
@@ -1058,9 +1108,7 @@ class WeixinChannel(BaseChannel):
         try:
             await self._send_text(chat_id, "\n\n".join(hints), ctx_token)
         except Exception:
-            self.logger.exception(
-                "Failed to flush buffered tool hints for {}", chat_id
-            )
+            self.logger.exception("Failed to flush buffered tool hints for {}", chat_id)
 
     async def _send_typing(self, user_id: str, typing_ticket: str, status: int) -> None:
         """Best-effort sendtyping wrapper."""
@@ -1074,14 +1122,18 @@ class WeixinChannel(BaseChannel):
         }
         await self._api_post("ilink/bot/sendtyping", body)
 
-    async def _typing_keepalive_loop(self, user_id: str, typing_ticket: str, stop_event: asyncio.Event) -> None:
+    async def _typing_keepalive_loop(
+        self, user_id: str, typing_ticket: str, stop_event: asyncio.Event
+    ) -> None:
         try:
             while not stop_event.is_set():
                 await asyncio.sleep(TYPING_KEEPALIVE_INTERVAL_S)
                 if stop_event.is_set():
                     break
                 with suppress(Exception):
-                    await self._send_typing(user_id, typing_ticket, TYPING_STATUS_TYPING)
+                    await self._send_typing(
+                        user_id, typing_ticket, TYPING_STATUS_TYPING
+                    )
         finally:
             pass
 
@@ -1108,9 +1160,7 @@ class WeixinChannel(BaseChannel):
         # Reasoning deltas are invisible in WeChat (there is no reasoning
         # UI).  Skip them entirely — do not send and do not flush buffer.
         if is_progress and (msg.metadata or {}).get("_reasoning_delta"):
-            self.logger.debug(
-                "Dropped invisible reasoning delta for {}", msg.chat_id
-            )
+            self.logger.debug("Dropped invisible reasoning delta for {}", msg.chat_id)
             return
 
         content = msg.content.strip()
@@ -1143,18 +1193,22 @@ class WeixinChannel(BaseChannel):
 
         if typing_ticket:
             with suppress(Exception):
-                await self._send_typing(msg.chat_id, typing_ticket, TYPING_STATUS_TYPING)
+                await self._send_typing(
+                    msg.chat_id, typing_ticket, TYPING_STATUS_TYPING
+                )
 
         typing_keepalive_stop = asyncio.Event()
         typing_keepalive_task: asyncio.Task | None = None
         if typing_ticket:
             typing_keepalive_task = asyncio.create_task(
-                self._typing_keepalive_loop(msg.chat_id, typing_ticket, typing_keepalive_stop)
+                self._typing_keepalive_loop(
+                    msg.chat_id, typing_ticket, typing_keepalive_stop
+                )
             )
 
         try:
             # --- Send media files first (following Telegram channel pattern) ---
-            for media_path in (msg.media or []):
+            for media_path in msg.media or []:
                 try:
                     await self._send_media_file(msg.chat_id, media_path, ctx_token)
                 except (httpx.TimeoutException, httpx.TransportError):
@@ -1177,9 +1231,11 @@ class WeixinChannel(BaseChannel):
                         self.logger.exception(
                             "Server error ({} {}) sending media {}",
                             status_code,
-                            http_err.response.reason_phrase
-                            if http_err.response is not None
-                            else "",
+                            (
+                                http_err.response.reason_phrase
+                                if http_err.response is not None
+                                else ""
+                            ),
                             media_path,
                         )
                         raise
@@ -1187,7 +1243,9 @@ class WeixinChannel(BaseChannel):
                     filename = Path(media_path).name
                     self.logger.exception("Failed to send media {}", media_path)
                     await self._send_text(
-                        msg.chat_id, f"[Failed to send: {filename}]", ctx_token,
+                        msg.chat_id,
+                        f"[Failed to send: {filename}]",
+                        ctx_token,
                     )
                 except Exception:
                     # Non-network errors (format, file-not-found, etc.):
@@ -1196,7 +1254,9 @@ class WeixinChannel(BaseChannel):
                     self.logger.exception("Failed to send media {}", media_path)
                     # Notify user about failure via text
                     await self._send_text(
-                        msg.chat_id, f"[Failed to send: {filename}]", ctx_token,
+                        msg.chat_id,
+                        f"[Failed to send: {filename}]",
+                        ctx_token,
                     )
 
             # --- Send text content ---
@@ -1218,7 +1278,9 @@ class WeixinChannel(BaseChannel):
 
             if typing_ticket and not is_progress:
                 with suppress(Exception):
-                    await self._send_typing(msg.chat_id, typing_ticket, TYPING_STATUS_CANCEL)
+                    await self._send_typing(
+                        msg.chat_id, typing_ticket, TYPING_STATUS_CANCEL
+                    )
 
     async def send_delta(
         self, chat_id: str, delta: str, metadata: dict[str, Any] | None = None
@@ -1557,7 +1619,9 @@ def _decrypt_aes_ecb(data: bytes, aes_key_b64: str) -> bytes:
             decryptor = cipher_obj.decryptor()
             decrypted = decryptor.update(data) + decryptor.finalize()
         except ImportError:
-            logger.warning("Cannot decrypt media: install 'pycryptodome' or 'cryptography'")
+            logger.warning(
+                "Cannot decrypt media: install 'pycryptodome' or 'cryptography'"
+            )
             return data
 
     return _pkcs7_unpad_safe(decrypted)

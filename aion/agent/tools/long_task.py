@@ -23,7 +23,11 @@ from typing import TYPE_CHECKING, Any
 from aion.agent.tools.base import Tool, tool_parameters
 from aion.agent.tools.context import ContextAware, RequestContext
 from aion.agent.tools.schema import StringSchema, tool_parameters_schema
-from aion.bus.runtime_events import GoalStateChanged, RuntimeEventBus, RuntimeEventContext
+from aion.bus.runtime_events import (
+    GoalStateChanged,
+    RuntimeEventBus,
+    RuntimeEventContext,
+)
 from aion.session.goal_state import (
     GOAL_STATE_KEY,
     discard_legacy_goal_state_key,
@@ -147,12 +151,12 @@ class LongTaskTool(Tool, _GoalToolsMixin):
             "If a goal is already active, finish it or call complete_goal before registering another."
         )
 
-    async def execute(self, goal: str, ui_summary: str | None = None, **kwargs: Any) -> str:
+    async def execute(
+        self, goal: str, ui_summary: str | None = None, **kwargs: Any
+    ) -> str:
         sess = self._session()
         if sess is None:
-            return (
-                "Error: long_task requires an active chat session (missing routing context)."
-            )
+            return "Error: long_task requires an active chat session (missing routing context)."
         prior = parse_goal_state(goal_state_raw(sess.metadata))
         if isinstance(prior, dict) and prior.get("status") == "active":
             return (

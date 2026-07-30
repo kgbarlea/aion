@@ -72,7 +72,9 @@ def _sanitize_surrogates(text: str) -> str:
     paired surrogates into their actual characters and replaces unpaired ones
     with U+FFFD.
     """
-    return text.encode("utf-16-le", errors="surrogatepass").decode("utf-16-le", errors="replace")
+    return text.encode("utf-16-le", errors="surrogatepass").decode(
+        "utf-16-le", errors="replace"
+    )
 
 
 class SafeFileHistory(FileHistory):
@@ -112,6 +114,7 @@ def _proactive_delivery_metadata(
             source["label"] = source_label
         out[_WEBUI_MESSAGE_SOURCE_META_KEY] = source
     return out
+
 
 app = typer.Typer(
     name="aion",
@@ -157,6 +160,7 @@ def _heartbeat_has_active_tasks(content: str) -> bool:
             continue
         return True
     return False
+
 
 # ---------------------------------------------------------------------------
 # CLI input: prompt_toolkit for editing, paste, history, and display
@@ -255,7 +259,9 @@ def _print_agent_response(
     console.print()
 
 
-def _response_renderable(content: str, render_markdown: bool, metadata: dict | None = None):
+def _response_renderable(
+    content: str, render_markdown: bool, metadata: dict | None = None
+):
     """Render plain-text command output without markdown collapsing newlines."""
     if not render_markdown:
         return Text(content)
@@ -266,10 +272,9 @@ def _response_renderable(content: str, render_markdown: bool, metadata: dict | N
 
 async def _print_interactive_line(text: str) -> None:
     """Print async interactive updates with prompt_toolkit-safe Rich styling."""
+
     def _write() -> None:
-        ansi = _render_interactive_ansi(
-            lambda c: c.print(f"  [dim]↳ {text}[/dim]")
-        )
+        ansi = _render_interactive_ansi(lambda c: c.print(f"  [dim]↳ {text}[/dim]"))
         print_formatted_text(ANSI(ansi), end="")
 
     await run_in_terminal(_write)
@@ -281,6 +286,7 @@ async def _print_interactive_response(
     metadata: dict | None = None,
 ) -> None:
     """Print async interactive replies with prompt_toolkit-safe Rich styling."""
+
     def _write() -> None:
         content = response or ""
         ansi = _render_interactive_ansi(
@@ -296,12 +302,18 @@ async def _print_interactive_response(
     await run_in_terminal(_write)
 
 
-def _print_cli_progress_line(text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None) -> None:
+def _print_cli_progress_line(
+    text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None
+) -> None:
     """Print a CLI progress line, pausing the spinner if needed."""
     if not text.strip():
         return
     target = renderer.console if renderer else console
-    pause = renderer.pause_spinner() if renderer else (thinking.pause() if thinking else nullcontext())
+    pause = (
+        renderer.pause_spinner()
+        if renderer
+        else (thinking.pause() if thinking else nullcontext())
+    )
     with pause:
         if renderer:
             renderer.ensure_header()
@@ -337,12 +349,18 @@ class _ReasoningBuffer:
         )
 
 
-def _print_cli_reasoning(text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None) -> None:
+def _print_cli_reasoning(
+    text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None
+) -> None:
     """Print reasoning/thinking content in a distinct style."""
     if not text.strip():
         return
     target = renderer.console if renderer else console
-    pause = renderer.pause_spinner() if renderer else (thinking.pause() if thinking else nullcontext())
+    pause = (
+        renderer.pause_spinner()
+        if renderer
+        else (thinking.pause() if thinking else nullcontext())
+    )
     with pause:
         if renderer:
             renderer.ensure_header()
@@ -359,7 +377,9 @@ def _flush_cli_reasoning(
         _print_cli_reasoning(text, thinking, renderer)
 
 
-async def _print_interactive_progress_line(text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None) -> None:
+async def _print_interactive_progress_line(
+    text: str, thinking: ThinkingSpinner | None, renderer: StreamRenderer | None = None
+) -> None:
     """Print an interactive progress line, pausing the spinner if needed."""
     if not text.strip():
         return
@@ -397,7 +417,9 @@ async def _maybe_print_interactive_progress(
         return True
 
     is_tool_hint = metadata.get("_tool_hint", False)
-    is_reasoning = metadata.get("_reasoning", False) or metadata.get("_reasoning_delta", False)
+    is_reasoning = metadata.get("_reasoning", False) or metadata.get(
+        "_reasoning_delta", False
+    )
     if is_reasoning:
         if channels_config and not channels_config.show_reasoning:
             reasoning_buffer.clear()
@@ -462,12 +484,21 @@ def main(
 
 @app.command()
 def onboard(
-    workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
-    config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
+    workspace: str | None = typer.Option(
+        None, "--workspace", "-w", help="Workspace directory"
+    ),
+    config: str | None = typer.Option(
+        None, "--config", "-c", help="Path to config file"
+    ),
     wizard: bool = typer.Option(False, "--wizard", help="Use interactive wizard"),
 ):
     """Initialize aion configuration and workspace."""
-    from aion.config.loader import get_config_path, load_config, save_config, set_config_path
+    from aion.config.loader import (
+        get_config_path,
+        load_config,
+        save_config,
+        set_config_path,
+    )
     from aion.config.schema import Config
 
     if config:
@@ -497,7 +528,9 @@ def onboard(
             if typer.confirm("Overwrite?"):
                 config = _apply_workspace_override(Config())
                 save_config(config, config_path)
-                console.print(f"[green]✓[/green] Config reset to defaults at {config_path}")
+                console.print(
+                    f"[green]✓[/green] Config reset to defaults at {config_path}"
+                )
             else:
                 config = _apply_workspace_override(load_config(config_path))
                 save_config(config, config_path)
@@ -518,7 +551,9 @@ def onboard(
         try:
             result = run_onboard(initial_config=config)
             if not result.should_save:
-                console.print("[yellow]Configuration discarded. No changes were saved.[/yellow]")
+                console.print(
+                    "[yellow]Configuration discarded. No changes were saved.[/yellow]"
+                )
                 return
 
             config = result.config
@@ -526,7 +561,9 @@ def onboard(
             console.print(f"[green]✓[/green] Config saved at {config_path}")
         except Exception as e:
             console.print(f"[red]✗[/red] Error during configuration: {e}")
-            console.print("[yellow]Please run 'aion onboard' again to complete setup.[/yellow]")
+            console.print(
+                "[yellow]Please run 'aion onboard' again to complete setup.[/yellow]"
+            )
             raise typer.Exit(1)
     _onboard_plugins(config_path)
 
@@ -590,7 +627,9 @@ def _onboard_plugins(config_path: Path) -> None:
         if name not in channels:
             channels[name] = cls.default_config()
         else:
-            channels[name] = _merge_missing_defaults(channels[name], cls.default_config())
+            channels[name] = _merge_missing_defaults(
+                channels[name], cls.default_config()
+            )
 
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -604,7 +643,9 @@ def _model_display(config: Config) -> tuple[str, str]:
     return resolved.model, tag
 
 
-def _load_runtime_config(config: str | None = None, workspace: str | None = None) -> Config:
+def _load_runtime_config(
+    config: str | None = None, workspace: str | None = None
+) -> Config:
     """Load config and optionally override the active workspace."""
     from aion.config.loader import load_config, resolve_config_env_vars, set_config_path
 
@@ -668,16 +709,26 @@ def _migrate_cron_store(config: "Config") -> None:
 def serve(
     port: int | None = typer.Option(None, "--port", "-p", help="API server port"),
     host: str | None = typer.Option(None, "--host", "-H", help="Bind address"),
-    timeout: float | None = typer.Option(None, "--timeout", "-t", help="Per-request timeout (seconds)"),
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Show aion runtime logs"),
-    workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
-    config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
+    timeout: float | None = typer.Option(
+        None, "--timeout", "-t", help="Per-request timeout (seconds)"
+    ),
+    verbose: bool = typer.Option(
+        False, "--verbose", "-v", help="Show aion runtime logs"
+    ),
+    workspace: str | None = typer.Option(
+        None, "--workspace", "-w", help="Workspace directory"
+    ),
+    config: str | None = typer.Option(
+        None, "--config", "-c", help="Path to config file"
+    ),
 ):
     """Start the OpenAI-compatible API server (/v1/chat/completions)."""
     try:
         from aiohttp import web  # noqa: F401
     except ImportError:
-        console.print("[red]aiohttp is required. Install with: pip install 'aion-ai[api]'[/red]")
+        console.print(
+            "[red]aiohttp is required. Install with: pip install 'aion-ai[api]'[/red]"
+        )
         raise typer.Exit(1)
 
     from loguru import logger
@@ -702,9 +753,12 @@ def serve(
     session_manager = SessionManager(runtime_config.workspace_path)
     try:
         agent_loop = AgentLoop.from_config(
-            runtime_config, bus,
+            runtime_config,
+            bus,
             session_manager=session_manager,
-            image_generation_provider_configs=image_gen_provider_configs(runtime_config),
+            image_generation_provider_configs=image_gen_provider_configs(
+                runtime_config
+            ),
         )
     except ValueError as exc:
         console.print(f"[red]Error: {exc}[/red]")
@@ -745,9 +799,13 @@ def serve(
 @app.command()
 def gateway(
     port: int | None = typer.Option(None, "--port", "-p", help="Gateway port"),
-    workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
+    workspace: str | None = typer.Option(
+        None, "--workspace", "-w", help="Workspace directory"
+    ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
-    config: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
+    config: str | None = typer.Option(
+        None, "--config", "-c", help="Path to config file"
+    ),
 ):
     """Start the aion gateway."""
     if verbose:
@@ -774,7 +832,9 @@ DESKTOP_BOOTSTRAP_MODEL = "openai-codex/gpt-5.1-codex"
 
 def _desktop_provider_error_is_recoverable(error: ValueError) -> bool:
     message = str(error)
-    return "No API key configured" in message or "requires api_key and api_base" in message
+    return (
+        "No API key configured" in message or "requires api_key and api_base" in message
+    )
 
 
 def _desktop_provider_needs_bootstrap(config: Config) -> bool:
@@ -910,10 +970,16 @@ def _configure_desktop_gateway(
 @app.command("desktop-gateway", hidden=True)
 def desktop_gateway(
     webui_port: int = typer.Option(0, "--webui-port", min=0, max=65535),
-    webui_socket: str | None = typer.Option(None, "--webui-socket", help="Unix socket path for desktop IPC"),
+    webui_socket: str | None = typer.Option(
+        None, "--webui-socket", help="Unix socket path for desktop IPC"
+    ),
     token_issue_secret: str = typer.Option(..., "--token-issue-secret"),
-    workspace: str | None = typer.Option(None, "--workspace", "-w", help="Desktop workspace directory"),
-    config: str | None = typer.Option(None, "--config", "-c", help="Desktop config file"),
+    workspace: str | None = typer.Option(
+        None, "--workspace", "-w", help="Desktop workspace directory"
+    ),
+    config: str | None = typer.Option(
+        None, "--config", "-c", help="Desktop config file"
+    ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
 ):
     """Start the private local gateway used by aion Desktop."""
@@ -985,7 +1051,9 @@ def _run_gateway(
 
     port = port if port is not None else config.gateway.port
 
-    console.print(f"{__logo__} Starting aion gateway version {__version__} on port {port}...")
+    console.print(
+        f"{__logo__} Starting aion gateway version {__version__} on port {port}..."
+    )
     sync_workspace_templates(config.workspace_path)
     bus = MessageBus()
     runtime_events = RuntimeEventBus()
@@ -1006,7 +1074,8 @@ def _run_gateway(
 
     # Create agent with cron service
     agent = AgentLoop.from_config(
-        config, bus,
+        config,
+        bus,
         provider=provider_snapshot.provider,
         model=provider_snapshot.model,
         context_window_tokens=provider_snapshot.context_window_tokens,
@@ -1035,7 +1104,10 @@ def _run_gateway(
         )
 
     async def _deliver_to_channel(
-        msg: OutboundMessage, *, record: bool = False, session_key: str | None = None,
+        msg: OutboundMessage,
+        *,
+        record: bool = False,
+        session_key: str | None = None,
     ) -> None:
         """Publish a user-visible message and mirror it into that channel's session."""
         metadata = dict(msg.metadata or {})
@@ -1076,6 +1148,7 @@ def _run_gateway(
     # Set cron callback (needs agent)
     async def on_cron_job(job: CronJob) -> str | None:
         """Execute a cron job through the agent."""
+
         async def _silent(*_args, **_kwargs):
             pass
 
@@ -1105,7 +1178,9 @@ def _run_gateway(
                 )
                 if MemoryStore.dream_run_completed(resp):
                     store.set_last_dream_cursor(last_cursor)
-                    logger.info("Dream cron job completed, cursor advanced to {}", last_cursor)
+                    logger.info(
+                        "Dream cron job completed, cursor advanced to {}", last_cursor
+                    )
                 else:
                     logger.warning(
                         "Dream cron job did not complete; cursor remains at {}",
@@ -1123,7 +1198,8 @@ def _run_gateway(
                 )
                 if store.git.is_initialized():
                     msg = build_dream_commit_message(
-                        "dream: periodic memory consolidation", resp,
+                        "dream: periodic memory consolidation",
+                        resp,
                     )
                     sha = store.git.auto_commit(msg)
                     if sha:
@@ -1181,7 +1257,10 @@ def _run_gateway(
 
             # Fail closed: stay silent on evaluator failure instead of notifying.
             should_notify = await evaluate_response(
-                response, prompt, agent.provider, agent.model,
+                response,
+                prompt,
+                agent.provider,
+                agent.model,
                 default_notify=False,
             )
             if should_notify:
@@ -1231,17 +1310,27 @@ def _run_gateway(
             _PROACTIVE_WEBUI_METADATA.reset(proactive_token)
             if isinstance(cron_tool, CronTool) and cron_token is not None:
                 cron_tool.reset_cron_context(cron_token)
-            if isinstance(message_tool, MessageTool) and message_record_token is not None:
+            if (
+                isinstance(message_tool, MessageTool)
+                and message_record_token is not None
+            ):
                 message_tool.reset_record_channel_delivery(message_record_token)
 
         response = resp.content if resp else ""
 
-        if job.payload.deliver and isinstance(message_tool, MessageTool) and message_tool._sent_in_turn:
+        if (
+            job.payload.deliver
+            and isinstance(message_tool, MessageTool)
+            and message_tool._sent_in_turn
+        ):
             return response
 
         if job.payload.deliver and job.payload.to and response:
             should_notify = await evaluate_response(
-                response, reminder_note, agent.provider, agent.model,
+                response,
+                reminder_note,
+                agent.provider,
+                agent.model,
             )
             if should_notify:
                 proactive_metadata = _proactive_delivery_metadata(
@@ -1299,7 +1388,9 @@ def _run_gateway(
         return "cli", "direct"
 
     if channels.enabled_channels:
-        console.print(f"[green]✓[/green] Channels enabled: {', '.join(channels.enabled_channels)}")
+        console.print(
+            f"[green]✓[/green] Channels enabled: {', '.join(channels.enabled_channels)}"
+        )
     else:
         console.print("[yellow]Warning: No channels enabled[/yellow]")
 
@@ -1352,41 +1443,50 @@ def _run_gateway(
             writer.close()
 
         server = await asyncio.start_server(handle, host, health_port)
-        console.print(f"[green]✓[/green] Health endpoint: http://{host}:{health_port}/health")
+        console.print(
+            f"[green]✓[/green] Health endpoint: http://{host}:{health_port}/health"
+        )
         async with server:
             await server.serve_forever()
+
     # Register Dream system job (idempotent on restart)
     from aion.cron.types import CronJob, CronPayload, CronSchedule
+
     dream_cfg = config.agents.defaults.dream
     if dream_cfg.enabled:
-        cron.register_system_job(CronJob(
-            id="dream",
-            name="dream",
-            schedule=dream_cfg.build_schedule(config.agents.defaults.timezone),
-            payload=CronPayload(kind="system_event"),
-        ))
+        cron.register_system_job(
+            CronJob(
+                id="dream",
+                name="dream",
+                schedule=dream_cfg.build_schedule(config.agents.defaults.timezone),
+                payload=CronPayload(kind="system_event"),
+            )
+        )
         console.print(f"[green]✓[/green] Dream: {dream_cfg.describe_schedule()}")
     else:
         console.print("[yellow]○[/yellow] Dream: disabled")
 
     # Register Heartbeat system job (idempotent on restart)
     if hb_cfg.enabled:
-        cron.register_system_job(CronJob(
-            id="heartbeat",
-            name="heartbeat",
-            schedule=CronSchedule(
-                kind="every",
-                every_ms=hb_cfg.interval_s * 1000,
-                tz=config.agents.defaults.timezone,
-            ),
-            payload=CronPayload(kind="system_event"),
-        ))
+        cron.register_system_job(
+            CronJob(
+                id="heartbeat",
+                name="heartbeat",
+                schedule=CronSchedule(
+                    kind="every",
+                    every_ms=hb_cfg.interval_s * 1000,
+                    tz=config.agents.defaults.timezone,
+                ),
+                payload=CronPayload(kind="system_event"),
+            )
+        )
 
     async def _open_browser_when_ready() -> None:
         """Wait for the gateway to bind, then point the user's browser at the webui."""
         if not open_browser_url:
             return
         import webbrowser
+
         # Channels start asynchronously; a short poll lets us avoid racing the bind.
         for _ in range(40):  # ~4s max
             try:
@@ -1403,7 +1503,9 @@ def _run_gateway(
             webbrowser.open(open_browser_url)
             console.print(f"[green]✓[/green] Opened browser at {open_browser_url}")
         except Exception as e:
-            console.print(f"[yellow]Could not open browser ({e}); visit {open_browser_url}[/yellow]")
+            console.print(
+                f"[yellow]Could not open browser ({e}); visit {open_browser_url}[/yellow]"
+            )
 
     async def run():
         try:
@@ -1446,12 +1548,20 @@ def _run_gateway(
 
 @app.command()
 def agent(
-    message: str = typer.Option(None, "--message", "-m", help="Message to send to the agent"),
+    message: str = typer.Option(
+        None, "--message", "-m", help="Message to send to the agent"
+    ),
     session_id: str = typer.Option("cli:direct", "--session", "-s", help="Session ID"),
-    workspace: str | None = typer.Option(None, "--workspace", "-w", help="Workspace directory"),
+    workspace: str | None = typer.Option(
+        None, "--workspace", "-w", help="Workspace directory"
+    ),
     config: str | None = typer.Option(None, "--config", "-c", help="Config file path"),
-    markdown: bool = typer.Option(True, "--markdown/--no-markdown", help="Render assistant output as Markdown"),
-    logs: bool = typer.Option(False, "--logs/--no-logs", help="Show aion runtime logs during chat"),
+    markdown: bool = typer.Option(
+        True, "--markdown/--no-markdown", help="Render assistant output as Markdown"
+    ),
+    logs: bool = typer.Option(
+        False, "--logs/--no-logs", help="Show aion runtime logs during chat"
+    ),
 ):
     """Interact with the agent directly."""
     from loguru import logger
@@ -1480,7 +1590,8 @@ def agent(
 
     try:
         agent_loop = AgentLoop.from_config(
-            config, bus,
+            config,
+            bus,
             cron_service=cron,
             image_generation_provider_configs=image_gen_provider_configs(config),
         )
@@ -1500,7 +1611,13 @@ def agent(
     def _make_progress(renderer: StreamRenderer | None = None):
         reasoning_buffer = _ReasoningBuffer()
 
-        async def _cli_progress(content: str, *, tool_hint: bool = False, reasoning: bool = False, **_kwargs: Any) -> None:
+        async def _cli_progress(
+            content: str,
+            *,
+            tool_hint: bool = False,
+            reasoning: bool = False,
+            **_kwargs: Any,
+        ) -> None:
             ch = agent_loop.channels_config
 
             if _kwargs.get("reasoning_end"):
@@ -1523,6 +1640,7 @@ def agent(
             if ch and not tool_hint and not ch.send_progress:
                 return
             _print_cli_progress_line(content, _thinking, renderer)
+
         return _cli_progress
 
     if message:
@@ -1534,7 +1652,8 @@ def agent(
                 bot_icon=config.agents.defaults.bot_icon,
             )
             response = await agent_loop.process_direct(
-                message, session_id,
+                message,
+                session_id,
                 on_progress=_make_progress(renderer),
                 on_stream=renderer.on_delta,
                 on_stream_end=renderer.on_end,
@@ -1556,9 +1675,12 @@ def agent(
     else:
         # Interactive mode — route through bus like other channels
         from aion.bus.events import InboundMessage
+
         _init_prompt_session()
         _model, _preset_tag = _model_display(config)
-        console.print(f"{__logo__} Interactive mode [bold blue]({_model})[/bold blue]{_preset_tag} — type [bold]exit[/bold] or [bold]Ctrl+C[/bold] to quit\n")
+        console.print(
+            f"{__logo__} Interactive mode [bold blue]({_model})[/bold blue]{_preset_tag} — type [bold]exit[/bold] or [bold]Ctrl+C[/bold] to quit\n"
+        )
 
         if ":" in session_id:
             cli_channel, cli_chat_id = session_id.split(":", 1)
@@ -1574,11 +1696,11 @@ def agent(
         signal.signal(signal.SIGINT, _handle_signal)
         signal.signal(signal.SIGTERM, _handle_signal)
         # SIGHUP is not available on Windows
-        if hasattr(signal, 'SIGHUP'):
+        if hasattr(signal, "SIGHUP"):
             signal.signal(signal.SIGHUP, _handle_signal)
         # Ignore SIGPIPE to prevent silent process termination when writing to closed pipes
         # SIGPIPE is not available on Windows
-        if hasattr(signal, 'SIGPIPE'):
+        if hasattr(signal, "SIGPIPE"):
             signal.signal(signal.SIGPIPE, signal.SIG_IGN)
 
         async def run_interactive():
@@ -1592,7 +1714,9 @@ def agent(
             async def _consume_outbound():
                 while True:
                     try:
-                        msg = await asyncio.wait_for(bus.consume_outbound(), timeout=1.0)
+                        msg = await asyncio.wait_for(
+                            bus.consume_outbound(), timeout=1.0
+                        )
 
                         if msg.metadata.get("_stream_delta"):
                             if renderer:
@@ -1619,7 +1743,9 @@ def agent(
 
                         if not turn_done.is_set():
                             if msg.content:
-                                turn_response.append((msg.content, dict(msg.metadata or {})))
+                                turn_response.append(
+                                    (msg.content, dict(msg.metadata or {}))
+                                )
                             turn_done.set()
                         elif msg.content:
                             await _print_interactive_response(
@@ -1642,7 +1768,9 @@ def agent(
                         # Stop spinner before user input to avoid prompt_toolkit conflicts
                         if renderer:
                             renderer.stop_for_input()
-                        user_input = _sanitize_surrogates(await _read_interactive_input_async())
+                        user_input = _sanitize_surrogates(
+                            await _read_interactive_input_async()
+                        )
                         command = user_input.strip()
                         if not command:
                             continue
@@ -1661,13 +1789,15 @@ def agent(
                             bot_icon=config.agents.defaults.bot_icon,
                         )
 
-                        await bus.publish_inbound(InboundMessage(
-                            channel=cli_channel,
-                            sender_id="user",
-                            chat_id=cli_chat_id,
-                            content=user_input,
-                            metadata={"_wants_stream": True},
-                        ))
+                        await bus.publish_inbound(
+                            InboundMessage(
+                                channel=cli_channel,
+                                sender_id="user",
+                                chat_id=cli_chat_id,
+                                content=user_input,
+                                metadata={"_wants_stream": True},
+                            )
+                        )
 
                         await turn_done.wait()
 
@@ -1715,13 +1845,17 @@ app.add_typer(channels_app, name="channels")
 
 @channels_app.command("status")
 def channels_status(
-    config_path: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
+    config_path: str | None = typer.Option(
+        None, "--config", "-c", help="Path to config file"
+    ),
 ):
     """Show channel status."""
     from aion.channels.registry import discover_all
     from aion.config.loader import load_config, set_config_path
 
-    resolved_config_path = Path(config_path).expanduser().resolve() if config_path else None
+    resolved_config_path = (
+        Path(config_path).expanduser().resolve() if config_path else None
+    )
     if resolved_config_path is not None:
         set_config_path(resolved_config_path)
 
@@ -1749,15 +1883,23 @@ def channels_status(
 
 @channels_app.command("login")
 def channels_login(
-    channel_name: str = typer.Argument(..., help="Channel name (e.g. weixin, whatsapp)"),
-    force: bool = typer.Option(False, "--force", "-f", help="Force re-authentication even if already logged in"),
-    config_path: str | None = typer.Option(None, "--config", "-c", help="Path to config file"),
+    channel_name: str = typer.Argument(
+        ..., help="Channel name (e.g. weixin, whatsapp)"
+    ),
+    force: bool = typer.Option(
+        False, "--force", "-f", help="Force re-authentication even if already logged in"
+    ),
+    config_path: str | None = typer.Option(
+        None, "--config", "-c", help="Path to config file"
+    ),
 ):
     """Authenticate with a channel via QR code or other interactive login."""
     from aion.channels.registry import discover_all
     from aion.config.loader import load_config, set_config_path
 
-    resolved_config_path = Path(config_path).expanduser().resolve() if config_path else None
+    resolved_config_path = (
+        Path(config_path).expanduser().resolve() if config_path else None
+    )
     if resolved_config_path is not None:
         set_config_path(resolved_config_path)
 
@@ -1768,7 +1910,9 @@ def channels_login(
     all_channels = discover_all()
     if channel_name not in all_channels:
         available = ", ".join(all_channels.keys())
-        console.print(f"[red]Unknown channel: {channel_name}[/red]  Available: {available}")
+        console.print(
+            f"[red]Unknown channel: {channel_name}[/red]  Available: {available}"
+        )
         raise typer.Exit(1)
 
     console.print(f"{__logo__} {all_channels[channel_name].display_name} Login\n")
@@ -1840,8 +1984,12 @@ def status():
 
     console.print(f"{__logo__} aion Status\n")
 
-    console.print(f"Config: {config_path} {'[green]✓[/green]' if config_path.exists() else '[red]✗[/red]'}")
-    console.print(f"Workspace: {workspace} {'[green]✓[/green]' if workspace.exists() else '[red]✗[/red]'}")
+    console.print(
+        f"Config: {config_path} {'[green]✓[/green]' if config_path.exists() else '[red]✗[/red]'}"
+    )
+    console.print(
+        f"Workspace: {workspace} {'[green]✓[/green]' if workspace.exists() else '[red]✗[/red]'}"
+    )
 
     if config_path.exists():
         from aion.providers.registry import PROVIDERS
@@ -1864,7 +2012,9 @@ def status():
                     console.print(f"{spec.label}: [dim]not set[/dim]")
             else:
                 has_key = bool(p.api_key)
-                console.print(f"{spec.label}: {'[green]✓[/green]' if has_key else '[dim]not set[/dim]'}")
+                console.print(
+                    f"{spec.label}: {'[green]✓[/green]' if has_key else '[dim]not set[/dim]'}"
+                )
 
 
 # ============================================================================
@@ -1886,6 +2036,7 @@ _PROVIDER_DISPLAY: dict[str, str] = {
 
 def _register_login(name: str):
     """Register an OAuth login handler."""
+
     def decorator(fn):
         _LOGIN_HANDLERS[name] = fn
         return fn
@@ -1895,9 +2046,11 @@ def _register_login(name: str):
 
 def _register_logout(name: str):
     """Register an OAuth logout handler."""
+
     def decorator(fn):
         _LOGOUT_HANDLERS[name] = fn
         return fn
+
     return decorator
 
 
@@ -1909,14 +2062,18 @@ def _resolve_oauth_provider(provider: str):
     spec = next((s for s in PROVIDERS if s.name == key and s.is_oauth), None)
     if not spec:
         names = ", ".join(s.name.replace("_", "-") for s in PROVIDERS if s.is_oauth)
-        console.print(f"[red]Unknown OAuth provider: {provider}[/red]  Supported: {names}")
+        console.print(
+            f"[red]Unknown OAuth provider: {provider}[/red]  Supported: {names}"
+        )
         raise typer.Exit(1)
     return spec
 
 
 @provider_app.command("login")
 def provider_login(
-    provider: str = typer.Argument(..., help="OAuth provider (e.g. 'openai-codex', 'github-copilot')"),
+    provider: str = typer.Argument(
+        ..., help="OAuth provider (e.g. 'openai-codex', 'github-copilot')"
+    ),
 ):
     """Authenticate with an OAuth provider."""
     spec = _resolve_oauth_provider(provider)
@@ -1932,7 +2089,9 @@ def provider_login(
 
 @provider_app.command("logout")
 def provider_logout(
-    provider: str = typer.Argument(..., help="OAuth provider (e.g. 'openai-codex', 'github-copilot')"),
+    provider: str = typer.Argument(
+        ..., help="OAuth provider (e.g. 'openai-codex', 'github-copilot')"
+    ),
 ):
     """Log out from an OAuth provider."""
     spec = _resolve_oauth_provider(provider)
@@ -1963,9 +2122,13 @@ def _login_openai_codex() -> None:
         if not (token and token.access):
             console.print("[red]✗ Authentication failed[/red]")
             raise typer.Exit(1)
-        console.print(f"[green]✓ Authenticated with OpenAI Codex[/green]  [dim]{token.account_id}[/dim]")
+        console.print(
+            f"[green]✓ Authenticated with OpenAI Codex[/green]  [dim]{token.account_id}[/dim]"
+        )
     except ImportError:
-        console.print("[red]oauth_cli_kit not installed. Run: pip install oauth-cli-kit[/red]")
+        console.print(
+            "[red]oauth_cli_kit not installed. Run: pip install oauth-cli-kit[/red]"
+        )
         raise typer.Exit(1)
 
 
@@ -1976,7 +2139,9 @@ def _logout_openai_codex() -> None:
         from oauth_cli_kit.providers import OPENAI_CODEX_PROVIDER
         from oauth_cli_kit.storage import FileTokenStorage
     except ImportError:
-        console.print("[red]oauth_cli_kit not installed. Run: pip install oauth-cli-kit[/red]")
+        console.print(
+            "[red]oauth_cli_kit not installed. Run: pip install oauth-cli-kit[/red]"
+        )
         raise typer.Exit(1)
 
     storage = FileTokenStorage(token_filename=OPENAI_CODEX_PROVIDER.token_filename)
@@ -1989,7 +2154,9 @@ def _logout_github_copilot() -> None:
     try:
         from aion.providers.github_copilot_provider import get_storage
     except ImportError:
-        console.print("[red]GitHub Copilot provider unavailable. Ensure oauth-cli-kit is installed.[/red]")
+        console.print(
+            "[red]GitHub Copilot provider unavailable. Ensure oauth-cli-kit is installed.[/red]"
+        )
         raise typer.Exit(1)
 
     storage = get_storage()
@@ -2011,7 +2178,9 @@ def _delete_oauth_files(token_path: Path, provider_label: str) -> None:
         removed_paths.append(path)
 
     if not removed_paths and not skipped:
-        console.print(f"[yellow]! No local OAuth credentials found for {provider_label}[/yellow]")
+        console.print(
+            f"[yellow]! No local OAuth credentials found for {provider_label}[/yellow]"
+        )
         return
 
     if removed_paths:
@@ -2033,7 +2202,9 @@ def _login_github_copilot() -> None:
             prompt_fn=lambda s: typer.prompt(s),
         )
         account = token.account_id or "GitHub"
-        console.print(f"[green]✓ Authenticated with GitHub Copilot[/green]  [dim]{account}[/dim]")
+        console.print(
+            f"[green]✓ Authenticated with GitHub Copilot[/green]  [dim]{account}[/dim]"
+        )
     except Exception as e:
         console.print(f"[red]Authentication error: {e}[/red]")
         raise typer.Exit(1)

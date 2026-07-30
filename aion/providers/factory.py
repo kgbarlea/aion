@@ -115,20 +115,28 @@ def _inline_fallback_preset(
     return ModelPresetConfig(
         model=fallback.model,
         provider=fallback.provider,
-        max_tokens=fallback.max_tokens if fallback.max_tokens is not None else primary.max_tokens,
+        max_tokens=(
+            fallback.max_tokens
+            if fallback.max_tokens is not None
+            else primary.max_tokens
+        ),
         context_window_tokens=(
             fallback.context_window_tokens
             if fallback.context_window_tokens is not None
             else primary.context_window_tokens
         ),
         temperature=(
-            fallback.temperature if fallback.temperature is not None else primary.temperature
+            fallback.temperature
+            if fallback.temperature is not None
+            else primary.temperature
         ),
         reasoning_effort=fallback.reasoning_effort,
     )
 
 
-def _resolve_fallback_presets(config: Config, primary: ModelPresetConfig) -> list[ModelPresetConfig]:
+def _resolve_fallback_presets(
+    config: Config, primary: ModelPresetConfig
+) -> list[ModelPresetConfig]:
     presets: list[ModelPresetConfig] = []
     for fallback in config.agents.defaults.fallback_models:
         if isinstance(fallback, str):
@@ -151,7 +159,9 @@ def make_provider(
     the failover path to create providers for fallback models.
     """
     resolved = _resolve_model_preset(config, preset_name=preset_name, preset=preset)
-    provider = _make_provider_core(config, preset_name=preset_name, preset=preset, model=model)
+    provider = _make_provider_core(
+        config, preset_name=preset_name, preset=preset, model=model
+    )
     fallback_presets = _resolve_fallback_presets(config, resolved)
 
     if fallback_presets:

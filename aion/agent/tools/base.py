@@ -1,4 +1,5 @@
 """Base class for agent tools."""
+
 from __future__ import annotations
 
 import typing
@@ -45,13 +46,17 @@ class Schema(ABC):
         return f"{path}.{key}" if path else key
 
     @staticmethod
-    def validate_json_schema_value(val: Any, schema: dict[str, Any], path: str = "") -> list[str]:
+    def validate_json_schema_value(
+        val: Any, schema: dict[str, Any], path: str = ""
+    ) -> list[str]:
         """Validate ``val`` against a JSON Schema fragment; returns error messages (empty means valid).
 
         Used by :class:`Tool` and each concrete Schema's :meth:`validate_value`.
         """
         raw_type = schema.get("type")
-        nullable = (isinstance(raw_type, list) and "null" in raw_type) or schema.get("nullable", False)
+        nullable = (isinstance(raw_type, list) and "null" in raw_type) or schema.get(
+            "nullable", False
+        )
         t = Schema.resolve_json_schema_type(raw_type)
         label = path or "parameter"
 
@@ -63,7 +68,11 @@ class Schema(ABC):
             not isinstance(val, _JSON_TYPE_MAP["number"]) or isinstance(val, bool)
         ):
             return [f"{label} should be number"]
-        if t in _JSON_TYPE_MAP and t not in ("integer", "number") and not isinstance(val, _JSON_TYPE_MAP[t]):
+        if (
+            t in _JSON_TYPE_MAP
+            and t not in ("integer", "number")
+            and not isinstance(val, _JSON_TYPE_MAP[t])
+        ):
             return [f"{label} should be {t}"]
 
         errors: list[str] = []
@@ -86,7 +95,11 @@ class Schema(ABC):
                     errors.append(f"missing required {Schema.subpath(path, k)}")
             for k, v in val.items():
                 if k in props:
-                    errors.extend(Schema.validate_json_schema_value(v, props[k], Schema.subpath(path, k)))
+                    errors.extend(
+                        Schema.validate_json_schema_value(
+                            v, props[k], Schema.subpath(path, k)
+                        )
+                    )
         if t == "array":
             if "minItems" in schema and len(val) < schema["minItems"]:
                 errors.append(f"{label} must have at least {schema['minItems']} items")
@@ -96,7 +109,9 @@ class Schema(ABC):
                 prefix = f"{path}[{{}}]" if path else "[{}]"
                 for i, item in enumerate(val):
                     errors.extend(
-                        Schema.validate_json_schema_value(item, schema["items"], prefix.format(i))
+                        Schema.validate_json_schema_value(
+                            item, schema["items"], prefix.format(i)
+                        )
                     )
         return errors
 
@@ -193,7 +208,10 @@ class Tool(ABC):
         if not isinstance(obj, dict):
             return obj
         props = schema.get("properties", {})
-        return {k: self._cast_value(v, props[k]) if k in props else v for k, v in obj.items()}
+        return {
+            k: self._cast_value(v, props[k]) if k in props else v
+            for k, v in obj.items()
+        }
 
     def cast_params(self, params: dict[str, Any]) -> dict[str, Any]:
         """Apply safe schema-driven casts before validation."""
@@ -247,7 +265,9 @@ class Tool(ABC):
         schema = self.parameters or {}
         if schema.get("type", "object") != "object":
             raise ValueError(f"Schema must be object type, got {schema.get('type')!r}")
-        return Schema.validate_json_schema_value(params, {**schema, "type": "object"}, "")
+        return Schema.validate_json_schema_value(
+            params, {**schema, "type": "object"}, ""
+        )
 
     def to_schema(self) -> dict[str, Any]:
         """OpenAI function schema."""

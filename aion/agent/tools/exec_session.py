@@ -75,7 +75,9 @@ class _ExecSession:
         self._lock = asyncio.Lock()
         self._timed_out = False
         self._stdout_task = asyncio.create_task(self._read_stream(process.stdout, ""))
-        self._stderr_task = asyncio.create_task(self._read_stream(process.stderr, "STDERR:\n"))
+        self._stderr_task = asyncio.create_task(
+            self._read_stream(process.stderr, "STDERR:\n")
+        )
 
     async def _read_stream(
         self,
@@ -198,7 +200,9 @@ class ExecSessionManager:
         async with self._lock:
             await self._cleanup_locked()
             if len(self._sessions) >= self.max_sessions:
-                raise RuntimeError(f"maximum exec sessions reached ({self.max_sessions})")
+                raise RuntimeError(
+                    f"maximum exec sessions reached ({self.max_sessions})"
+                )
             process = await self._spawn(command, cwd, env, shell_program, login)
             session_id = uuid.uuid4().hex[:12]
             session = _ExecSession(
@@ -263,7 +267,9 @@ class ExecSessionManager:
                 self._sessions.pop(session_id, None)
         return poll
 
-    async def list(self, *, owner_session_key: str | None = None) -> list[ExecSessionInfo]:
+    async def list(
+        self, *, owner_session_key: str | None = None
+    ) -> list[ExecSessionInfo]:
         async with self._lock:
             await self._cleanup_locked()
             now = time.monotonic()
@@ -306,7 +312,11 @@ class ExecSessionManager:
         from aion.agent.tools.shell import ExecTool
 
         return await ExecTool._spawn(
-            command, cwd, env, shell_program, login,
+            command,
+            cwd,
+            env,
+            shell_program,
+            login,
             stdin=asyncio.subprocess.PIPE,
         )
 
@@ -314,7 +324,9 @@ class ExecSessionManager:
 DEFAULT_EXEC_SESSION_MANAGER = ExecSessionManager()
 
 
-def clamp_session_int(value: int | None, default: int, minimum: int, maximum: int) -> int:
+def clamp_session_int(
+    value: int | None, default: int, minimum: int, maximum: int
+) -> int:
     if value is None:
         return default
     return min(max(value, minimum), maximum)
@@ -353,7 +365,9 @@ def format_session_poll(session_id: str, poll: _SessionPoll) -> str:
 
 @tool_parameters(
     tool_parameters_schema(
-        session_id=StringSchema("Session id returned by exec when yield_time_ms is used."),
+        session_id=StringSchema(
+            "Session id returned by exec when yield_time_ms is used."
+        ),
         chars=StringSchema(
             "Bytes/text to write to stdin. Omit or pass an empty string to only poll recent output.",
             nullable=True,
@@ -488,7 +502,9 @@ class WriteStdinTool(Tool):
                 chars=chars,
                 close_stdin=close_stdin,
                 terminate=terminate,
-                yield_time_ms=clamp_session_int(yield_time_ms, DEFAULT_YIELD_MS, 0, MAX_YIELD_MS),
+                yield_time_ms=clamp_session_int(
+                    yield_time_ms, DEFAULT_YIELD_MS, 0, MAX_YIELD_MS
+                ),
                 max_output_chars=output_limit,
                 owner_session_key=current_request_session_key(),
             )

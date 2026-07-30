@@ -34,34 +34,42 @@ WEBUI_MESSAGE_SOURCE_METADATA_KEY = "_webui_message_source"
 _MARKDOWN_LOCAL_IMAGE_RE = re.compile(
     r"!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)(\s+(?:\"[^\"]*\"|'[^']*'))?\)"
 )
-_INLINE_MARKDOWN_IMAGE_EXTS: frozenset[str] = frozenset({
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".webp",
-    ".gif",
-    ".svg",
-})
-_INLINE_MARKDOWN_VIDEO_EXTS: frozenset[str] = frozenset({
-    ".mp4",
-    ".mov",
-    ".webm",
-})
+_INLINE_MARKDOWN_IMAGE_EXTS: frozenset[str] = frozenset(
+    {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".gif",
+        ".svg",
+    }
+)
+_INLINE_MARKDOWN_VIDEO_EXTS: frozenset[str] = frozenset(
+    {
+        ".mp4",
+        ".mov",
+        ".webm",
+    }
+)
 _INLINE_MARKDOWN_MEDIA_EXTS = _INLINE_MARKDOWN_IMAGE_EXTS | _INLINE_MARKDOWN_VIDEO_EXTS
-_FILE_EDIT_TOOL_NAMES: frozenset[str] = frozenset({
-    "write_file",
-    "edit_file",
-    "apply_patch",
-})
-_TURN_DISPLAY_EVENTS: frozenset[str] = frozenset({
-    "reasoning_delta",
-    "reasoning_end",
-    "delta",
-    "stream_end",
-    "message",
-    "file_edit",
-    "turn_end",
-})
+_FILE_EDIT_TOOL_NAMES: frozenset[str] = frozenset(
+    {
+        "write_file",
+        "edit_file",
+        "apply_patch",
+    }
+)
+_TURN_DISPLAY_EVENTS: frozenset[str] = frozenset(
+    {
+        "reasoning_delta",
+        "reasoning_end",
+        "delta",
+        "stream_end",
+        "message",
+        "file_edit",
+        "turn_end",
+    }
+)
 
 
 def rewrite_local_markdown_images(
@@ -239,7 +247,9 @@ def _normalize_manifest_entry(session_key: str, entry: Any) -> dict[str, Any] | 
     if not isinstance(entry, dict):
         return None
     segment_id = entry.get("id")
-    if not isinstance(segment_id, str) or not _TRANSCRIPT_SEGMENT_RE.fullmatch(f"{segment_id}.jsonl"):
+    if not isinstance(segment_id, str) or not _TRANSCRIPT_SEGMENT_RE.fullmatch(
+        f"{segment_id}.jsonl"
+    ):
         return None
     segment_path = _segment_file_path(session_key, segment_id)
     values = {
@@ -263,12 +273,17 @@ def _write_segment_manifest(session_key: str, segment_ids: list[str]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     data = {
         "version": _TRANSCRIPT_SEGMENT_MANIFEST_VERSION,
-        "segments": [_segment_manifest_entry(session_key, segment_id) for segment_id in segment_ids],
+        "segments": [
+            _segment_manifest_entry(session_key, segment_id)
+            for segment_id in segment_ids
+        ],
     }
     path = _webui_transcript_manifest_path(session_key)
     tmp_path = path.with_suffix(".json.tmp")
     try:
-        tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp_path.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
         os.replace(tmp_path, path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
@@ -285,7 +300,10 @@ def _rebuild_segment_manifest(session_key: str) -> list[str]:
 
 
 def _rebuilt_segment_manifest_entries(session_key: str) -> list[dict[str, Any]]:
-    return [_segment_manifest_entry(session_key, segment_id) for segment_id in _rebuild_segment_manifest(session_key)]
+    return [
+        _segment_manifest_entry(session_key, segment_id)
+        for segment_id in _rebuild_segment_manifest(session_key)
+    ]
 
 
 def _read_segment_manifest_entries(session_key: str) -> list[dict[str, Any]]:
@@ -298,7 +316,9 @@ def _read_segment_manifest_entries(session_key: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         raw_segments = data.get("segments") if isinstance(data, dict) else None
-        if data.get("version") != _TRANSCRIPT_SEGMENT_MANIFEST_VERSION or not isinstance(raw_segments, list):
+        if data.get(
+            "version"
+        ) != _TRANSCRIPT_SEGMENT_MANIFEST_VERSION or not isinstance(raw_segments, list):
             return _rebuilt_segment_manifest_entries(session_key)
         entries: list[dict[str, Any]] = []
         for entry in raw_segments:
@@ -328,7 +348,9 @@ def _append_segment_turns(session_key: str, turns: list[list[dict[str, Any]]]) -
         turn_bytes = _records_bytes(turn)
         if batch and batch_bytes + turn_bytes > _MAX_TRANSCRIPT_FILE_BYTES:
             segment_id = f"{next_id:06d}"
-            _write_records_to_path(_segment_file_path(session_key, segment_id), _flatten_turns(batch))
+            _write_records_to_path(
+                _segment_file_path(session_key, segment_id), _flatten_turns(batch)
+            )
             segment_ids.append(segment_id)
             next_id += 1
             batch = []
@@ -337,7 +359,9 @@ def _append_segment_turns(session_key: str, turns: list[list[dict[str, Any]]]) -
         batch_bytes += turn_bytes
     if batch:
         segment_id = f"{next_id:06d}"
-        _write_records_to_path(_segment_file_path(session_key, segment_id), _flatten_turns(batch))
+        _write_records_to_path(
+            _segment_file_path(session_key, segment_id), _flatten_turns(batch)
+        )
         segment_ids.append(segment_id)
     _write_segment_manifest(session_key, segment_ids)
 
@@ -363,7 +387,10 @@ def _rotate_active_transcript_if_needed(session_key: str) -> None:
     keep_bytes = 0
     for idx in range(len(turns) - 1, -1, -1):
         turn_bytes = _records_bytes(turns[idx])
-        if idx == len(turns) - 1 or keep_bytes + turn_bytes <= _TARGET_ACTIVE_TRANSCRIPT_BYTES:
+        if (
+            idx == len(turns) - 1
+            or keep_bytes + turn_bytes <= _TARGET_ACTIVE_TRANSCRIPT_BYTES
+        ):
             keep_start = idx
             keep_bytes += turn_bytes
             continue
@@ -409,7 +436,9 @@ def _decode_page_cursor(value: str | None) -> int | None:
         return None
     try:
         padded = value + "=" * (-len(value) % 4)
-        data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        data = json.loads(
+            base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        )
     except (binascii.Error, json.JSONDecodeError, UnicodeDecodeError, ValueError):
         return None
     if not isinstance(data, dict):
@@ -439,7 +468,9 @@ def _chunk_turn_refs(session_key: str) -> list[_TranscriptChunkRef]:
         turn_count = int(entry["turn_count"])
         if turn_count <= 0:
             continue
-        refs.append(_TranscriptChunkRef(chunk_id, ordinal, turn_count, int(entry["user_count"])))
+        refs.append(
+            _TranscriptChunkRef(chunk_id, ordinal, turn_count, int(entry["user_count"]))
+        )
         ordinal += turn_count
     if webui_transcript_path(session_key).is_file():
         active_turns = _read_chunk_turns(session_key, _TRANSCRIPT_ACTIVE_CHUNK_ID)
@@ -450,7 +481,12 @@ def _chunk_turn_refs(session_key: str) -> list[_TranscriptChunkRef]:
                     _TRANSCRIPT_ACTIVE_CHUNK_ID,
                     ordinal,
                     active_turn_count,
-                    sum(1 for turn in active_turns for row in turn if _is_user_transcript_row(row)),
+                    sum(
+                        1
+                        for turn in active_turns
+                        for row in turn
+                        if _is_user_transcript_row(row)
+                    ),
                 ),
             )
     return refs
@@ -492,7 +528,9 @@ def _select_transcript_page(
     chunks = _chunk_turn_refs(session_key)
     total_turns = sum(chunk.turn_count for chunk in chunks)
     before_ordinal = _decode_page_cursor(before)
-    upper_ordinal = total_turns if before_ordinal is None else min(before_ordinal, total_turns)
+    upper_ordinal = (
+        total_turns if before_ordinal is None else min(before_ordinal, total_turns)
+    )
     selected: list[_TranscriptTurnRef] = []
     selected_message_count = 0
 
@@ -557,7 +595,9 @@ def read_transcript_lines(session_key: str) -> list[dict[str, Any]]:
         if chunk_id == _TRANSCRIPT_ACTIVE_CHUNK_ID:
             lines.extend(_read_transcript_file(webui_transcript_path(session_key)))
         else:
-            lines.extend(_read_transcript_file(_segment_file_path(session_key, chunk_id)))
+            lines.extend(
+                _read_transcript_file(_segment_file_path(session_key, chunk_id))
+            )
     return lines
 
 
@@ -783,7 +823,11 @@ def write_session_messages_as_transcript(
         content = msg.get("content")
         text = content if isinstance(content, str) else ""
         if role == "user":
-            row: dict[str, Any] = {"event": "user", "chat_id": target_chat_id, "text": text}
+            row: dict[str, Any] = {
+                "event": "user",
+                "chat_id": target_chat_id,
+                "text": text,
+            }
             media = msg.get("media")
             if isinstance(media, list) and media:
                 row["media_paths"] = [str(p) for p in media if isinstance(p, str) and p]
@@ -804,7 +848,10 @@ def write_session_messages_as_transcript(
 
 def delete_webui_transcript(session_key: str) -> bool:
     removed = False
-    for path in (webui_transcript_path(session_key), _legacy_webui_thread_path(session_key)):
+    for path in (
+        webui_transcript_path(session_key),
+        _legacy_webui_thread_path(session_key),
+    ):
         if not path.is_file():
             continue
         try:
@@ -818,7 +865,9 @@ def delete_webui_transcript(session_key: str) -> bool:
             shutil.rmtree(segments_dir)
             removed = True
         except OSError as e:
-            logger.warning("Failed to delete webui transcript segments {}: {}", segments_dir, e)
+            logger.warning(
+                "Failed to delete webui transcript segments {}: {}", segments_dir, e
+            )
     return removed
 
 
@@ -843,7 +892,9 @@ def build_user_transcript_event(
     apps = [dict(app) for app in (cli_apps or []) if isinstance(app, Mapping)]
     if apps:
         event["cli_apps"] = apps
-    presets = [dict(preset) for preset in (mcp_presets or []) if isinstance(preset, Mapping)]
+    presets = [
+        dict(preset) for preset in (mcp_presets or []) if isinstance(preset, Mapping)
+    ]
     if presets:
         event["mcp_presets"] = presets
     return event
@@ -972,11 +1023,17 @@ def inject_missing_user_events_from_session(
     for turn in _split_transcript_turns(lines):
         has_user = any(rec.get("event") == "user" for rec in turn)
         signature = _transcript_turn_signature(turn)
-        match_index = _find_unique_session_turn(session_turns, signature, session_cursor)
+        match_index = _find_unique_session_turn(
+            session_turns, signature, session_cursor
+        )
         if match_index is None:
             out.extend(turn)
             continue
-        out.extend(turn if has_user else _with_backfilled_user(turn, session_turns[match_index][0]))
+        out.extend(
+            turn
+            if has_user
+            else _with_backfilled_user(turn, session_turns[match_index][0])
+        )
         session_cursor = match_index + 1
     return out
 
@@ -991,7 +1048,9 @@ def _format_tool_call_trace(call: Any) -> str | None:
         name = raw_name if isinstance(raw_name, str) else ""
     if not name:
         return None
-    args = (fn.get("arguments") if isinstance(fn, dict) else None) or call.get("arguments")
+    args = (fn.get("arguments") if isinstance(fn, dict) else None) or call.get(
+        "arguments"
+    )
     if isinstance(args, str) and args.strip():
         return f"{name}({args})"
     if args and isinstance(args, dict):
@@ -1044,7 +1103,9 @@ def _tool_event_key(event: dict[str, Any]) -> str:
     call_id = event.get("call_id")
     if isinstance(call_id, str) and call_id:
         return f"call:{call_id}"
-    return _format_tool_call_trace(event) or json.dumps(event, sort_keys=True, ensure_ascii=False)
+    return _format_tool_call_trace(event) or json.dumps(
+        event, sort_keys=True, ensure_ascii=False
+    )
 
 
 def _tool_event_file_edit_key(event: dict[str, Any]) -> str | None:
@@ -1060,7 +1121,9 @@ def _tool_event_file_edit_key(event: dict[str, Any]) -> str | None:
     return f"{call_id}|{name}"
 
 
-def _merge_tool_events(previous: Any, incoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _merge_tool_events(
+    previous: Any, incoming: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     if not isinstance(previous, list) or not previous:
         return incoming
     if not incoming:
@@ -1112,7 +1175,10 @@ def _filter_covered_file_edit_tool_events(
     return [
         event
         for event in events
-        if not any(_message_has_file_edit_for_tool_event(message, event) for message in messages)
+        if not any(
+            _message_has_file_edit_for_tool_event(message, event)
+            for message in messages
+        )
     ]
 
 
@@ -1120,11 +1186,7 @@ def _strip_covered_file_edit_tool_hints(
     message: dict[str, Any],
     edits: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    incoming_keys = {
-        _file_edit_key(edit)
-        for edit in edits
-        if isinstance(edit, dict)
-    }
+    incoming_keys = {_file_edit_key(edit) for edit in edits if isinstance(edit, dict)}
     events = message.get("toolEvents")
     if not incoming_keys or not isinstance(events, list):
         return message
@@ -1150,7 +1212,9 @@ def _strip_covered_file_edit_tool_hints(
     else:
         content = message.get("content")
         previous_traces = [content] if isinstance(content, str) and content else []
-    next_traces = [trace for trace in previous_traces if trace not in removed_trace_lines]
+    next_traces = [
+        trace for trace in previous_traces if trace not in removed_trace_lines
+    ]
     next_message = {
         **message,
         "traces": next_traces,
@@ -1232,7 +1296,9 @@ def replay_transcript_to_ui_messages(
             active_activity_segment_id = segment_id
         return segment_id
 
-    def _turn_fields(rec: dict[str, Any], fallback_phase: str | None = None) -> dict[str, Any]:
+    def _turn_fields(
+        rec: dict[str, Any], fallback_phase: str | None = None
+    ) -> dict[str, Any]:
         fields: dict[str, Any] = {}
         turn_id = rec.get("turn_id")
         if isinstance(turn_id, str) and turn_id:
@@ -1311,7 +1377,8 @@ def replay_transcript_to_ui_messages(
                     **candidate,
                     "reasoning": (str(candidate.get("reasoning") or "")) + chunk,
                     "reasoningStreaming": True,
-                    "activitySegmentId": candidate.get("activitySegmentId") or _ensure_activity_segment(),
+                    "activitySegmentId": candidate.get("activitySegmentId")
+                    or _ensure_activity_segment(),
                     **turn_fields,
                 }
                 return
@@ -1320,7 +1387,8 @@ def replay_transcript_to_ui_messages(
                     **candidate,
                     "reasoning": chunk,
                     "reasoningStreaming": True,
-                    "activitySegmentId": candidate.get("activitySegmentId") or _ensure_activity_segment(),
+                    "activitySegmentId": candidate.get("activitySegmentId")
+                    or _ensure_activity_segment(),
                     **turn_fields,
                 }
                 return
@@ -1423,7 +1491,10 @@ def replay_transcript_to_ui_messages(
 
     def stamp_latency(latency_ms: int) -> None:
         for i in range(len(messages) - 1, -1, -1):
-            if messages[i].get("role") == "assistant" and messages[i].get("kind") != "trace":
+            if (
+                messages[i].get("role") == "assistant"
+                and messages[i].get("kind") != "trace"
+            ):
                 messages[i] = {
                     **messages[i],
                     "latencyMs": latency_ms,
@@ -1457,7 +1528,9 @@ def replay_transcript_to_ui_messages(
         segment: str | None,
         edits: list[dict[str, Any]],
     ) -> int | None:
-        incoming_keys = {_file_edit_key(edit) for edit in edits if isinstance(edit, dict)}
+        incoming_keys = {
+            _file_edit_key(edit) for edit in edits if isinstance(edit, dict)
+        }
         for i in range(len(messages) - 1, -1, -1):
             candidate = messages[i]
             if candidate.get("role") == "user":
@@ -1469,7 +1542,10 @@ def replay_transcript_to_ui_messages(
             existing_edits = candidate.get("fileEdits")
             if isinstance(existing_edits, list):
                 for existing in existing_edits:
-                    if isinstance(existing, dict) and _file_edit_key(existing) in incoming_keys:
+                    if (
+                        isinstance(existing, dict)
+                        and _file_edit_key(existing) in incoming_keys
+                    ):
                         return i
             existing_tool_events = candidate.get("toolEvents")
             if isinstance(existing_tool_events, list):
@@ -1498,7 +1574,11 @@ def replay_transcript_to_ui_messages(
         target_index = find_file_edit_trace_index(segment, edits)
         if target_index is not None:
             last = messages[target_index]
-            segment = str(last.get("activitySegmentId") or segment or _new_activity_segment(activate=False))
+            segment = str(
+                last.get("activitySegmentId")
+                or segment
+                or _new_activity_segment(activate=False)
+            )
             active_file_edit_segment_id = segment
             last = _strip_covered_file_edit_tool_hints(last, edits)
         else:
@@ -1573,10 +1653,14 @@ def replay_transcript_to_ui_messages(
             if media_att:
                 row["media"] = media_att
                 if all(m.get("kind") == "image" for m in media_att):
-                    row["images"] = [{"url": m.get("url"), "name": m.get("name")} for m in media_att]
+                    row["images"] = [
+                        {"url": m.get("url"), "name": m.get("name")} for m in media_att
+                    ]
             cli_apps = rec.get("cli_apps")
             if isinstance(cli_apps, list) and cli_apps:
-                row["cliApps"] = [dict(app) for app in cli_apps if isinstance(app, dict)]
+                row["cliApps"] = [
+                    dict(app) for app in cli_apps if isinstance(app, dict)
+                ]
             mcp_presets = rec.get("mcp_presets")
             if isinstance(mcp_presets, list) and mcp_presets:
                 row["mcpPresets"] = [
@@ -1603,7 +1687,11 @@ def replay_transcript_to_ui_messages(
                 continue
             close_activity_for_answer()
             turn_fields = _turn_fields(rec, "answer")
-            adopted = find_active_placeholder(messages, turn_fields) if buffer_message_id is None else None
+            adopted = (
+                find_active_placeholder(messages, turn_fields)
+                if buffer_message_id is None
+                else None
+            )
             if buffer_message_id is None:
                 if adopted:
                     buffer_message_id = adopted
@@ -1694,12 +1782,16 @@ def replay_transcript_to_ui_messages(
                 if not isinstance(line, str) or not line:
                     continue
                 close_file_edit_phase_before_activity()
-                attach_reasoning_chunk(messages, line, idx, _turn_fields(rec, "reasoning"))
+                attach_reasoning_chunk(
+                    messages, line, idx, _turn_fields(rec, "reasoning")
+                )
                 close_reasoning(messages)
                 continue
             if kind in ("tool_hint", "progress"):
                 structured_events = _normalize_tool_events(rec.get("tool_events"))
-                visible_structured_events = _filter_covered_file_edit_tool_events(messages, structured_events)
+                visible_structured_events = _filter_covered_file_edit_tool_events(
+                    messages, structured_events
+                )
                 structured = tool_trace_lines_from_events(visible_structured_events)
                 text = rec.get("text")
                 if structured:
@@ -1723,7 +1815,9 @@ def replay_transcript_to_ui_messages(
                 ):
                     prev_traces = list(last.get("traces") or [last.get("content")])
                     if structured:
-                        merged_traces, added = _merge_unique_tool_trace_lines(prev_traces, structured)
+                        merged_traces, added = _merge_unique_tool_trace_lines(
+                            prev_traces, structured
+                        )
                         if not added and not visible_structured_events:
                             continue
                     else:
@@ -1732,9 +1826,13 @@ def replay_transcript_to_ui_messages(
                         **last,
                         "traces": merged_traces,
                         "content": merged_traces[-1],
-                        "toolEvents": _merge_tool_events(last.get("toolEvents"), visible_structured_events)
-                        if visible_structured_events
-                        else last.get("toolEvents"),
+                        "toolEvents": (
+                            _merge_tool_events(
+                                last.get("toolEvents"), visible_structured_events
+                            )
+                            if visible_structured_events
+                            else last.get("toolEvents")
+                        ),
                         "activitySegmentId": last.get("activitySegmentId") or segment,
                         **_turn_fields(rec, "activity"),
                     }
@@ -1747,7 +1845,11 @@ def replay_transcript_to_ui_messages(
                             "kind": "trace",
                             "content": trace_lines[-1],
                             "traces": trace_lines,
-                            **({"toolEvents": visible_structured_events} if visible_structured_events else {}),
+                            **(
+                                {"toolEvents": visible_structured_events}
+                                if visible_structured_events
+                                else {}
+                            ),
                             "activitySegmentId": segment,
                             **_turn_fields(rec, "activity"),
                             "createdAt": _ts_base + idx,
@@ -1762,7 +1864,9 @@ def replay_transcript_to_ui_messages(
             media: list[dict[str, Any]] = []
             raw_media = rec.get("media")
             raw_media_list = raw_media if isinstance(raw_media, list) else []
-            media_paths = [path for path in raw_media_list if isinstance(path, str) and path]
+            media_paths = [
+                path for path in raw_media_list if isinstance(path, str) and path
+            ]
             if media_paths and augment_assistant_media is not None:
                 media = augment_assistant_media(media_paths)
             if not media and (not media_paths or augment_assistant_media is None):
@@ -1843,7 +1947,9 @@ def build_webui_thread_response(
         lines = read_transcript_lines(session_key)
     if not lines:
         return None
-    lines = inject_missing_user_events_from_session(session_key, lines, session_messages)
+    lines = inject_missing_user_events_from_session(
+        session_key, lines, session_messages
+    )
     fork_boundary = fork_boundary_message_count(lines)
     msgs = replay_transcript_to_ui_messages(
         lines,
