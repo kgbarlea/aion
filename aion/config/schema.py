@@ -63,6 +63,13 @@ class TranscriptionConfig(Base):
     max_upload_mb: int = Field(default=25, ge=1, le=100)
 
 
+class SelfModificationConfig(Base):
+    """Self-modification configuration for Dream memory consolidation."""
+
+    enable: bool = False  # Allow agent to modify files outside skills/ directory
+    require_review: bool = True  # Require user review before applying self-modifications
+
+
 class DreamConfig(Base):
     """Dream memory consolidation configuration."""
 
@@ -80,6 +87,7 @@ class DreamConfig(Base):
     max_batch_size: int = Field(default=20, ge=1)  # Deprecated: no longer used
     max_iterations: int = Field(default=15, ge=1)  # Deprecated: no longer used
     annotate_line_ages: bool = True  # Deprecated: no longer used
+    self_modification: SelfModificationConfig = Field(default_factory=SelfModificationConfig)
 
     def build_schedule(self, timezone: str) -> CronSchedule:
         """Build the runtime schedule, preferring the legacy cron override if present."""
