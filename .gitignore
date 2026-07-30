@@ -1,108 +1,84 @@
-# Project-specific
-.worktrees/
-.worktree/
-.assets
-.docs
-.env
-.web
-.orion
-
-# Desktop app generated artifacts
-desktop/build/
-desktop/dist/
-desktop/node_modules/
-desktop/package-lock.json
-desktop/resources/aion-engine/
-
-# Claude / AI assistant artifacts
-docs/superpowers/
-docs/plans/
-
-# webui (monorepo frontend)
-webui/node_modules/
-webui/dist/
-webui/coverage/
-webui/.vite/
-*.tsbuildinfo
-
-# Python bytecode & caches
+```
+# Python
+__pycache__/
 *.pyc
 *.pyo
 *.pyd
-*.pyw
-*.pyz
-__pycache__/
-*.egg-info/
-*.egg
-.venv/
+*.py~
+*.py.class
+*.py.backup
+*.swp
+*.swo
+
+# Virtual environments
 venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.pytype/
-.dmypy.json
-dmypy.json
-.tox/
-.nox/
-.hypothesis/
+.venv/
+env/
+ENV/
+.ENV/
 
-# Build & packaging
-dist/
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build artifacts
 build/
-*.manifest
-*.spec
-pip-wheel-metadata/
-share/python-wheels/
+dist/
+*.egg
+*.egg-info/
+.eggs/
 
-# Test & coverage
+# Testing
 .coverage
-.coverage.*
+coverage/
 htmlcov/
-coverage.xml
-*.cover
+.noserc
+.pytest_cache/
+.tox/
 
-# Lock files (project policy)
-poetry.lock
-uv.lock
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+*.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Coverage
+.coverage*
+coverage.xml
+
+# Distribution / packaging
+.Python
+*.so
+*.zip
+*.tar.gz
+*.whl
+
+# MyPy
+.mypy_cache/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-
-# Windows
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-
-# Linux
-.directory
-
-# Editors & IDEs (local workspace / user settings)
-.vscode/
-.cursor/
-.idea/
-.fleet/
-*.code-workspace
-*.sublime-project
-*.sublime-workspace
-*.swp
-*.swo
-*~
-nano.*.save
-
-# Environment & secrets (keep examples tracked if needed)
-.env.*
-!.env.example
-
-# Logs & temp
-*.log
-logs/
-tmp/
-temp/
+# Temporary files
 *.tmp
-exp/
-.playwright-mcp/
+*~
+```
