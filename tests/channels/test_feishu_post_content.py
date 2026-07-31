@@ -1,13 +1,17 @@
 # Check optional Feishu dependencies before running tests
 try:
     from aion.channels import feishu
+
     FEISHU_AVAILABLE = getattr(feishu, "FEISHU_AVAILABLE", False)
 except ImportError:
     FEISHU_AVAILABLE = False
 
 if not FEISHU_AVAILABLE:
     import pytest
-    pytest.skip("Feishu dependencies not installed (lark-oapi)", allow_module_level=True)
+
+    pytest.skip(
+        "Feishu dependencies not installed (lark-oapi)", allow_module_level=True
+    )
 
 from aion.channels.feishu import FeishuChannel, _extract_post_content
 

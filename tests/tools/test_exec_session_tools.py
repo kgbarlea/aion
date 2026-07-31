@@ -132,7 +132,9 @@ def test_exec_rejects_unsupported_shell(tmp_path):
 def test_exec_can_continue_with_stdin(tmp_path):
     async def run() -> tuple[str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import sys; print('ready', flush=True); "
@@ -141,7 +143,9 @@ def test_exec_can_continue_with_stdin(tmp_path):
 
         initial = await exec_tool.execute(command=command, yield_time_ms=500)
         sid = _session_id(initial)
-        result = await stdin_tool.execute(session_id=sid, chars="ping\n", yield_time_ms=1000)
+        result = await stdin_tool.execute(
+            session_id=sid, chars="ping\n", yield_time_ms=1000
+        )
         return initial, result
 
     initial, result = asyncio.run(run())
@@ -156,7 +160,9 @@ def test_exec_can_continue_with_stdin(tmp_path):
 def test_write_stdin_can_close_stdin(tmp_path):
     async def run() -> tuple[str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import sys; print('ready', flush=True); "
@@ -183,7 +189,9 @@ def test_write_stdin_can_close_stdin(tmp_path):
 def test_write_stdin_can_terminate_session(tmp_path):
     async def run() -> tuple[str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=30, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=30, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import time; print('ready', flush=True); time.sleep(30)"
@@ -213,7 +221,9 @@ def test_write_stdin_can_terminate_session(tmp_path):
 def test_write_stdin_accepts_max_output_tokens_alias(tmp_path):
     async def run() -> tuple[str, str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import time; print('A' * 2000, flush=True); time.sleep(5)"
@@ -226,7 +236,9 @@ def test_write_stdin_accepts_max_output_tokens_alias(tmp_path):
             yield_time_ms=500,
             max_output_tokens=1000,
         )
-        cleanup = await stdin_tool.execute(session_id=sid, terminate=True, yield_time_ms=0)
+        cleanup = await stdin_tool.execute(
+            session_id=sid, terminate=True, yield_time_ms=0
+        )
         return initial, poll, cleanup
 
     initial, poll, cleanup = asyncio.run(run())
@@ -238,7 +250,9 @@ def test_write_stdin_accepts_max_output_tokens_alias(tmp_path):
 def test_write_stdin_preserves_completed_session_output_until_polled(tmp_path):
     async def run() -> tuple[str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import time; print('ready', flush=True); "
@@ -261,7 +275,9 @@ def test_write_stdin_preserves_completed_session_output_until_polled(tmp_path):
 def test_write_stdin_can_wait_for_expected_output(tmp_path):
     async def run() -> tuple[str, str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import time; print('booting', flush=True); "
@@ -276,7 +292,9 @@ def test_write_stdin_can_wait_for_expected_output(tmp_path):
             wait_timeout_ms=3000,
             yield_time_ms=0,
         )
-        cleanup = await stdin_tool.execute(session_id=sid, terminate=True, yield_time_ms=0)
+        cleanup = await stdin_tool.execute(
+            session_id=sid, terminate=True, yield_time_ms=0
+        )
         return initial, waited, cleanup
 
     initial, waited, cleanup = asyncio.run(run())
@@ -291,7 +309,9 @@ def test_write_stdin_can_wait_for_expected_output(tmp_path):
 def test_write_stdin_wait_for_reports_timeout_without_killing_session(tmp_path):
     async def run() -> tuple[str, str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
             "import time; print('booting', flush=True); time.sleep(5)"
@@ -305,7 +325,9 @@ def test_write_stdin_wait_for_reports_timeout_without_killing_session(tmp_path):
             wait_timeout_ms=200,
             yield_time_ms=0,
         )
-        cleanup = await stdin_tool.execute(session_id=sid, terminate=True, yield_time_ms=0)
+        cleanup = await stdin_tool.execute(
+            session_id=sid, terminate=True, yield_time_ms=0
+        )
         return initial, waited, cleanup
 
     initial, waited, cleanup = asyncio.run(run())
@@ -342,7 +364,9 @@ def test_write_stdin_reports_missing_session(tmp_path):
 def test_list_exec_sessions_reports_running_commands(tmp_path):
     async def run() -> tuple[str, str, str]:
         manager = ExecSessionManager()
-        exec_tool = ExecTool(working_dir=str(tmp_path), timeout=5, session_manager=manager)
+        exec_tool = ExecTool(
+            working_dir=str(tmp_path), timeout=5, session_manager=manager
+        )
         list_tool = ListExecSessionsTool(manager=manager)
         stdin_tool = WriteStdinTool(manager=manager)
         command = _python_command(
@@ -352,7 +376,9 @@ def test_list_exec_sessions_reports_running_commands(tmp_path):
         initial = await exec_tool.execute(command=command, yield_time_ms=500)
         sid = _session_id(initial)
         listing = await list_tool.execute()
-        cleanup = await stdin_tool.execute(session_id=sid, terminate=True, yield_time_ms=0)
+        cleanup = await stdin_tool.execute(
+            session_id=sid, terminate=True, yield_time_ms=0
+        )
         return sid, listing, cleanup
 
     sid, listing, cleanup = asyncio.run(run())

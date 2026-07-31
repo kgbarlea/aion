@@ -17,10 +17,14 @@ async def test_interactive_retry_wait_is_rendered_as_progress_even_when_progress
         metadata={"_retry_wait": True},
     )
 
-    async def fake_print(text: str, active_thinking: object | None, renderer=None) -> None:
+    async def fake_print(
+        text: str, active_thinking: object | None, renderer=None
+    ) -> None:
         calls.append((text, active_thinking))
 
-    with patch("aion.cli.commands._print_interactive_progress_line", side_effect=fake_print):
+    with patch(
+        "aion.cli.commands._print_interactive_progress_line", side_effect=fake_print
+    ):
         handled = await commands._maybe_print_interactive_progress(
             msg,
             thinking,
@@ -36,15 +40,22 @@ async def test_reasoning_displayed_when_show_reasoning_enabled():
     """Reasoning content should be displayed when show_reasoning is True."""
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=True,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=True,
     )
     msg = SimpleNamespace(
         content="Let me think about this...",
         metadata={"_progress": True, "_reasoning": True},
     )
 
-    with patch("aion.cli.commands._print_cli_reasoning", side_effect=lambda t, th, r=None: calls.append(t)):
-        handled = await commands._maybe_print_interactive_progress(msg, None, channels_config)
+    with patch(
+        "aion.cli.commands._print_cli_reasoning",
+        side_effect=lambda t, th, r=None: calls.append(t),
+    ):
+        handled = await commands._maybe_print_interactive_progress(
+            msg, None, channels_config
+        )
 
     assert handled is True
     assert calls == ["Let me think about this..."]
@@ -55,15 +66,22 @@ async def test_reasoning_delta_displayed_when_show_reasoning_enabled():
     """Streamed reasoning delta frames should use the reasoning renderer."""
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=True,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=True,
     )
     msg = SimpleNamespace(
         content="I should search first.",
         metadata={"_progress": True, "_reasoning_delta": True},
     )
 
-    with patch("aion.cli.commands._print_cli_reasoning", side_effect=lambda t, th, r=None: calls.append(t)):
-        handled = await commands._maybe_print_interactive_progress(msg, None, channels_config)
+    with patch(
+        "aion.cli.commands._print_cli_reasoning",
+        side_effect=lambda t, th, r=None: calls.append(t),
+    ):
+        handled = await commands._maybe_print_interactive_progress(
+            msg, None, channels_config
+        )
 
     assert handled is True
     assert calls == ["I should search first."]
@@ -73,11 +91,16 @@ async def test_reasoning_delta_displayed_when_show_reasoning_enabled():
 async def test_reasoning_delta_buffers_until_sentence_boundary():
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=True,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=True,
     )
     reasoning_buffer = commands._ReasoningBuffer()
 
-    with patch("aion.cli.commands._print_cli_reasoning", side_effect=lambda t, th, r=None: calls.append(t)):
+    with patch(
+        "aion.cli.commands._print_cli_reasoning",
+        side_effect=lambda t, th, r=None: calls.append(t),
+    ):
         first = await commands._maybe_print_interactive_progress(
             SimpleNamespace(
                 content="The",
@@ -106,11 +129,16 @@ async def test_reasoning_delta_buffers_until_sentence_boundary():
 async def test_reasoning_end_flushes_buffered_delta():
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=True,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=True,
     )
     reasoning_buffer = commands._ReasoningBuffer()
 
-    with patch("aion.cli.commands._print_cli_reasoning", side_effect=lambda t, th, r=None: calls.append(t)):
+    with patch(
+        "aion.cli.commands._print_cli_reasoning",
+        side_effect=lambda t, th, r=None: calls.append(t),
+    ):
         delta = await commands._maybe_print_interactive_progress(
             SimpleNamespace(
                 content="The user asked",
@@ -139,7 +167,9 @@ async def test_reasoning_end_flushes_buffered_delta():
 async def test_reasoning_hidden_when_show_reasoning_disabled():
     """Reasoning content should be suppressed when show_reasoning is False."""
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=False,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=False,
     )
     msg = SimpleNamespace(
         content="Let me think about this...",
@@ -147,7 +177,9 @@ async def test_reasoning_hidden_when_show_reasoning_disabled():
     )
 
     with patch("aion.cli.commands._print_cli_reasoning") as mock_reasoning:
-        handled = await commands._maybe_print_interactive_progress(msg, None, channels_config)
+        handled = await commands._maybe_print_interactive_progress(
+            msg, None, channels_config
+        )
 
     assert handled is True
     mock_reasoning.assert_not_called()
@@ -158,7 +190,9 @@ async def test_non_reasoning_progress_not_affected_by_show_reasoning():
     """Regular progress lines should display regardless of show_reasoning."""
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=True, send_tool_hints=False, show_reasoning=False,
+        send_progress=True,
+        send_tool_hints=False,
+        show_reasoning=False,
     )
     msg = SimpleNamespace(
         content="working on it...",
@@ -168,8 +202,12 @@ async def test_non_reasoning_progress_not_affected_by_show_reasoning():
     async def fake_print(text: str, thinking=None, renderer=None):
         calls.append(text)
 
-    with patch("aion.cli.commands._print_interactive_progress_line", side_effect=fake_print):
-        handled = await commands._maybe_print_interactive_progress(msg, None, channels_config)
+    with patch(
+        "aion.cli.commands._print_interactive_progress_line", side_effect=fake_print
+    ):
+        handled = await commands._maybe_print_interactive_progress(
+            msg, None, channels_config
+        )
 
     assert handled is True
     assert calls == ["working on it..."]
@@ -181,7 +219,9 @@ async def test_reasoning_shown_when_send_progress_disabled():
     of `send_progress` — the two knobs are orthogonal."""
     calls: list[str] = []
     channels_config = SimpleNamespace(
-        send_progress=False, send_tool_hints=False, show_reasoning=True,
+        send_progress=False,
+        send_tool_hints=False,
+        show_reasoning=True,
     )
     msg = SimpleNamespace(
         content="Let me think about this...",
@@ -192,7 +232,9 @@ async def test_reasoning_shown_when_send_progress_disabled():
         "aion.cli.commands._print_cli_reasoning",
         side_effect=lambda t, th, r=None: calls.append(t),
     ):
-        handled = await commands._maybe_print_interactive_progress(msg, None, channels_config)
+        handled = await commands._maybe_print_interactive_progress(
+            msg, None, channels_config
+        )
 
     assert handled is True
     assert calls == ["Let me think about this..."]

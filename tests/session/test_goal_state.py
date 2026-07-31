@@ -41,14 +41,24 @@ def test_runtime_lines_include_objective_when_active():
 
 
 def test_runtime_lines_read_legacy_thread_goal_key():
-    meta = {"thread_goal": {"status": "active", "objective": "Legacy key.", "ui_summary": "L"}}
+    meta = {
+        "thread_goal": {
+            "status": "active",
+            "objective": "Legacy key.",
+            "ui_summary": "L",
+        }
+    }
     lines = goal_state_runtime_lines(meta)
     assert "Legacy key." in lines
 
 
 def test_goal_state_key_takes_precedence_over_legacy():
     meta = {
-        GOAL_STATE_KEY: {"status": "active", "objective": "New key wins.", "ui_summary": "n"},
+        GOAL_STATE_KEY: {
+            "status": "active",
+            "objective": "New key wins.",
+            "ui_summary": "n",
+        },
         "thread_goal": {"status": "active", "objective": "Ignored.", "ui_summary": "o"},
     }
     lines = goal_state_runtime_lines(meta)
@@ -73,7 +83,9 @@ def test_parse_goal_state_accepts_json_string():
 def test_goal_state_ws_blob_inactive_when_missing_or_completed():
     assert goal_state_ws_blob(None) == {"active": False}
     assert goal_state_ws_blob({}) == {"active": False}
-    assert goal_state_ws_blob({GOAL_STATE_KEY: {"status": "completed", "objective": "x"}}) == {
+    assert goal_state_ws_blob(
+        {GOAL_STATE_KEY: {"status": "completed", "objective": "x"}}
+    ) == {
         "active": False,
     }
 
@@ -96,7 +108,12 @@ def test_goal_state_ws_blob_active_shape():
 def test_sustained_goal_active_false_when_missing_or_completed():
     assert sustained_goal_active(None) is False
     assert sustained_goal_active({}) is False
-    assert sustained_goal_active({GOAL_STATE_KEY: {"status": "completed", "objective": "x"}}) is False
+    assert (
+        sustained_goal_active(
+            {GOAL_STATE_KEY: {"status": "completed", "objective": "x"}}
+        )
+        is False
+    )
 
 
 def test_sustained_goal_active_true_when_active():

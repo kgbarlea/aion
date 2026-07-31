@@ -6,12 +6,16 @@ import pytest
 # Check optional msteams dependencies before running tests
 try:
     from aion.channels import msteams
+
     MSTEAMS_AVAILABLE = getattr(msteams, "MSTEAMS_AVAILABLE", False)
 except ImportError:
     MSTEAMS_AVAILABLE = False
 
 if not MSTEAMS_AVAILABLE:
-    pytest.skip("MSTeams dependencies not installed (PyJWT, cryptography). Run: pip install aion-ai[msteams]", allow_module_level=True)
+    pytest.skip(
+        "MSTeams dependencies not installed (PyJWT, cryptography). Run: pip install aion-ai[msteams]",
+        allow_module_level=True,
+    )
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -76,7 +80,9 @@ def make_channel(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_handle_activity_personal_message_publishes_and_stores_ref(make_channel, tmp_path):
+async def test_handle_activity_personal_message_publishes_and_stores_ref(
+    make_channel, tmp_path
+):
     ch = make_channel()
 
     activity = {
@@ -113,16 +119,22 @@ async def test_handle_activity_personal_message_publishes_and_stores_ref(make_ch
     assert msg.metadata["msteams"]["conversation_id"] == "conv-123"
     assert "conv-123" in ch._conversation_refs
 
-    saved = json.loads((tmp_path / "state" / "msteams_conversations.json").read_text(encoding="utf-8"))
+    saved = json.loads(
+        (tmp_path / "state" / "msteams_conversations.json").read_text(encoding="utf-8")
+    )
     assert saved["conv-123"]["conversation_id"] == "conv-123"
     assert saved["conv-123"]["tenant_id"] == "tenant-id"
     saved_meta = json.loads(
-        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(encoding="utf-8"),
+        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(
+            encoding="utf-8"
+        ),
     )
     assert float(saved_meta["conv-123"]["updated_at"]) > 0
 
 
-def test_init_prunes_stale_and_unsupported_conversation_refs(make_channel, tmp_path, monkeypatch):
+def test_init_prunes_stale_and_unsupported_conversation_refs(
+    make_channel, tmp_path, monkeypatch
+):
     now = 1_800_000_000.0
     monkeypatch.setattr(msteams_module.time, "time", lambda: now)
 
@@ -190,12 +202,16 @@ def test_default_trusted_service_urls_cover_official_teams_clouds(make_channel):
     ch = make_channel()
 
     assert ch._is_trusted_service_url("https://smba.trafficmanager.net/amer/")
-    assert ch._is_trusted_service_url("https://smba.infra.gcc.teams.microsoft.com/amer/")
+    assert ch._is_trusted_service_url(
+        "https://smba.infra.gcc.teams.microsoft.com/amer/"
+    )
     assert ch._is_trusted_service_url("https://smba.infra.gov.teams.microsoft.us/amer/")
     assert ch._is_trusted_service_url("https://smba.infra.dod.teams.microsoft.us/amer/")
     assert ch._is_trusted_service_url("https://westus-api.botframework.com/")
     assert not ch._is_trusted_service_url("http://smba.trafficmanager.net/amer/")
-    assert not ch._is_trusted_service_url("https://smba.trafficmanager.net.evil.example/")
+    assert not ch._is_trusted_service_url(
+        "https://smba.trafficmanager.net.evil.example/"
+    )
 
 
 def test_save_prunes_unsupported_conversation_refs(make_channel, tmp_path, monkeypatch):
@@ -228,10 +244,14 @@ def test_save_prunes_unsupported_conversation_refs(make_channel, tmp_path, monke
 
     assert set(ch._conversation_refs.keys()) == {"conv-valid"}
 
-    saved = json.loads((tmp_path / "state" / "msteams_conversations.json").read_text(encoding="utf-8"))
+    saved = json.loads(
+        (tmp_path / "state" / "msteams_conversations.json").read_text(encoding="utf-8")
+    )
     assert set(saved.keys()) == {"conv-valid"}
     saved_meta = json.loads(
-        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(encoding="utf-8"),
+        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(
+            encoding="utf-8"
+        ),
     )
     assert set(saved_meta.keys()) == {"conv-valid"}
 
@@ -343,7 +363,9 @@ def test_init_without_meta_keeps_legacy_refs_alive(make_channel, tmp_path, monke
     assert not (state_dir / msteams_module.MSTEAMS_REF_META_FILENAME).exists()
 
 
-def test_save_uses_atomic_replace_and_keeps_existing_file_on_replace_error(make_channel, tmp_path, monkeypatch):
+def test_save_uses_atomic_replace_and_keeps_existing_file_on_replace_error(
+    make_channel, tmp_path, monkeypatch
+):
     ch = make_channel()
     refs_path = tmp_path / "state" / "msteams_conversations.json"
     refs_path.write_text(
@@ -510,7 +532,9 @@ async def test_handle_activity_mention_only_uses_default_response(make_channel):
 
 
 @pytest.mark.asyncio
-async def test_handle_activity_mention_only_ignores_when_response_disabled(make_channel):
+async def test_handle_activity_mention_only_ignores_when_response_disabled(
+    make_channel,
+):
     ch = make_channel(mentionOnlyResponse="   ")
 
     activity = {
@@ -568,7 +592,9 @@ def test_sanitize_inbound_text_normalizes_nbsp_entities(make_channel):
     assert ch._sanitize_inbound_text(activity) == "Hello from Teams"
 
 
-def test_sanitize_inbound_text_normalizes_reply_wrapper_without_reply_metadata(make_channel):
+def test_sanitize_inbound_text_normalizes_reply_wrapper_without_reply_metadata(
+    make_channel,
+):
     ch = make_channel()
 
     activity = {
@@ -591,7 +617,10 @@ def test_sanitize_inbound_text_structures_reply_quote_prefix(make_channel):
         "channelData": {"messageType": "reply"},
     }
 
-    assert ch._sanitize_inbound_text(activity) == "User is replying to: Bob Smith\nUser reply: actual reply text"
+    assert (
+        ch._sanitize_inbound_text(activity)
+        == "User is replying to: Bob Smith\nUser reply: actual reply text"
+    )
 
 
 def test_sanitize_inbound_text_structures_live_reply_wrapper_shape(make_channel):
@@ -609,7 +638,9 @@ def test_sanitize_inbound_text_structures_live_reply_wrapper_shape(make_channel)
     )
 
 
-def test_normalize_teams_reply_quote_leaves_plain_text_test_phrase_untouched(make_channel):
+def test_normalize_teams_reply_quote_leaves_plain_text_test_phrase_untouched(
+    make_channel,
+):
     ch = make_channel()
 
     text = "Normal message ending with Reply with quote test"
@@ -639,7 +670,9 @@ def test_sanitize_inbound_text_structures_multiline_reply_wrapper_shape(make_cha
     )
 
 
-def test_sanitize_inbound_text_structures_exact_live_crlf_reply_wrapper_shape(make_channel):
+def test_sanitize_inbound_text_structures_exact_live_crlf_reply_wrapper_shape(
+    make_channel,
+):
     ch = make_channel()
 
     activity = {
@@ -679,7 +712,9 @@ async def test_get_access_token_uses_configured_tenant(make_channel):
 
 
 @pytest.mark.asyncio
-async def test_send_posts_to_conversation_with_reply_to_id_when_reply_in_thread_enabled(make_channel):
+async def test_send_posts_to_conversation_with_reply_to_id_when_reply_in_thread_enabled(
+    make_channel,
+):
     ch = make_channel(replyInThread=True)
     fake_http = FakeHttpClient()
     ch._http = fake_http
@@ -691,18 +726,25 @@ async def test_send_posts_to_conversation_with_reply_to_id_when_reply_in_thread_
         activity_id="activity-1",
     )
 
-    await ch.send(OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text"))
+    await ch.send(
+        OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text")
+    )
 
     assert len(fake_http.calls) == 1
     url, kwargs = fake_http.calls[0]
-    assert url == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    assert (
+        url
+        == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    )
     assert kwargs["headers"]["Authorization"] == "Bearer tok"
     assert kwargs["json"]["text"] == "Reply text"
     assert kwargs["json"]["replyToId"] == "activity-1"
 
 
 @pytest.mark.asyncio
-async def test_send_success_refreshes_updated_at_and_persists_meta(make_channel, tmp_path, monkeypatch):
+async def test_send_success_refreshes_updated_at_and_persists_meta(
+    make_channel, tmp_path, monkeypatch
+):
     now = {"value": 1_800_000_000.0}
     monkeypatch.setattr(msteams_module.time, "time", lambda: now["value"])
 
@@ -719,11 +761,15 @@ async def test_send_success_refreshes_updated_at_and_persists_meta(make_channel,
     )
 
     now["value"] += 5
-    await ch.send(OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text"))
+    await ch.send(
+        OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text")
+    )
 
     assert ch._conversation_refs["conv-123"].updated_at == now["value"]
     saved_meta = json.loads(
-        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(encoding="utf-8"),
+        (tmp_path / "state" / msteams_module.MSTEAMS_REF_META_FILENAME).read_text(
+            encoding="utf-8"
+        ),
     )
     assert saved_meta["conv-123"]["updated_at"] == now["value"]
 
@@ -741,18 +787,25 @@ async def test_send_posts_to_conversation_when_thread_reply_disabled(make_channe
         activity_id="activity-1",
     )
 
-    await ch.send(OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text"))
+    await ch.send(
+        OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text")
+    )
 
     assert len(fake_http.calls) == 1
     url, kwargs = fake_http.calls[0]
-    assert url == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    assert (
+        url
+        == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    )
     assert kwargs["headers"]["Authorization"] == "Bearer tok"
     assert kwargs["json"]["text"] == "Reply text"
     assert "replyToId" not in kwargs["json"]
 
 
 @pytest.mark.asyncio
-async def test_send_posts_to_conversation_when_thread_reply_enabled_but_no_activity_id(make_channel):
+async def test_send_posts_to_conversation_when_thread_reply_enabled_but_no_activity_id(
+    make_channel,
+):
     ch = make_channel(replyInThread=True)
     fake_http = FakeHttpClient()
     ch._http = fake_http
@@ -764,11 +817,16 @@ async def test_send_posts_to_conversation_when_thread_reply_enabled_but_no_activ
         activity_id=None,
     )
 
-    await ch.send(OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text"))
+    await ch.send(
+        OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text")
+    )
 
     assert len(fake_http.calls) == 1
     url, kwargs = fake_http.calls[0]
-    assert url == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    assert (
+        url
+        == "https://smba.trafficmanager.net/amer/v3/conversations/conv-123/activities"
+    )
     assert kwargs["headers"]["Authorization"] == "Bearer tok"
     assert kwargs["json"]["text"] == "Reply text"
     assert "replyToId" not in kwargs["json"]
@@ -780,7 +838,9 @@ async def test_send_raises_when_conversation_ref_missing(make_channel):
     ch._http = FakeHttpClient()
 
     with pytest.raises(RuntimeError, match="conversation ref not found"):
-        await ch.send(OutboundMessage(channel="msteams", chat_id="missing", content="Reply text"))
+        await ch.send(
+            OutboundMessage(channel="msteams", chat_id="missing", content="Reply text")
+        )
 
 
 @pytest.mark.asyncio
@@ -797,7 +857,11 @@ async def test_send_rejects_untrusted_service_url_before_bearer_post(make_channe
     )
 
     with pytest.raises(RuntimeError, match="untrusted service_url"):
-        await ch.send(OutboundMessage(channel="msteams", chat_id="conv-poison", content="Reply text"))
+        await ch.send(
+            OutboundMessage(
+                channel="msteams", chat_id="conv-poison", content="Reply text"
+            )
+        )
 
     assert fake_http.calls == []
 
@@ -815,7 +879,9 @@ async def test_send_raises_delivery_failures_for_retry(make_channel):
     )
 
     with pytest.raises(RuntimeError, match="boom"):
-        await ch.send(OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text"))
+        await ch.send(
+            OutboundMessage(channel="msteams", chat_id="conv-123", content="Reply text")
+        )
 
 
 def _make_test_rsa_jwk(kid: str = "test-kid"):
@@ -891,7 +957,9 @@ async def test_validate_inbound_auth_rejects_missing_bearer_token(make_channel):
     ch = make_channel(validateInboundAuth=True)
 
     with pytest.raises(ValueError, match="missing bearer token"):
-        await ch._validate_inbound_auth("", {"serviceUrl": "https://smba.trafficmanager.net/amer/tenant/"})
+        await ch._validate_inbound_auth(
+            "", {"serviceUrl": "https://smba.trafficmanager.net/amer/tenant/"}
+        )
 
 
 @pytest.mark.asyncio
@@ -899,7 +967,9 @@ async def test_start_logs_install_hint_when_pyjwt_missing(make_channel, monkeypa
     ch = make_channel()
     errors = []
     monkeypatch.setattr(msteams_module, "MSTEAMS_AVAILABLE", False)
-    monkeypatch.setattr(ch.logger, "error", lambda message, *args: errors.append(message.format(*args)))
+    monkeypatch.setattr(
+        ch.logger, "error", lambda message, *args: errors.append(message.format(*args))
+    )
 
     await ch.start()
 

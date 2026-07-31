@@ -23,7 +23,9 @@ async def test_subagent_forwards_resolver_to_agent_run_spec(tmp_path: Path) -> N
     )
 
     mgr.runner.run = AsyncMock(
-        return_value=AgentRunResult(final_content="ok", messages=[], stop_reason="completed")
+        return_value=AgentRunResult(
+            final_content="ok", messages=[], stop_reason="completed"
+        )
     )
     mgr._announce_result = AsyncMock()
 

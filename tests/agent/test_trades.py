@@ -38,14 +38,16 @@ def test_trade_stats(tmp_path):
     store = MemoryStore(tmp_path)
 
     for i in range(3):
-        store.record_trade({
-            "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "instrument": "BTCUSD",
-            "entry_price": 100 + i,
-            "exit_price": 101 + i,
-            "pnl": 1.0 + i,
-            "size": 1,
-        })
+        store.record_trade(
+            {
+                "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "instrument": "BTCUSD",
+                "entry_price": 100 + i,
+                "exit_price": 101 + i,
+                "pnl": 1.0 + i,
+                "size": 1,
+            }
+        )
 
     stats = store.trade_stats(instrument="BTCUSD")
     assert stats["count"] >= 3
@@ -57,8 +59,18 @@ def test_cmd_trade_record_and_history(tmp_path, monkeypatch):
     store = MemoryStore(tmp_path)
 
     # simulate CLI JSON input
-    raw = json.dumps({"instrument": "XAUUSD", "entry_price": 1900, "exit_price": 1910, "pnl": 10})
-    tid = store.record_trade({"ts": datetime.now().strftime("%Y-%m-%d %H:%M"), "instrument": "XAUUSD", "entry_price": 1900, "exit_price": 1910, "pnl": 10})
+    raw = json.dumps(
+        {"instrument": "XAUUSD", "entry_price": 1900, "exit_price": 1910, "pnl": 10}
+    )
+    tid = store.record_trade(
+        {
+            "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "instrument": "XAUUSD",
+            "entry_price": 1900,
+            "exit_price": 1910,
+            "pnl": 10,
+        }
+    )
     assert tid > 0
 
     results = store.search_trades(instrument="XAUUSD", max_results=5)

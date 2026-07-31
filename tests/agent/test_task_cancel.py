@@ -25,11 +25,15 @@ def _make_loop(*, tools_config=None):
     workspace = MagicMock()
     workspace.__truediv__ = MagicMock(return_value=MagicMock())
 
-    with patch("aion.agent.loop.ContextBuilder"), \
-         patch("aion.agent.loop.SessionManager"), \
-         patch("aion.agent.loop.SubagentManager") as mock_sub_mgr:
+    with (
+        patch("aion.agent.loop.ContextBuilder"),
+        patch("aion.agent.loop.SessionManager"),
+        patch("aion.agent.loop.SubagentManager") as mock_sub_mgr,
+    ):
         mock_sub_mgr.return_value.cancel_by_session = AsyncMock(return_value=0)
-        loop = AgentLoop(bus=bus, provider=provider, workspace=workspace, tools_config=tools_config)
+        loop = AgentLoop(
+            bus=bus, provider=provider, workspace=workspace, tools_config=tools_config
+        )
     return loop, bus
 
 
@@ -41,8 +45,12 @@ class TestHandleStop:
         from aion.command.router import CommandContext
 
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="test", sender_id="u1", chat_id="c1", content="/stop")
-        ctx = CommandContext(msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop)
+        msg = InboundMessage(
+            channel="test", sender_id="u1", chat_id="c1", content="/stop"
+        )
+        ctx = CommandContext(
+            msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop
+        )
         out = await cmd_stop(ctx)
         assert "No active task" in out.content
 
@@ -66,8 +74,12 @@ class TestHandleStop:
         await asyncio.sleep(0)
         loop._active_tasks["test:c1"] = [task]
 
-        msg = InboundMessage(channel="test", sender_id="u1", chat_id="c1", content="/stop")
-        ctx = CommandContext(msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop)
+        msg = InboundMessage(
+            channel="test", sender_id="u1", chat_id="c1", content="/stop"
+        )
+        ctx = CommandContext(
+            msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop
+        )
         out = await cmd_stop(ctx)
 
         assert cancelled.is_set()
@@ -93,8 +105,12 @@ class TestHandleStop:
         await asyncio.sleep(0)
         loop._active_tasks["test:c1"] = tasks
 
-        msg = InboundMessage(channel="test", sender_id="u1", chat_id="c1", content="/stop")
-        ctx = CommandContext(msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop)
+        msg = InboundMessage(
+            channel="test", sender_id="u1", chat_id="c1", content="/stop"
+        )
+        ctx = CommandContext(
+            msg=msg, session=None, key=msg.session_key, raw="/stop", loop=loop
+        )
         out = await cmd_stop(ctx)
 
         assert all(e.is_set() for e in events)
@@ -106,7 +122,9 @@ class TestDispatch:
         from aion.agent.tools.shell import ExecToolConfig
         from aion.config.schema import ToolsConfig
 
-        loop, _bus = _make_loop(tools_config=ToolsConfig(exec=ExecToolConfig(enable=False)))
+        loop, _bus = _make_loop(
+            tools_config=ToolsConfig(exec=ExecToolConfig(enable=False))
+        )
 
         assert loop.tools.get("exec") is None
 
@@ -115,7 +133,9 @@ class TestDispatch:
         from aion.bus.events import InboundMessage, OutboundMessage
 
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="test", sender_id="u1", chat_id="c1", content="hello")
+        msg = InboundMessage(
+            channel="test", sender_id="u1", chat_id="c1", content="hello"
+        )
         loop._process_message = AsyncMock(
             return_value=OutboundMessage(channel="test", chat_id="c1", content="hi")
         )
@@ -243,7 +263,9 @@ class TestSubagentCancellation:
         assert await mgr.cancel_by_session("nonexistent") == 0
 
     @pytest.mark.asyncio
-    async def test_subagent_preserves_reasoning_fields_in_tool_turn(self, monkeypatch, tmp_path):
+    async def test_subagent_preserves_reasoning_fields_in_tool_turn(
+        self, monkeypatch, tmp_path
+    ):
         from aion.agent.subagent import SubagentManager
         from aion.bus.queue import MessageBus
         from aion.providers.base import LLMResponse, ToolCallRequest
@@ -261,12 +283,17 @@ class TestSubagentCancellation:
             if call_count["n"] == 1:
                 return LLMResponse(
                     content="thinking",
-                    tool_calls=[ToolCallRequest(id="call_1", name="list_dir", arguments={"path": "."})],
+                    tool_calls=[
+                        ToolCallRequest(
+                            id="call_1", name="list_dir", arguments={"path": "."}
+                        )
+                    ],
                     reasoning_content="hidden reasoning",
                     thinking_blocks=[{"type": "thinking", "thinking": "step"}],
                 )
             captured_second_call[:] = messages
             return LLMResponse(content="done", tool_calls=[])
+
         provider.chat_with_retry = scripted_chat_with_retry
         mgr = SubagentManager(
             provider=provider,
@@ -278,19 +305,32 @@ class TestSubagentCancellation:
         async def fake_execute(self, **kwargs):
             return "tool result"
 
-        monkeypatch.setattr("aion.agent.tools.filesystem.ListDirTool.execute", fake_execute)
+        monkeypatch.setattr(
+            "aion.agent.tools.filesystem.ListDirTool.execute", fake_execute
+        )
 
         from aion.agent.subagent import SubagentStatus
-        status = SubagentStatus(task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic())
-        await mgr._run_subagent("sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status)
+
+        status = SubagentStatus(
+            task_id="sub-1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
+        await mgr._run_subagent(
+            "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status
+        )
 
         assistant_messages = [
-            msg for msg in captured_second_call
+            msg
+            for msg in captured_second_call
             if msg.get("role") == "assistant" and msg.get("tool_calls")
         ]
         assert len(assistant_messages) == 1
         assert assistant_messages[0]["reasoning_content"] == "hidden reasoning"
-        assert assistant_messages[0]["thinking_blocks"] == [{"type": "thinking", "thinking": "step"}]
+        assert assistant_messages[0]["thinking_blocks"] == [
+            {"type": "thinking", "thinking": "step"}
+        ]
 
     @pytest.mark.asyncio
     async def test_subagent_exec_tool_not_registered_when_disabled(self, tmp_path):
@@ -323,14 +363,24 @@ class TestSubagentCancellation:
         mgr.runner.run = AsyncMock(side_effect=fake_run)
 
         from aion.agent.subagent import SubagentStatus
-        status = SubagentStatus(task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic())
-        await mgr._run_subagent("sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status)
+
+        status = SubagentStatus(
+            task_id="sub-1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
+        await mgr._run_subagent(
+            "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status
+        )
 
         mgr.runner.run.assert_awaited_once()
         mgr._announce_result.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_subagent_announces_error_when_tool_execution_fails(self, monkeypatch, tmp_path):
+    async def test_subagent_announces_error_when_tool_execution_fails(
+        self, monkeypatch, tmp_path
+    ):
         from aion.agent.subagent import SubagentManager
         from aion.bus.queue import MessageBus
         from aion.providers.base import LLMResponse, ToolCallRequest
@@ -338,10 +388,16 @@ class TestSubagentCancellation:
         bus = MessageBus()
         provider = MagicMock()
         provider.get_default_model.return_value = "test-model"
-        provider.chat_with_retry = AsyncMock(return_value=LLMResponse(
-            content="thinking",
-            tool_calls=[ToolCallRequest(id="call_1", name="list_dir", arguments={"path": "."})],
-        ))
+        provider.chat_with_retry = AsyncMock(
+            return_value=LLMResponse(
+                content="thinking",
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_1", name="list_dir", arguments={"path": "."}
+                    )
+                ],
+            )
+        )
         mgr = SubagentManager(
             provider=provider,
             workspace=tmp_path,
@@ -358,11 +414,21 @@ class TestSubagentCancellation:
                 return "first result"
             raise RuntimeError("boom")
 
-        monkeypatch.setattr("aion.agent.tools.filesystem.ListDirTool.execute", fake_execute)
+        monkeypatch.setattr(
+            "aion.agent.tools.filesystem.ListDirTool.execute", fake_execute
+        )
 
         from aion.agent.subagent import SubagentStatus
-        status = SubagentStatus(task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic())
-        await mgr._run_subagent("sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status)
+
+        status = SubagentStatus(
+            task_id="sub-1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
+        await mgr._run_subagent(
+            "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status
+        )
 
         mgr._announce_result.assert_awaited_once()
         args = mgr._announce_result.await_args.args
@@ -373,7 +439,9 @@ class TestSubagentCancellation:
         assert args[5] == "error"
 
     @pytest.mark.asyncio
-    async def test_cancel_by_session_cancels_running_subagent_tool(self, monkeypatch, tmp_path):
+    async def test_cancel_by_session_cancels_running_subagent_tool(
+        self, monkeypatch, tmp_path
+    ):
         from aion.agent.subagent import SubagentManager, SubagentStatus
         from aion.bus.queue import MessageBus
         from aion.providers.base import LLMResponse, ToolCallRequest
@@ -381,10 +449,16 @@ class TestSubagentCancellation:
         bus = MessageBus()
         provider = MagicMock()
         provider.get_default_model.return_value = "test-model"
-        provider.chat_with_retry = AsyncMock(return_value=LLMResponse(
-            content="thinking",
-            tool_calls=[ToolCallRequest(id="call_1", name="list_dir", arguments={"path": "."})],
-        ))
+        provider.chat_with_retry = AsyncMock(
+            return_value=LLMResponse(
+                content="thinking",
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_1", name="list_dir", arguments={"path": "."}
+                    )
+                ],
+            )
+        )
         mgr = SubagentManager(
             provider=provider,
             workspace=tmp_path,
@@ -404,12 +478,22 @@ class TestSubagentCancellation:
                 cancelled.set()
                 raise
 
-        monkeypatch.setattr("aion.agent.tools.filesystem.ListDirTool.execute", fake_execute)
+        monkeypatch.setattr(
+            "aion.agent.tools.filesystem.ListDirTool.execute", fake_execute
+        )
 
         task = asyncio.create_task(
             mgr._run_subagent(
-                "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"},
-                SubagentStatus(task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic()),
+                "sub-1",
+                "do task",
+                "label",
+                {"channel": "test", "chat_id": "c1"},
+                SubagentStatus(
+                    task_id="sub-1",
+                    label="label",
+                    task_description="do task",
+                    started_at=time.monotonic(),
+                ),
             )
         )
         mgr._running_tasks["sub-1"] = task
@@ -450,7 +534,11 @@ class TestSubagentAnnounceSessionKey:
         so the result matches the pending queue key."""
         mgr, bus = self._make_mgr()
 
-        origin = {"channel": "telegram", "chat_id": "111", "session_key": "unified:default"}
+        origin = {
+            "channel": "telegram",
+            "chat_id": "111",
+            "session_key": "unified:default",
+        }
         await mgr._announce_result("sub-1", "label", "task", "result", origin, "ok")
 
         msg = await bus.consume_inbound()
@@ -462,7 +550,11 @@ class TestSubagentAnnounceSessionKey:
         """Without unified sessions, session_key_override is the raw channel:chat_id."""
         mgr, bus = self._make_mgr()
 
-        origin = {"channel": "telegram", "chat_id": "222", "session_key": "telegram:222"}
+        origin = {
+            "channel": "telegram",
+            "chat_id": "222",
+            "session_key": "telegram:222",
+        }
         await mgr._announce_result("sub-2", "label", "task", "result", origin, "ok")
 
         msg = await bus.consume_inbound()
@@ -500,11 +592,15 @@ class TestSubagentAnnounceSessionKey:
         mgr.runner.run = AsyncMock(side_effect=fake_run)
 
         status = SubagentStatus(
-            task_id="sub-4", label="label", task_description="task",
+            task_id="sub-4",
+            label="label",
+            task_description="task",
             started_at=time.monotonic(),
         )
         await mgr._run_subagent(
-            "sub-4", "task", "label",
+            "sub-4",
+            "task",
+            "label",
             {"channel": "telegram", "chat_id": "444", "session_key": "unified:default"},
             status,
         )

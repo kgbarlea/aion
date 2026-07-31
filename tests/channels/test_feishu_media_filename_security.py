@@ -8,7 +8,9 @@ from aion.channels.feishu import FeishuChannel
 
 
 @pytest.mark.asyncio
-async def test_feishu_downloaded_media_filename_cannot_escape_media_dir(monkeypatch, tmp_path):
+async def test_feishu_downloaded_media_filename_cannot_escape_media_dir(
+    monkeypatch, tmp_path
+):
     media_dir = tmp_path / "media"
     media_dir.mkdir()
     outside = tmp_path / "escaped.txt"

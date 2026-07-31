@@ -26,7 +26,10 @@ class TestSanitizeSurrogates:
         assert _sanitize_surrogates("hello 🐈 aion") == "hello 🐈 aion"
 
     def test_mixed_unicode_preserved(self):
-        assert _sanitize_surrogates("你好 hello こんにちは 🎉") == "你好 hello こんにちは 🎉"
+        assert (
+            _sanitize_surrogates("你好 hello こんにちは 🎉")
+            == "你好 hello こんにちは 🎉"
+        )
 
     def test_multiple_lone_surrogates(self):
         result = _sanitize_surrogates("\udce9\udcf1\udcff")

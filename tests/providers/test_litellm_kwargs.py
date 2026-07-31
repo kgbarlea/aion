@@ -58,7 +58,9 @@ def _fake_tool_call_response_with_arguments(arguments) -> SimpleNamespace:
     """Build a minimal chat response with caller-supplied tool arguments."""
     function = SimpleNamespace(name="optional_tool", arguments=arguments)
     tool_call = SimpleNamespace(id="call_123", type="function", function=function)
-    message = SimpleNamespace(content=None, tool_calls=[tool_call], reasoning_content=None)
+    message = SimpleNamespace(
+        content=None, tool_calls=[tool_call], reasoning_content=None
+    )
     choice = SimpleNamespace(message=message, finish_reason="tool_calls")
     return SimpleNamespace(choices=[choice], usage=SimpleNamespace())
 
@@ -67,11 +69,13 @@ def _fake_responses_response(content: str = "ok") -> MagicMock:
     """Build a minimal Responses API response object."""
     resp = MagicMock()
     resp.model_dump.return_value = {
-        "output": [{
-            "type": "message",
-            "role": "assistant",
-            "content": [{"type": "output_text", "text": content}],
-        }],
+        "output": [
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": content}],
+            }
+        ],
         "status": "completed",
         "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
     }
@@ -85,7 +89,9 @@ def _fake_responses_stream(text: str = "ok"):
             type="response.completed",
             response=SimpleNamespace(
                 status="completed",
-                usage=SimpleNamespace(input_tokens=10, output_tokens=5, total_tokens=15),
+                usage=SimpleNamespace(
+                    input_tokens=10, output_tokens=5, total_tokens=15
+                ),
                 output=[],
             ),
         )
@@ -96,12 +102,28 @@ def _fake_responses_stream(text: str = "ok"):
 def _fake_chat_stream(text: str = "ok"):
     async def _stream():
         yield SimpleNamespace(
-            choices=[SimpleNamespace(finish_reason=None, delta=SimpleNamespace(content=text, reasoning_content=None, tool_calls=None))],
+            choices=[
+                SimpleNamespace(
+                    finish_reason=None,
+                    delta=SimpleNamespace(
+                        content=text, reasoning_content=None, tool_calls=None
+                    ),
+                )
+            ],
             usage=None,
         )
         yield SimpleNamespace(
-            choices=[SimpleNamespace(finish_reason="stop", delta=SimpleNamespace(content=None, reasoning_content=None, tool_calls=None))],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
+            choices=[
+                SimpleNamespace(
+                    finish_reason="stop",
+                    delta=SimpleNamespace(
+                        content=None, reasoning_content=None, tool_calls=None
+                    ),
+                )
+            ],
+            usage=SimpleNamespace(
+                prompt_tokens=10, completion_tokens=5, total_tokens=15
+            ),
         )
 
     return _stream()
@@ -212,7 +234,9 @@ def _fake_chat_stream_tool_call_chunks():
                             SimpleNamespace(
                                 index=0,
                                 id=None,
-                                function=SimpleNamespace(name=None, arguments='line\\n"}'),
+                                function=SimpleNamespace(
+                                    name=None, arguments='line\\n"}'
+                                ),
                             )
                         ],
                     ),
@@ -232,7 +256,9 @@ def _fake_chat_stream_tool_call_chunks():
                     ),
                 ),
             ],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
+            usage=SimpleNamespace(
+                prompt_tokens=10, completion_tokens=5, total_tokens=15
+            ),
         )
 
     return _stream()
@@ -291,7 +317,9 @@ def _fake_chat_stream_legacy_function_call_chunks():
                     ),
                 ),
             ],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
+            usage=SimpleNamespace(
+                prompt_tokens=10, completion_tokens=5, total_tokens=15
+            ),
         )
 
     return _stream()
@@ -391,7 +419,9 @@ async def test_openai_compat_stream_forwards_tool_call_argument_deltas(
 
 
 @pytest.mark.asyncio
-async def test_openai_compat_stream_forwards_legacy_function_call_argument_deltas() -> None:
+async def test_openai_compat_stream_forwards_legacy_function_call_argument_deltas() -> (
+    None
+):
     mock_chat = AsyncMock(return_value=_fake_chat_stream_legacy_function_call_chunks())
     deltas: list[dict] = []
 
@@ -461,7 +491,8 @@ def test_novita_spec_uses_openai_compatible_gateway() -> None:
 
 def test_gemma_routes_to_gemini_provider() -> None:
     """gemma models (e.g. gemma-3-27b-it) must auto-route to Gemini when GEMINI_API_KEY is set.
-    Users running gemma via the Gemini API endpoint expect automatic provider detection."""
+    Users running gemma via the Gemini API endpoint expect automatic provider detection.
+    """
     spec = find_by_name("gemini")
     assert spec is not None
     assert "gemma" in spec.keywords
@@ -470,7 +501,10 @@ def test_gemma_routes_to_gemini_provider() -> None:
 def test_gemini_spec_keeps_openai_compat_base() -> None:
     spec = find_by_name("gemini")
     assert spec is not None
-    assert spec.default_api_base == "https://generativelanguage.googleapis.com/v1beta/openai/"
+    assert (
+        spec.default_api_base
+        == "https://generativelanguage.googleapis.com/v1beta/openai/"
+    )
 
 
 async def test_openrouter_sets_default_attribution_headers() -> None:
@@ -616,7 +650,9 @@ async def test_openai_compat_preserves_extra_content_on_tool_calls() -> None:
     assert tool_call.function_provider_specific_fields == {"inner": "value"}
 
     serialized = tool_call.to_openai_tool_call()
-    assert serialized["extra_content"] == {"google": {"thought_signature": "signed-token"}}
+    assert serialized["extra_content"] == {
+        "google": {"thought_signature": "signed-token"}
+    }
     assert serialized["function"]["provider_specific_fields"] == {"inner": "value"}
 
 
@@ -624,7 +660,9 @@ def test_openai_compat_parse_preserves_malformed_tool_arguments() -> None:
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    result = provider._parse(_fake_tool_call_response_with_arguments('{path:"foo.txt"}'))
+    result = provider._parse(
+        _fake_tool_call_response_with_arguments('{path:"foo.txt"}')
+    )
 
     assert result.tool_calls[0].arguments == '{path:"foo.txt"}'
 
@@ -791,7 +829,9 @@ async def test_direct_openai_streaming_gpt5_uses_responses_api() -> None:
 @pytest.mark.asyncio
 async def test_direct_openai_responses_404_falls_back_to_chat_completions() -> None:
     mock_chat = AsyncMock(return_value=_fake_chat_response("from chat"))
-    mock_responses = AsyncMock(side_effect=_FakeResponsesError(404, "Responses endpoint not supported"))
+    mock_responses = AsyncMock(
+        side_effect=_FakeResponsesError(404, "Responses endpoint not supported")
+    )
     spec = find_by_name("openai")
 
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI") as MockClient:
@@ -847,7 +887,9 @@ async def test_direct_openai_open_circuit_skips_responses_api() -> None:
 async def test_direct_openai_stream_responses_unsupported_param_falls_back() -> None:
     mock_chat = AsyncMock(return_value=_fake_chat_stream("fallback stream"))
     mock_responses = AsyncMock(
-        side_effect=_FakeResponsesError(400, "Unknown parameter: max_output_tokens for Responses API")
+        side_effect=_FakeResponsesError(
+            400, "Unknown parameter: max_output_tokens for Responses API"
+        )
     )
     spec = find_by_name("openai")
 
@@ -901,7 +943,10 @@ def test_openai_compat_supports_temperature_matches_reasoning_model_rules() -> N
     assert OpenAICompatProvider._supports_temperature("gpt-4o") is True
     assert OpenAICompatProvider._supports_temperature("gpt-5-chat") is False
     assert OpenAICompatProvider._supports_temperature("o3-mini") is False
-    assert OpenAICompatProvider._supports_temperature("gpt-4o", reasoning_effort="medium") is False
+    assert (
+        OpenAICompatProvider._supports_temperature("gpt-4o", reasoning_effort="medium")
+        is False
+    )
 
 
 def test_openai_compat_build_kwargs_uses_gpt5_safe_parameters() -> None:
@@ -964,7 +1009,9 @@ def test_openai_compat_build_kwargs_max_completion_tokens_by_model_name(
     )
 
     other_key = (
-        "max_tokens" if expected_key == "max_completion_tokens" else "max_completion_tokens"
+        "max_tokens"
+        if expected_key == "max_completion_tokens"
+        else "max_completion_tokens"
     )
     assert kwargs[expected_key] == 2048
     assert other_key not in kwargs
@@ -974,29 +1021,33 @@ def test_openai_compat_preserves_message_level_reasoning_fields() -> None:
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "hi"},
-        {
-            "role": "assistant",
-            "content": "done",
-            "reasoning_content": "hidden",
-            "extra_content": {"debug": True},
-            "tool_calls": [
-                {
-                    "id": "call_1",
-                    "type": "function",
-                    "function": {"name": "fn", "arguments": "{}"},
-                    "extra_content": {"google": {"thought_signature": "sig"}},
-                }
-            ],
-        },
-        {"role": "user", "content": "thanks"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": "done",
+                "reasoning_content": "hidden",
+                "extra_content": {"debug": True},
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "fn", "arguments": "{}"},
+                        "extra_content": {"google": {"thought_signature": "sig"}},
+                    }
+                ],
+            },
+            {"role": "user", "content": "thanks"},
+        ]
+    )
 
     assert sanitized[1]["content"] is None
     assert sanitized[1]["reasoning_content"] == "hidden"
     assert sanitized[1]["extra_content"] == {"debug": True}
-    assert sanitized[1]["tool_calls"][0]["extra_content"] == {"google": {"thought_signature": "sig"}}
+    assert sanitized[1]["tool_calls"][0]["extra_content"] == {
+        "google": {"thought_signature": "sig"}
+    }
 
 
 def _deepseek_kwargs(messages: list[dict]) -> dict:
@@ -1026,18 +1077,35 @@ def _tool_call(call_id: str) -> dict:
     }
 
 
-def test_deepseek_thinking_backfills_missing_reasoning_content_on_tool_history() -> None:
+def test_deepseek_thinking_backfills_missing_reasoning_content_on_tool_history() -> (
+    None
+):
     """Backfill reasoning_content="" instead of dropping the turn (#3554, #3584)."""
-    kwargs = _deepseek_kwargs([
-        {"role": "system", "content": "system"},
-        {"role": "user", "content": "can we use wechat?"},
-        {"role": "assistant", "content": "", "tool_calls": [_tool_call("call_bad")]},
-        {"role": "tool", "tool_call_id": "call_bad", "name": "my", "content": "channels"},
-        {"role": "user", "content": "continue"},
-    ])
+    kwargs = _deepseek_kwargs(
+        [
+            {"role": "system", "content": "system"},
+            {"role": "user", "content": "can we use wechat?"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [_tool_call("call_bad")],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_bad",
+                "name": "my",
+                "content": "channels",
+            },
+            {"role": "user", "content": "continue"},
+        ]
+    )
 
     assert [m["role"] for m in kwargs["messages"]] == [
-        "system", "user", "assistant", "tool", "user",
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "user",
     ]
     assistant = kwargs["messages"][2]
     assert assistant["reasoning_content"] == ""
@@ -1045,17 +1113,24 @@ def test_deepseek_thinking_backfills_missing_reasoning_content_on_tool_history()
 
 
 def test_deepseek_thinking_keeps_tool_history_with_reasoning_content() -> None:
-    kwargs = _deepseek_kwargs([
-        {"role": "user", "content": "can we use wechat?"},
-        {
-            "role": "assistant",
-            "content": "",
-            "reasoning_content": "I should inspect supported channels.",
-            "tool_calls": [_tool_call("call_good")],
-        },
-        {"role": "tool", "tool_call_id": "call_good", "name": "my", "content": "channels"},
-        {"role": "user", "content": "continue"},
-    ])
+    kwargs = _deepseek_kwargs(
+        [
+            {"role": "user", "content": "can we use wechat?"},
+            {
+                "role": "assistant",
+                "content": "",
+                "reasoning_content": "I should inspect supported channels.",
+                "tool_calls": [_tool_call("call_good")],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_good",
+                "name": "my",
+                "content": "channels",
+            },
+            {"role": "user", "content": "continue"},
+        ]
+    )
 
     assistant = kwargs["messages"][1]
     assert assistant["role"] == "assistant"
@@ -1063,27 +1138,36 @@ def test_deepseek_thinking_keeps_tool_history_with_reasoning_content() -> None:
     assert kwargs["messages"][2]["role"] == "tool"
 
 
-def test_openai_compat_preserves_tool_call_ids_after_consecutive_assistant_messages() -> None:
+def test_openai_compat_preserves_tool_call_ids_after_consecutive_assistant_messages() -> (
+    None
+):
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "不错"},
-        {"role": "assistant", "content": "对，破 4 万指日可待"},
-        {
-            "role": "assistant",
-            "content": "<think>我再查一下</think>",
-            "tool_calls": [
-                {
-                    "id": "call_function_akxp3wqzn7ph_1",
-                    "type": "function",
-                    "function": {"name": "exec", "arguments": "{}"},
-                }
-            ],
-        },
-        {"role": "tool", "tool_call_id": "call_function_akxp3wqzn7ph_1", "name": "exec", "content": "ok"},
-        {"role": "user", "content": "多少star了呢"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "不错"},
+            {"role": "assistant", "content": "对，破 4 万指日可待"},
+            {
+                "role": "assistant",
+                "content": "<think>我再查一下</think>",
+                "tool_calls": [
+                    {
+                        "id": "call_function_akxp3wqzn7ph_1",
+                        "type": "function",
+                        "function": {"name": "exec", "arguments": "{}"},
+                    }
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_function_akxp3wqzn7ph_1",
+                "name": "exec",
+                "content": "ok",
+            },
+            {"role": "user", "content": "多少star了呢"},
+        ]
+    )
 
     assert sanitized[1]["role"] == "assistant"
     assert sanitized[1]["content"] is None
@@ -1091,27 +1175,36 @@ def test_openai_compat_preserves_tool_call_ids_after_consecutive_assistant_messa
     assert sanitized[2]["tool_call_id"] == "call_function_akxp3wqzn7ph_1"
 
 
-def test_mistral_normalizes_tool_call_ids_after_consecutive_assistant_messages() -> None:
+def test_mistral_normalizes_tool_call_ids_after_consecutive_assistant_messages() -> (
+    None
+):
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider(spec=find_by_name("mistral"))
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "不错"},
-        {"role": "assistant", "content": "对，破 4 万指日可待"},
-        {
-            "role": "assistant",
-            "content": "<think>我再查一下</think>",
-            "tool_calls": [
-                {
-                    "id": "call_function_akxp3wqzn7ph_1",
-                    "type": "function",
-                    "function": {"name": "exec", "arguments": "{}"},
-                }
-            ],
-        },
-        {"role": "tool", "tool_call_id": "call_function_akxp3wqzn7ph_1", "name": "exec", "content": "ok"},
-        {"role": "user", "content": "多少star了呢"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "不错"},
+            {"role": "assistant", "content": "对，破 4 万指日可待"},
+            {
+                "role": "assistant",
+                "content": "<think>我再查一下</think>",
+                "tool_calls": [
+                    {
+                        "id": "call_function_akxp3wqzn7ph_1",
+                        "type": "function",
+                        "function": {"name": "exec", "arguments": "{}"},
+                    }
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "call_function_akxp3wqzn7ph_1",
+                "name": "exec",
+                "content": "ok",
+            },
+            {"role": "user", "content": "多少star了呢"},
+        ]
+    )
 
     assert sanitized[1]["role"] == "assistant"
     assert sanitized[1]["content"] is None
@@ -1123,28 +1216,46 @@ def test_openai_compat_deduplicates_duplicate_tool_call_ids_in_history() -> None
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "check both files"},
-        {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [
-                {
-                    "id": "ab1b45c2a",
-                    "type": "function",
-                    "function": {"name": "read_file", "arguments": '{"path":"a.txt"}'},
-                },
-                {
-                    "id": "ab1b45c2a",
-                    "type": "function",
-                    "function": {"name": "read_file", "arguments": '{"path":"b.txt"}'},
-                },
-            ],
-        },
-        {"role": "tool", "tool_call_id": "ab1b45c2a", "name": "read_file", "content": "a"},
-        {"role": "tool", "tool_call_id": "ab1b45c2a", "name": "read_file", "content": "b"},
-        {"role": "user", "content": "continue"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "check both files"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "ab1b45c2a",
+                        "type": "function",
+                        "function": {
+                            "name": "read_file",
+                            "arguments": '{"path":"a.txt"}',
+                        },
+                    },
+                    {
+                        "id": "ab1b45c2a",
+                        "type": "function",
+                        "function": {
+                            "name": "read_file",
+                            "arguments": '{"path":"b.txt"}',
+                        },
+                    },
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "ab1b45c2a",
+                "name": "read_file",
+                "content": "a",
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "ab1b45c2a",
+                "name": "read_file",
+                "content": "b",
+            },
+            {"role": "user", "content": "continue"},
+        ]
+    )
 
     tool_call_ids = [tc["id"] for tc in sanitized[1]["tool_calls"]]
     tool_result_ids = [sanitized[2]["tool_call_id"], sanitized[3]["tool_call_id"]]
@@ -1158,22 +1269,24 @@ def test_openai_compat_stringifies_dict_tool_arguments() -> None:
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "hi"},
-        {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [
-                {
-                    "id": "call_1",
-                    "type": "function",
-                    "function": {"name": "exec", "arguments": {"cmd": "ls -la"}},
-                }
-            ],
-        },
-        {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
-        {"role": "user", "content": "done"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "exec", "arguments": {"cmd": "ls -la"}},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
+            {"role": "user", "content": "done"},
+        ]
+    )
 
     assert sanitized[1]["tool_calls"][0]["function"]["arguments"] == '{"cmd": "ls -la"}'
 
@@ -1182,22 +1295,24 @@ def test_openai_compat_repairs_object_like_history_tool_arguments_string() -> No
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "hi"},
-        {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [
-                {
-                    "id": "call_1",
-                    "type": "function",
-                    "function": {"name": "exec", "arguments": "{'cmd': 'pwd'}"},
-                }
-            ],
-        },
-        {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
-        {"role": "user", "content": "done"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "exec", "arguments": "{'cmd': 'pwd'}"},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
+            {"role": "user", "content": "done"},
+        ]
+    )
 
     assert sanitized[1]["tool_calls"][0]["function"]["arguments"] == '{"cmd": "pwd"}'
 
@@ -1206,28 +1321,32 @@ def test_openai_compat_defaults_missing_tool_arguments_to_empty_object() -> None
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         provider = OpenAICompatProvider()
 
-    sanitized = provider._sanitize_messages([
-        {"role": "user", "content": "hi"},
-        {
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [
-                {
-                    "id": "call_1",
-                    "type": "function",
-                    "function": {"name": "exec"},
-                }
-            ],
-        },
-        {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
-        {"role": "user", "content": "done"},
-    ])
+    sanitized = provider._sanitize_messages(
+        [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "exec"},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": "call_1", "name": "exec", "content": "ok"},
+            {"role": "user", "content": "done"},
+        ]
+    )
 
     assert sanitized[1]["tool_calls"][0]["function"]["arguments"] == "{}"
 
 
 @pytest.mark.asyncio
-async def test_openai_compat_stream_watchdog_returns_error_on_stall(monkeypatch) -> None:
+async def test_openai_compat_stream_watchdog_returns_error_on_stall(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("aion_STREAM_IDLE_TIMEOUT_S", "0")
     mock_create = AsyncMock(return_value=_StalledStream())
     spec = find_by_name("openai")
@@ -1255,14 +1374,19 @@ async def test_openai_compat_stream_watchdog_returns_error_on_stall(monkeypatch)
 # Provider-specific thinking parameters (extra_body)
 # ---------------------------------------------------------------------------
 
+
 def _build_kwargs_for(provider_name: str, model: str, reasoning_effort=None):
     spec = find_by_name(provider_name)
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
         p = OpenAICompatProvider(api_key="k", default_model=model, spec=spec)
     return p._build_kwargs(
         messages=[{"role": "user", "content": "hi"}],
-        tools=None, model=model, max_tokens=1024, temperature=0.7,
-        reasoning_effort=reasoning_effort, tool_choice=None,
+        tools=None,
+        model=model,
+        max_tokens=1024,
+        temperature=0.7,
+        reasoning_effort=reasoning_effort,
+        tool_choice=None,
     )
 
 
@@ -1329,7 +1453,9 @@ def test_volcengine_coding_plan_uses_max_completion_tokens() -> None:
 
 
 def test_byteplus_thinking_disabled_for_minimal() -> None:
-    kw = _build_kwargs_for("byteplus", "doubao-seed-2-0-pro", reasoning_effort="minimal")
+    kw = _build_kwargs_for(
+        "byteplus", "doubao-seed-2-0-pro", reasoning_effort="minimal"
+    )
     assert kw["extra_body"] == {"thinking": {"type": "disabled"}}
 
 
@@ -1362,24 +1488,40 @@ def test_deepseek_backfills_reasoning_content_on_legacy_tool_call_messages() -> 
     with 400. _build_kwargs must backfill reasoning_content='' on them."""
     spec = find_by_name("deepseek")
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
-        p = OpenAICompatProvider(api_key="k", default_model="deepseek-v4-pro", spec=spec)
+        p = OpenAICompatProvider(
+            api_key="k", default_model="deepseek-v4-pro", spec=spec
+        )
     messages = [
         {"role": "user", "content": "search for news"},
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "tc1", "type": "function", "function": {"name": "web_search", "arguments": "{}"}}
-        ]},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tc1",
+                    "type": "function",
+                    "function": {"name": "web_search", "arguments": "{}"},
+                }
+            ],
+        },
         {"role": "tool", "tool_call_id": "tc1", "content": "result"},
         {"role": "assistant", "content": "Here are the results."},
         {"role": "user", "content": "hi"},
     ]
     kw = p._build_kwargs(
-        messages=messages, tools=None, model="deepseek-v4-pro",
-        max_tokens=1024, temperature=0.7,
-        reasoning_effort="high", tool_choice=None,
+        messages=messages,
+        tools=None,
+        model="deepseek-v4-pro",
+        max_tokens=1024,
+        temperature=0.7,
+        reasoning_effort="high",
+        tool_choice=None,
     )
     for msg in kw["messages"]:
         if msg.get("role") == "assistant":
-            assert "reasoning_content" in msg, "legacy assistant message missing reasoning_content"
+            assert (
+                "reasoning_content" in msg
+            ), "legacy assistant message missing reasoning_content"
             assert msg["reasoning_content"] == ""
 
 
@@ -1387,49 +1529,83 @@ def test_backfill_does_not_touch_messages_when_thinking_explicitly_off() -> None
     """When thinking is explicitly disabled, legacy messages must NOT be altered."""
     spec = find_by_name("deepseek")
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
-        p = OpenAICompatProvider(api_key="k", default_model="deepseek-v4-pro", spec=spec)
+        p = OpenAICompatProvider(
+            api_key="k", default_model="deepseek-v4-pro", spec=spec
+        )
     messages = [
         {"role": "user", "content": "hi"},
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "tc1", "type": "function", "function": {"name": "web_search", "arguments": "{}"}}
-        ]},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tc1",
+                    "type": "function",
+                    "function": {"name": "web_search", "arguments": "{}"},
+                }
+            ],
+        },
         {"role": "tool", "tool_call_id": "tc1", "content": "result"},
         {"role": "user", "content": "thanks"},
     ]
     for effort in ("minimal", "none"):
         kw = p._build_kwargs(
-            messages=list(messages), tools=None, model="deepseek-v4-pro",
-            max_tokens=1024, temperature=0.7,
-            reasoning_effort=effort, tool_choice=None,
+            messages=list(messages),
+            tools=None,
+            model="deepseek-v4-pro",
+            max_tokens=1024,
+            temperature=0.7,
+            reasoning_effort=effort,
+            tool_choice=None,
         )
         for msg in kw["messages"]:
             if msg.get("role") == "assistant" and msg.get("tool_calls"):
                 assert "reasoning_content" not in msg
 
 
-def test_deepseek_v4_backfills_incomplete_reasoning_history_when_effort_implicit() -> None:
+def test_deepseek_v4_backfills_incomplete_reasoning_history_when_effort_implicit() -> (
+    None
+):
     """DeepSeek-V4 reasons natively: backfill even without explicit reasoning_effort."""
     spec = find_by_name("deepseek")
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
-        p = OpenAICompatProvider(api_key="k", default_model="deepseek-v4-pro", spec=spec)
+        p = OpenAICompatProvider(
+            api_key="k", default_model="deepseek-v4-pro", spec=spec
+        )
     messages = [
         {"role": "system", "content": "system"},
         {"role": "user", "content": "hi"},
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "tc1", "type": "function", "function": {"name": "web_search", "arguments": "{}"}}
-        ]},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tc1",
+                    "type": "function",
+                    "function": {"name": "web_search", "arguments": "{}"},
+                }
+            ],
+        },
         {"role": "tool", "tool_call_id": "tc1", "content": "result"},
         {"role": "user", "content": "thanks"},
     ]
 
     kw = p._build_kwargs(
-        messages=list(messages), tools=None, model="deepseek-v4-pro",
-        max_tokens=1024, temperature=0.7,
-        reasoning_effort=None, tool_choice=None,
+        messages=list(messages),
+        tools=None,
+        model="deepseek-v4-pro",
+        max_tokens=1024,
+        temperature=0.7,
+        reasoning_effort=None,
+        tool_choice=None,
     )
 
     assert [msg["role"] for msg in kw["messages"]] == [
-        "system", "user", "assistant", "tool", "user",
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "user",
     ]
     assert kw["messages"][2]["reasoning_content"] == ""
     assert kw["messages"][-1]["content"] == "thanks"
@@ -1443,17 +1619,29 @@ def test_deepseek_chat_keeps_tool_history_when_effort_implicit() -> None:
         p = OpenAICompatProvider(api_key="k", default_model="deepseek-chat", spec=spec)
     messages = [
         {"role": "user", "content": "hi"},
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "tc1", "type": "function", "function": {"name": "web_search", "arguments": "{}"}}
-        ]},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "tc1",
+                    "type": "function",
+                    "function": {"name": "web_search", "arguments": "{}"},
+                }
+            ],
+        },
         {"role": "tool", "tool_call_id": "tc1", "content": "result"},
         {"role": "user", "content": "thanks"},
     ]
 
     kw = p._build_kwargs(
-        messages=list(messages), tools=None, model="deepseek-chat",
-        max_tokens=1024, temperature=0.7,
-        reasoning_effort=None, tool_choice=None,
+        messages=list(messages),
+        tools=None,
+        model="deepseek-chat",
+        max_tokens=1024,
+        temperature=0.7,
+        reasoning_effort=None,
+        tool_choice=None,
     )
 
     roles = [msg["role"] for msg in kw["messages"]]
@@ -1469,13 +1657,15 @@ def test_deepseek_coerces_list_content_to_string() -> None:
         p = OpenAICompatProvider(api_key="k", default_model="deepseek-chat", spec=spec)
 
     kw = p._build_kwargs(
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "hello "},
-                {"type": "text", "text": "world"},
-            ],
-        }],
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "hello "},
+                    {"type": "text", "text": "world"},
+                ],
+            }
+        ],
         tools=None,
         model="deepseek-chat",
         max_tokens=1024,
@@ -1496,12 +1686,14 @@ def test_non_deepseek_keeps_list_content() -> None:
         p = OpenAICompatProvider(api_key="k", default_model="gpt-4o", spec=spec)
 
     kw = p._build_kwargs(
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "hello"},
-            ],
-        }],
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "hello"},
+                ],
+            }
+        ],
         tools=None,
         model="gpt-4o",
         max_tokens=1024,
@@ -1546,7 +1738,9 @@ def test_kimi_k25_thinking_enabled_with_openrouter_prefix() -> None:
     OR drops upstream-provider `thinking` fields, so the same intent also has
     to go through OR's `reasoning.effort` shape (#3851 follow-up).
     """
-    kw = _build_kwargs_for("openrouter", "moonshotai/kimi-k2.5", reasoning_effort="medium")
+    kw = _build_kwargs_for(
+        "openrouter", "moonshotai/kimi-k2.5", reasoning_effort="medium"
+    )
     assert kw.get("extra_body") == {
         "thinking": {"type": "enabled"},
         "reasoning": {"effort": "medium"},
@@ -1565,7 +1759,9 @@ def test_kimi_k26_thinking_enabled() -> None:
 def test_kimi_k26_thinking_enabled_with_openrouter_prefix() -> None:
     """OpenRouter-style names like moonshotai/kimi-k2.6 must trigger thinking
     via both upstream `thinking` and OR's `reasoning.effort`."""
-    kw = _build_kwargs_for("openrouter", "moonshotai/kimi-k2.6", reasoning_effort="medium")
+    kw = _build_kwargs_for(
+        "openrouter", "moonshotai/kimi-k2.6", reasoning_effort="medium"
+    )
     assert kw.get("extra_body") == {
         "thinking": {"type": "enabled"},
         "reasoning": {"effort": "medium"},
@@ -1608,6 +1804,7 @@ def test_kimi_k2_thinking_series_no_thinking_injection() -> None:
 # reasoning_effort="none" — treated as thinking disabled
 # ---------------------------------------------------------------------------
 
+
 def test_deepseek_thinking_disabled_for_none_string() -> None:
     """reasoning_effort='none' must send thinking.type=disabled and skip reasoning_effort field."""
     kw = _build_kwargs_for("deepseek", "deepseek-v4-pro", reasoning_effort="none")
@@ -1633,16 +1830,22 @@ def test_deepseek_no_backfill_when_reasoning_effort_none_string() -> None:
     """reasoning_effort='none' must NOT trigger reasoning_content backfill (thinking inactive)."""
     spec = find_by_name("deepseek")
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
-        p = OpenAICompatProvider(api_key="k", default_model="deepseek-v4-pro", spec=spec)
+        p = OpenAICompatProvider(
+            api_key="k", default_model="deepseek-v4-pro", spec=spec
+        )
     messages = [
         {"role": "user", "content": "hi"},
         {"role": "assistant", "content": "ok"},
         {"role": "user", "content": "continue"},
     ]
     kw = p._build_kwargs(
-        messages=list(messages), tools=None, model="deepseek-v4-pro",
-        max_tokens=1024, temperature=0.7,
-        reasoning_effort="none", tool_choice=None,
+        messages=list(messages),
+        tools=None,
+        model="deepseek-v4-pro",
+        max_tokens=1024,
+        temperature=0.7,
+        reasoning_effort="none",
+        tool_choice=None,
     )
     assistant = kw["messages"][1]
     assert "reasoning_content" not in assistant

@@ -13,7 +13,9 @@ from aion.providers.base import LLMResponse
 from aion.utils.document import reference_non_image_attachments
 
 
-def _make_loop(tmp_path: Path, channels_config: ChannelsConfig | None = None) -> AgentLoop:
+def _make_loop(
+    tmp_path: Path, channels_config: ChannelsConfig | None = None
+) -> AgentLoop:
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"
     provider.chat_with_retry = AsyncMock(return_value=LLMResponse(content="ok"))

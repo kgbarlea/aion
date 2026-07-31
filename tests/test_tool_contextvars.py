@@ -132,7 +132,9 @@ async def test_message_tool_basic_set_context_and_execute() -> None:
         seen.append((msg.channel, msg.chat_id, msg.content))
 
     tool = MessageTool(send_callback=send_callback)
-    tool.set_context(RequestContext(channel="telegram", chat_id="chat-123", message_id="msg-456"))
+    tool.set_context(
+        RequestContext(channel="telegram", chat_id="chat-123", message_id="msg-456")
+    )
 
     result = await tool.execute(content="hello")
     assert result == "Message sent to telegram:chat-123"

@@ -54,7 +54,9 @@ class TestDeleteLineCleanup:
         assert f.read_text() == "line1\nline3\n"
 
     @pytest.mark.asyncio
-    async def test_delete_preserves_content_when_not_trailing_newline(self, tool, tmp_path):
+    async def test_delete_preserves_content_when_not_trailing_newline(
+        self, tool, tmp_path
+    ):
         """Deleting a word mid-line should not consume extra characters."""
         f = tmp_path / "a.py"
         f.write_text("hello world here\n", encoding="utf-8")
@@ -72,7 +74,7 @@ class TestSmartQuoteNormalization:
     """_find_match should handle curly ↔ straight quote fallback."""
 
     def test_curly_double_quotes_match_straight(self):
-        content = 'She said \u201chello\u201d to him'
+        content = "She said \u201chello\u201d to him"
         old_text = 'She said "hello" to him'
         match, count = _find_match(content, old_text)
         assert match is not None
@@ -90,7 +92,7 @@ class TestSmartQuoteNormalization:
 
     def test_straight_matches_curly_in_old_text(self):
         content = 'x = "hello"'
-        old_text = 'x = \u201chello\u201d'
+        old_text = "x = \u201chello\u201d"
         match, count = _find_match(content, old_text)
         assert match is not None
         assert count == 1
@@ -113,14 +115,14 @@ class TestQuoteStylePreservation:
     @pytest.mark.asyncio
     async def test_replacement_preserves_curly_double_quotes(self, tool, tmp_path):
         f = tmp_path / "quotes.txt"
-        f.write_text('message = “hello”\n', encoding="utf-8")
+        f.write_text("message = “hello”\n", encoding="utf-8")
         result = await tool.execute(
             path=str(f),
             old_text='message = "hello"',
             new_text='message = "goodbye"',
         )
         assert "Successfully" in result
-        assert f.read_text(encoding="utf-8") == 'message = “goodbye”\n'
+        assert f.read_text(encoding="utf-8") == "message = “goodbye”\n"
 
     @pytest.mark.asyncio
     async def test_replacement_preserves_curly_apostrophe(self, tool, tmp_path):
@@ -151,9 +153,7 @@ class TestIndentationPreservation:
     async def test_trim_fallback_preserves_outer_indentation(self, tool, tmp_path):
         f = tmp_path / "indent.py"
         f.write_text(
-            "if True:\n"
-            "    def foo():\n"
-            "        pass\n",
+            "if True:\n" "    def foo():\n" "        pass\n",
             encoding="utf-8",
         )
         result = await tool.execute(
@@ -163,9 +163,7 @@ class TestIndentationPreservation:
         )
         assert "Successfully" in result
         assert f.read_text(encoding="utf-8") == (
-            "if True:\n"
-            "    def bar():\n"
-            "        return 1\n"
+            "if True:\n" "    def bar():\n" "        return 1\n"
         )
 
 
@@ -195,7 +193,9 @@ class TestEditDiagnostics:
     async def test_not_found_reports_whitespace_hint(self, tool, tmp_path):
         f = tmp_path / "space.py"
         f.write_text("value =  1\n", encoding="utf-8")
-        result = await tool.execute(path=str(f), old_text="value = 1", new_text="value = 2")
+        result = await tool.execute(
+            path=str(f), old_text="value = 1", new_text="value = 2"
+        )
         assert "Error" in result
         assert "whitespace" in result.lower()
 
@@ -203,7 +203,9 @@ class TestEditDiagnostics:
     async def test_not_found_reports_case_hint(self, tool, tmp_path):
         f = tmp_path / "case.py"
         f.write_text("HelloWorld\n", encoding="utf-8")
-        result = await tool.execute(path=str(f), old_text="helloworld", new_text="goodbye")
+        result = await tool.execute(
+            path=str(f), old_text="helloworld", new_text="goodbye"
+        )
         assert "Error" in result
         assert "letter case differs" in result.lower()
 
@@ -278,7 +280,9 @@ class TestTrailingWhitespaceStrip:
         f = tmp_path / "a.py"
         f.write_text("x = 1\n", encoding="utf-8")
         result = await tool.execute(
-            path=str(f), old_text="x = 1", new_text="x = 2   \ny = 3  ",
+            path=str(f),
+            old_text="x = 1",
+            new_text="x = 2   \ny = 3  ",
         )
         assert "Successfully" in result
         content = f.read_text()
@@ -290,7 +294,9 @@ class TestTrailingWhitespaceStrip:
         f.write_text("# Title\n", encoding="utf-8")
         # Markdown uses trailing double-space for line breaks
         result = await tool.execute(
-            path=str(f), old_text="# Title", new_text="# Title  \nSubtitle  ",
+            path=str(f),
+            old_text="# Title",
+            new_text="# Title  \nSubtitle  ",
         )
         assert "Successfully" in result
         content = f.read_text()
@@ -328,7 +334,10 @@ class TestFileSizeProtection:
                 return 2 * 1024 * 1024 * 1024  # 2 GiB
 
         import unittest.mock
-        with unittest.mock.patch.object(type(f), 'stat', return_value=FakeStat(f.stat())):
+
+        with unittest.mock.patch.object(
+            type(f), "stat", return_value=FakeStat(f.stat())
+        ):
             result = await tool.execute(path=str(f), old_text="x", new_text="y")
         assert "Error" in result
         assert "too large" in result.lower() or "size" in result.lower()
@@ -351,7 +360,9 @@ class TestStaleDetectionContentFallback:
         return EditFileTool(workspace=tmp_path)
 
     @pytest.mark.asyncio
-    async def test_mtime_bump_same_content_no_warning(self, read_tool, edit_tool, tmp_path):
+    async def test_mtime_bump_same_content_no_warning(
+        self, read_tool, edit_tool, tmp_path
+    ):
         f = tmp_path / "a.py"
         f.write_text("hello world", encoding="utf-8")
         await read_tool.execute(path=str(f))
@@ -360,7 +371,9 @@ class TestStaleDetectionContentFallback:
         stat = f.stat()
         os.utime(f, (stat.st_atime, stat.st_mtime + 10))
 
-        result = await edit_tool.execute(path=str(f), old_text="world", new_text="earth")
+        result = await edit_tool.execute(
+            path=str(f), old_text="world", new_text="earth"
+        )
         assert "Successfully" in result
         # Should NOT warn about modification since content is the same
         assert "modified" not in result.lower()

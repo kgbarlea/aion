@@ -263,9 +263,14 @@ def test_from_config_injects_default_preset(tmp_path) -> None:
     from unittest.mock import patch
 
     from aion.config.schema import Config
-    config = Config.model_validate({
-        "agents": {"defaults": {"model": "openai/gpt-4.1", "workspace": str(tmp_path)}},
-    })
+
+    config = Config.model_validate(
+        {
+            "agents": {
+                "defaults": {"model": "openai/gpt-4.1", "workspace": str(tmp_path)}
+            },
+        }
+    )
     fake_provider = _provider("openai/gpt-4.1")
     with patch("aion.providers.factory.make_provider", return_value=fake_provider):
         loop = AgentLoop.from_config(config)
@@ -279,10 +284,15 @@ def test_from_config_static_preset_loader_does_not_enable_hot_reload(tmp_path) -
     from unittest.mock import patch
 
     from aion.config.schema import Config
-    config = Config.model_validate({
-        "agents": {"defaults": {"model": "openai/gpt-4.1", "workspace": str(tmp_path)}},
-        "model_presets": {"fast": {"model": "openai/gpt-4.1-mini"}},
-    })
+
+    config = Config.model_validate(
+        {
+            "agents": {
+                "defaults": {"model": "openai/gpt-4.1", "workspace": str(tmp_path)}
+            },
+            "model_presets": {"fast": {"model": "openai/gpt-4.1-mini"}},
+        }
+    )
     fake_provider = _provider("openai/gpt-4.1")
     with patch("aion.providers.factory.make_provider", return_value=fake_provider):
         loop = AgentLoop.from_config(config)

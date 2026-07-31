@@ -61,7 +61,9 @@ def test_run_cli_app_uses_installed_registry_app(
         )
 
     monkeypatch.setattr("aion.apps.cli.service.subprocess.run", fake_run)
-    monkeypatch.setattr("aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir)
+    monkeypatch.setattr(
+        "aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir
+    )
 
     tool = CliAppsTool(
         workspace=workspace,
@@ -104,7 +106,9 @@ def test_run_cli_app_rejects_uninstalled_app(tmp_path: Path, monkeypatch) -> Non
     _write_cache(data_dir / "harness_registry_cache.json", registry)
     _write_cache(data_dir / "public_registry_cache.json", {"meta": {}, "clis": []})
     _write_cache(data_dir / "extensions_registry_cache.json", {"meta": {}, "clis": []})
-    monkeypatch.setattr("aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir)
+    monkeypatch.setattr(
+        "aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir
+    )
     tool = CliAppsTool(workspace=workspace, restrict_to_workspace=True)
 
     result = asyncio.run(tool.execute(name="gimp"))
@@ -112,14 +116,18 @@ def test_run_cli_app_rejects_uninstalled_app(tmp_path: Path, monkeypatch) -> Non
     assert "not installed" in result
 
 
-def test_run_cli_app_description_names_only_settings_installed_apps(tmp_path: Path, monkeypatch) -> None:
+def test_run_cli_app_description_names_only_settings_installed_apps(
+    tmp_path: Path, monkeypatch
+) -> None:
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     data_dir = tmp_path / "data"
     CliAppManager(workspace=workspace, data_dir=data_dir)._save_installed(
         {"drawio": {"entry_point": "cli-anything-drawio"}}
     )
-    monkeypatch.setattr("aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir)
+    monkeypatch.setattr(
+        "aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir
+    )
 
     tool = CliAppsTool(workspace=workspace)
 

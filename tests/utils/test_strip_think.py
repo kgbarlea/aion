@@ -76,7 +76,9 @@ class TestStripThinkMalformedLeaks:
 
     def test_malformed_think_no_gt_english_with_space(self):
         # English leak with a space after the tag name (common streaming form).
-        assert strip_think("<think The fountain opens at 09:00") == ("The fountain opens at 09:00")
+        assert strip_think("<think The fountain opens at 09:00") == (
+            "The fountain opens at 09:00"
+        )
 
     def test_malformed_thought_no_gt(self):
         assert strip_think("<thought广场照明灯") == "广场照明灯"
@@ -254,9 +256,7 @@ class TestExtractReasoning:
         assert content == "hello"
 
     def test_falls_back_to_inline_think_tags(self):
-        reasoning, content = extract_reasoning(
-            None, None, "<think>plan</think>answer"
-        )
+        reasoning, content = extract_reasoning(None, None, "<think>plan</think>answer")
         assert reasoning == "plan"
         assert content == "answer"
 
@@ -266,8 +266,6 @@ class TestExtractReasoning:
         assert content == "plain answer"
 
     def test_empty_thinking_blocks_falls_through_to_inline(self):
-        reasoning, content = extract_reasoning(
-            None, [], "<think>plan</think>answer"
-        )
+        reasoning, content = extract_reasoning(None, [], "<think>plan</think>answer")
         assert reasoning == "plan"
         assert content == "answer"

@@ -35,15 +35,20 @@ def test_loaded_corrupt_offset_keeps_messages(tmp_path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         message = {"role": "user", "content": f"survived {name}"}
         path.write_text(
-            "\n".join([
-                json.dumps({
-                    "_type": "metadata",
-                    "key": "chan:chat",
-                    "metadata": {},
-                    "last_consolidated": offset,
-                }),
-                json.dumps(message),
-            ]) + "\n",
+            "\n".join(
+                [
+                    json.dumps(
+                        {
+                            "_type": "metadata",
+                            "key": "chan:chat",
+                            "metadata": {},
+                            "last_consolidated": offset,
+                        }
+                    ),
+                    json.dumps(message),
+                ]
+            )
+            + "\n",
             encoding="utf-8",
         )
 

@@ -1,25 +1,27 @@
 # Check optional Feishu dependencies before running tests
 try:
     from aion.channels import feishu
+
     FEISHU_AVAILABLE = getattr(feishu, "FEISHU_AVAILABLE", False)
 except ImportError:
     FEISHU_AVAILABLE = False
 
 if not FEISHU_AVAILABLE:
     import pytest
-    pytest.skip("Feishu dependencies not installed (lark-oapi)", allow_module_level=True)
+
+    pytest.skip(
+        "Feishu dependencies not installed (lark-oapi)", allow_module_level=True
+    )
 
 from aion.channels.feishu import FeishuChannel
 
 
 def test_parse_md_table_strips_markdown_formatting_in_headers_and_cells() -> None:
-    table = FeishuChannel._parse_md_table(
-        """
+    table = FeishuChannel._parse_md_table("""
 | **Name** | __Status__ | *Notes* | ~~State~~ |
 | --- | --- | --- | --- |
 | **Alice** | __Ready__ | *Fast* | ~~Old~~ |
-"""
-    )
+""")
 
     assert table is not None
     assert [col["display_name"] for col in table["columns"]] == [
@@ -28,9 +30,7 @@ def test_parse_md_table_strips_markdown_formatting_in_headers_and_cells() -> Non
         "Notes",
         "State",
     ]
-    assert table["rows"] == [
-        {"c0": "Alice", "c1": "Ready", "c2": "Fast", "c3": "Old"}
-    ]
+    assert table["rows"] == [{"c0": "Alice", "c1": "Ready", "c2": "Fast", "c3": "Old"}]
 
 
 def test_split_headings_strips_embedded_markdown_before_bolding() -> None:

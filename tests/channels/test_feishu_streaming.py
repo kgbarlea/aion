@@ -1,4 +1,5 @@
 """Tests for Feishu streaming (send_delta) via CardKit streaming API."""
+
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -10,7 +11,9 @@ from aion.bus.queue import MessageBus
 from aion.channels.feishu import FeishuChannel, FeishuConfig, _FeishuStreamBuf
 
 
-def _make_channel(streaming: bool = True, reply_to_message: bool = False) -> FeishuChannel:
+def _make_channel(
+    streaming: bool = True, reply_to_message: bool = False
+) -> FeishuChannel:
     config = FeishuConfig(
         enabled=True,
         app_id="cli_test",
@@ -63,7 +66,9 @@ class TestFeishuStreamingConfig:
 class TestCreateStreamingCard:
     def test_returns_card_id_on_success(self):
         ch = _make_channel()
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_123")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_123"
+        )
         ch._client.im.v1.message.create.return_value = _mock_send_response()
         result = ch._create_streaming_card_sync("chat_id", "oc_chat1")
         assert result == "card_123"
@@ -86,7 +91,9 @@ class TestCreateStreamingCard:
 
     def test_returns_none_when_card_send_fails(self):
         ch = _make_channel()
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_123")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_123"
+        )
         resp = MagicMock()
         resp.success.return_value = False
         resp.code = 99999
@@ -116,12 +123,16 @@ class TestCloseStreamingMode:
 class TestStreamUpdateText:
     def test_returns_true_on_success(self):
         ch = _make_channel()
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response(True)
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response(True)
+        )
         assert ch._stream_update_text_sync("card_1", "hello", 1) is True
 
     def test_returns_false_on_failure(self):
         ch = _make_channel()
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response(False)
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response(False)
+        )
         assert ch._stream_update_text_sync("card_1", "hello", 1) is False
 
     def test_returns_false_on_exception(self):
@@ -134,9 +145,13 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_first_delta_creates_card_and_sends(self):
         ch = _make_channel()
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_new")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_new"
+        )
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_new")
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         await ch.send_delta("oc_chat1", "Hello ")
 
@@ -152,9 +167,13 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_group_delta_uses_create_when_reply_disabled(self):
         ch = _make_channel(reply_to_message=False)
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_new")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_new"
+        )
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_new")
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         await ch.send_delta(
             "oc_chat1",
@@ -168,16 +187,24 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_group_delta_keeps_existing_topic_when_reply_disabled(self):
         ch = _make_channel(reply_to_message=False)
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_new")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_new"
+        )
         reply_resp = MagicMock()
         reply_resp.success.return_value = True
         ch._client.im.v1.message.reply.return_value = reply_resp
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         await ch.send_delta(
             "oc_chat1",
             "Hello ",
-            metadata={"message_id": "om_001", "chat_type": "group", "thread_id": "ot_001"},
+            metadata={
+                "message_id": "om_001",
+                "chat_type": "group",
+                "thread_id": "ot_001",
+            },
         )
 
         ch._client.im.v1.message.reply.assert_called_once()
@@ -188,11 +215,15 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_group_delta_replies_in_thread_when_reply_enabled(self):
         ch = _make_channel(reply_to_message=True)
-        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response("card_new")
+        ch._client.cardkit.v1.card.create.return_value = _mock_create_card_response(
+            "card_new"
+        )
         reply_resp = MagicMock()
         reply_resp.success.return_value = True
         ch._client.im.v1.message.reply.return_value = reply_resp
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         await ch.send_delta(
             "oc_chat1",
@@ -208,7 +239,9 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_second_delta_within_interval_skips_update(self):
         ch = _make_channel()
-        buf = _FeishuStreamBuf(text="Hello ", card_id="card_1", sequence=1, last_edit=time.monotonic())
+        buf = _FeishuStreamBuf(
+            text="Hello ", card_id="card_1", sequence=1, last_edit=time.monotonic()
+        )
         ch._stream_bufs["oc_chat1"] = buf
 
         await ch.send_delta("oc_chat1", "world")
@@ -219,10 +252,17 @@ class TestSendDelta:
     @pytest.mark.asyncio
     async def test_delta_after_interval_updates_text(self):
         ch = _make_channel()
-        buf = _FeishuStreamBuf(text="Hello ", card_id="card_1", sequence=1, last_edit=time.monotonic() - 1.0)
+        buf = _FeishuStreamBuf(
+            text="Hello ",
+            card_id="card_1",
+            sequence=1,
+            last_edit=time.monotonic() - 1.0,
+        )
         ch._stream_bufs["oc_chat1"] = buf
 
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
         await ch.send_delta("oc_chat1", "world")
 
         assert buf.text == "Hello world"
@@ -233,9 +273,14 @@ class TestSendDelta:
     async def test_stream_end_sends_final_update(self):
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Final content", card_id="card_1", sequence=3, last_edit=0.0,
+            text="Final content",
+            card_id="card_1",
+            sequence=3,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
         ch._client.cardkit.v1.card.settings.return_value = _mock_content_response()
 
         await ch.send_delta("oc_chat1", "", metadata={"_stream_end": True})
@@ -251,7 +296,10 @@ class TestSendDelta:
         """If card creation failed, stream_end falls back to a plain card message."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Fallback content", card_id=None, sequence=0, last_edit=0.0,
+            text="Fallback content",
+            card_id=None,
+            sequence=0,
+            last_edit=0.0,
         )
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_fb")
 
@@ -265,14 +313,21 @@ class TestSendDelta:
     async def test_stream_end_fallback_group_uses_create_when_reply_disabled(self):
         ch = _make_channel(reply_to_message=False)
         ch._stream_bufs["om_001"] = _FeishuStreamBuf(
-            text="Fallback content", card_id=None, sequence=0, last_edit=0.0,
+            text="Fallback content",
+            card_id=None,
+            sequence=0,
+            last_edit=0.0,
         )
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_fb")
 
         await ch.send_delta(
             "oc_chat1",
             "",
-            metadata={"_stream_end": True, "message_id": "om_001", "chat_type": "group"},
+            metadata={
+                "_stream_end": True,
+                "message_id": "om_001",
+                "chat_type": "group",
+            },
         )
 
         ch._client.im.v1.message.create.assert_called_once()
@@ -282,7 +337,10 @@ class TestSendDelta:
     async def test_stream_end_fallback_keeps_existing_topic_when_reply_disabled(self):
         ch = _make_channel(reply_to_message=False)
         ch._stream_bufs["om_001"] = _FeishuStreamBuf(
-            text="Fallback content", card_id=None, sequence=0, last_edit=0.0,
+            text="Fallback content",
+            card_id=None,
+            sequence=0,
+            last_edit=0.0,
         )
         reply_resp = MagicMock()
         reply_resp.success.return_value = True
@@ -308,7 +366,10 @@ class TestSendDelta:
     async def test_stream_end_fallback_group_replies_when_reply_enabled(self):
         ch = _make_channel(reply_to_message=True)
         ch._stream_bufs["om_001"] = _FeishuStreamBuf(
-            text="Fallback content", card_id=None, sequence=0, last_edit=0.0,
+            text="Fallback content",
+            card_id=None,
+            sequence=0,
+            last_edit=0.0,
         )
         reply_resp = MagicMock()
         reply_resp.success.return_value = True
@@ -317,7 +378,11 @@ class TestSendDelta:
         await ch.send_delta(
             "oc_chat1",
             "",
-            metadata={"_stream_end": True, "message_id": "om_001", "chat_type": "group"},
+            metadata={
+                "_stream_end": True,
+                "message_id": "om_001",
+                "chat_type": "group",
+            },
         )
 
         ch._client.im.v1.message.reply.assert_called_once()
@@ -330,9 +395,14 @@ class TestSendDelta:
         """If streaming mode was closed (e.g. Feishu timeout), fall back to a regular card."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Lost content", card_id="card_1", sequence=3, last_edit=0.0,
+            text="Lost content",
+            card_id="card_1",
+            sequence=3,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response(success=False)
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response(success=False)
+        )
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_fb")
 
         await ch.send_delta("oc_chat1", "", metadata={"_stream_end": True})
@@ -370,7 +440,9 @@ class TestSendDelta:
         buf = _FeishuStreamBuf(text="a", card_id="card_1", sequence=5, last_edit=0.0)
         ch._stream_bufs["oc_chat1"] = buf
 
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
         await ch.send_delta("oc_chat1", "b")
         assert buf.sequence == 6
 
@@ -387,12 +459,18 @@ class TestToolHintInlineStreaming:
         """With an active streaming buffer, tool hint appends to the card."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Partial answer", card_id="card_1", sequence=2, last_edit=0.0,
+            text="Partial answer",
+            card_id="card_1",
+            sequence=2,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         msg = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
+            channel="feishu",
+            chat_id="oc_chat1",
             content='web_fetch("https://example.com")',
             metadata={"_tool_hint": True},
         )
@@ -409,10 +487,14 @@ class TestToolHintInlineStreaming:
         """When new delta arrives, the tool hint is kept as permanent content and delta appends after it."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Partial answer\n\n🔧 web_fetch(\"url\")\n\n",
-            card_id="card_1", sequence=3, last_edit=0.0,
+            text='Partial answer\n\n🔧 web_fetch("url")\n\n',
+            card_id="card_1",
+            sequence=3,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         await ch.send_delta("oc_chat1", " continued")
 
@@ -428,7 +510,8 @@ class TestToolHintInlineStreaming:
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_hint")
 
         msg = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
+            channel="feishu",
+            chat_id="oc_chat1",
             content='read_file("path")',
             metadata={"_tool_hint": True},
         )
@@ -443,7 +526,8 @@ class TestToolHintInlineStreaming:
         ch._client.im.v1.message.create.return_value = _mock_send_response("om_hint")
 
         msg = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
+            channel="feishu",
+            chat_id="oc_chat1",
             content='read_file("path")',
             metadata={"_tool_hint": True, "message_id": "om_001", "chat_type": "group"},
         )
@@ -460,7 +544,8 @@ class TestToolHintInlineStreaming:
         ch._client.im.v1.message.reply.return_value = reply_resp
 
         msg = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
+            channel="feishu",
+            chat_id="oc_chat1",
             content='read_file("path")',
             metadata={
                 "_tool_hint": True,
@@ -484,7 +569,8 @@ class TestToolHintInlineStreaming:
         ch._client.im.v1.message.reply.return_value = reply_resp
 
         msg = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
+            channel="feishu",
+            chat_id="oc_chat1",
             content='read_file("path")',
             metadata={"_tool_hint": True, "message_id": "om_001", "chat_type": "group"},
         )
@@ -500,19 +586,28 @@ class TestToolHintInlineStreaming:
         """When multiple tool hints arrive consecutively, each appends to the card."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Partial answer", card_id="card_1", sequence=2, last_edit=0.0,
+            text="Partial answer",
+            card_id="card_1",
+            sequence=2,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
 
         msg1 = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
-            content='$ cd /project', metadata={"_tool_hint": True},
+            channel="feishu",
+            chat_id="oc_chat1",
+            content="$ cd /project",
+            metadata={"_tool_hint": True},
         )
         await ch.send(msg1)
 
         msg2 = OutboundMessage(
-            channel="feishu", chat_id="oc_chat1",
-            content='$ git status', metadata={"_tool_hint": True},
+            channel="feishu",
+            chat_id="oc_chat1",
+            content="$ git status",
+            metadata={"_tool_hint": True},
         )
         await ch.send(msg2)
 
@@ -528,10 +623,14 @@ class TestToolHintInlineStreaming:
         """When final _stream_end closes the card, tool hint is kept in the final text."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Final content\n\n🔧 web_fetch(\"url\")\n\n",
-            card_id="card_1", sequence=3, last_edit=0.0,
+            text='Final content\n\n🔧 web_fetch("url")\n\n',
+            card_id="card_1",
+            sequence=3,
+            last_edit=0.0,
         )
-        ch._client.cardkit.v1.card_element.content.return_value = _mock_content_response()
+        ch._client.cardkit.v1.card_element.content.return_value = (
+            _mock_content_response()
+        )
         ch._client.cardkit.v1.card.settings.return_value = _mock_content_response()
 
         await ch.send_delta("oc_chat1", "", metadata={"_stream_end": True})
@@ -545,13 +644,18 @@ class TestToolHintInlineStreaming:
         """Empty or whitespace-only tool hint content is silently ignored."""
         ch = _make_channel()
         ch._stream_bufs["oc_chat1"] = _FeishuStreamBuf(
-            text="Partial answer", card_id="card_1", sequence=2, last_edit=0.0,
+            text="Partial answer",
+            card_id="card_1",
+            sequence=2,
+            last_edit=0.0,
         )
 
         for content in ("", "   ", "\t\n"):
             msg = OutboundMessage(
-                channel="feishu", chat_id="oc_chat1",
-                content=content, metadata={"_tool_hint": True},
+                channel="feishu",
+                chat_id="oc_chat1",
+                content=content,
+                metadata={"_tool_hint": True},
             )
             await ch.send(msg)
 

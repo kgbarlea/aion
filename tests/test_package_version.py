@@ -10,11 +10,10 @@ import tomllib
 
 def test_source_checkout_import_uses_pyproject_version_without_metadata() -> None:
     repo_root = Path(__file__).resolve().parents[1]
-    expected = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))["project"][
-        "version"
-    ]
-    script = textwrap.dedent(
-        f"""
+    expected = tomllib.loads(
+        (repo_root / "pyproject.toml").read_text(encoding="utf-8")
+    )["project"]["version"]
+    script = textwrap.dedent(f"""
         import sys
         import types
 
@@ -27,8 +26,7 @@ def test_source_checkout_import_uses_pyproject_version_without_metadata() -> Non
         import aion
 
         print(aion.__version__)
-        """
-    )
+        """)
 
     proc = subprocess.run(
         [sys.executable, "-S", "-c", script],

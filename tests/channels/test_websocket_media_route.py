@@ -86,9 +86,7 @@ def _fake_media_dir(root: Path):
     return inner
 
 
-async def _http_get(
-    url: str, headers: dict[str, str] | None = None
-) -> httpx.Response:
+async def _http_get(url: str, headers: dict[str, str] | None = None) -> httpx.Response:
     return await asyncio.to_thread(
         functools.partial(httpx.get, url, headers=headers or {}, timeout=5.0)
     )
@@ -118,12 +116,13 @@ def test_sign_media_path_rejects_paths_outside_media_root(
         assert channel.gateway.media.sign_media_path(outside) is None
         # Traversal via the media root is also rejected — the resolve() step
         # normalises ``..`` out before the relative_to check.
-        assert channel.gateway.media.sign_media_path(media / ".." / "secrets" / "cred.txt") is None
+        assert (
+            channel.gateway.media.sign_media_path(media / ".." / "secrets" / "cred.txt")
+            is None
+        )
 
 
-def test_sign_media_path_round_trips_via_hmac(
-    bus: MagicMock, tmp_path: Path
-) -> None:
+def test_sign_media_path_round_trips_via_hmac(bus: MagicMock, tmp_path: Path) -> None:
     """The signature embeds exactly ``HMAC-SHA256(secret, payload)[:16]``."""
     media = tmp_path / "media"
     media.mkdir()
@@ -133,7 +132,7 @@ def test_sign_media_path_round_trips_via_hmac(
         url = channel.gateway.media.sign_media_path(media / "a.png")
     assert url is not None
     assert url.startswith("/api/media/")
-    sig, payload = url[len("/api/media/"):].split("/", 1)
+    sig, payload = url[len("/api/media/") :].split("/", 1)
     expected = hmac.new(
         channel.gateway.media.secret, payload.encode("ascii"), hashlib.sha256
     ).digest()[:16]
@@ -152,7 +151,9 @@ def test_local_markdown_image_is_staged_and_rewritten(
     media = tmp_path / "media"
     channel = _ch(bus, workspace_path=workspace, port=0)
 
-    with patch("aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)):
+    with patch(
+        "aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)
+    ):
         rewritten = channel.gateway.media.rewrite_local_markdown_images(
             "The result:\n![Cloud Architecture Diagram](demo_arch.png)"
         )
@@ -174,7 +175,9 @@ def test_local_markdown_video_is_staged_and_rewritten(
     media = tmp_path / "media"
     channel = _ch(bus, workspace_path=workspace, port=0)
 
-    with patch("aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)):
+    with patch(
+        "aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)
+    ):
         rewritten = channel.gateway.media.rewrite_local_markdown_images(
             "The result:\n![aion-intro.mp4](aion-intro.mp4)"
         )
@@ -197,7 +200,9 @@ def test_local_markdown_image_rejects_workspace_escape(
     channel = _ch(bus, workspace_path=workspace, port=0)
     text = "![nope](../outside.png)"
 
-    with patch("aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)):
+    with patch(
+        "aion.webui.media_gateway.get_media_dir", side_effect=_fake_media_dir(media)
+    ):
         assert channel.gateway.media.rewrite_local_markdown_images(text) == text
 
     assert not (media / "websocket").exists()
@@ -209,9 +214,7 @@ def test_local_markdown_image_rejects_workspace_escape(
 
 
 @pytest.mark.asyncio
-async def test_media_route_serves_signed_file(
-    bus: MagicMock, tmp_path: Path
-) -> None:
+async def test_media_route_serves_signed_file(bus: MagicMock, tmp_path: Path) -> None:
     """Valid signature + existing file => 200 with correct bytes + MIME."""
     media = tmp_path / "media"
     media.mkdir()
@@ -349,7 +352,7 @@ async def test_media_route_rejects_bad_signature(
     with patch("aion.webui.media_gateway.get_media_dir", return_value=media):
         good = channel.gateway.media.sign_media_path(media / "f.png")
         assert good is not None
-        _, payload = good[len("/api/media/"):].split("/", 1)
+        _, payload = good[len("/api/media/") :].split("/", 1)
         # Forge a sig with a *different* secret.
         forged_mac = hmac.new(
             b"\x00" * 32, payload.encode("ascii"), hashlib.sha256
@@ -402,9 +405,7 @@ async def test_media_route_rejects_path_traversal_payload(
 
 
 @pytest.mark.asyncio
-async def test_media_route_404s_missing_file(
-    bus: MagicMock, tmp_path: Path
-) -> None:
+async def test_media_route_404s_missing_file(bus: MagicMock, tmp_path: Path) -> None:
     """A signed URL for a file that no longer exists degrades to 404 so the
     client can fall back to the placeholder tile instead of breaking."""
     media = tmp_path / "media"
@@ -469,7 +470,9 @@ async def test_media_route_serves_svg_with_strict_csp(
     media = tmp_path / "media"
     media.mkdir()
     target = media / "chart.svg"
-    target.write_text("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>")
+    target.write_text(
+        "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
+    )
 
     channel = _ch(bus, port=29928)
     with patch("aion.webui.media_gateway.get_media_dir", return_value=media):

@@ -116,7 +116,9 @@ def test_fetch_new_messages_returns_accepted_and_skipped_uids(monkeypatch) -> No
         def logout(self):
             return "BYE", [b""]
 
-    monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FakeIMAP())
+    monkeypatch.setattr(
+        "aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FakeIMAP()
+    )
 
     channel = EmailChannel(_make_config(post_action="delete"), MessageBus())
     items, skipped_uids = channel._fetch_new_messages()
@@ -148,16 +150,26 @@ def test_fetch_new_messages_rejected_returns_skipped_uid(monkeypatch) -> None:
         def logout(self):
             return "BYE", [b""]
 
-    monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FakeIMAP())
+    monkeypatch.setattr(
+        "aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FakeIMAP()
+    )
 
     channel_skip = EmailChannel(
-        _make_config(from_address="bot@example.com", post_action="delete", post_action_ignore_skipped=True),
+        _make_config(
+            from_address="bot@example.com",
+            post_action="delete",
+            post_action_ignore_skipped=True,
+        ),
         MessageBus(),
     )
     assert channel_skip._fetch_new_messages() == ([], {"123"})
 
     channel_apply = EmailChannel(
-        _make_config(from_address="bot@example.com", post_action="delete", post_action_ignore_skipped=False),
+        _make_config(
+            from_address="bot@example.com",
+            post_action="delete",
+            post_action_ignore_skipped=False,
+        ),
         MessageBus(),
     )
     items, skipped_uids = channel_apply._fetch_new_messages()
@@ -287,7 +299,9 @@ def test_apply_post_actions_batch_move_copies_then_deletes(monkeypatch) -> None:
     assert fake.expunge_calls == 0
 
 
-def test_apply_post_actions_batch_move_prefers_uid_move_when_supported(monkeypatch) -> None:
+def test_apply_post_actions_batch_move_prefers_uid_move_when_supported(
+    monkeypatch,
+) -> None:
     class FakeIMAP:
         def __init__(self) -> None:
             self.uid_calls: list[tuple] = []
@@ -322,7 +336,9 @@ def test_apply_post_actions_batch_move_prefers_uid_move_when_supported(monkeypat
     assert fake.uid_calls == [("MOVE", "123", "Processed")]
 
 
-def test_apply_post_actions_batch_fallback_caches_uid_store_failure(monkeypatch) -> None:
+def test_apply_post_actions_batch_fallback_caches_uid_store_failure(
+    monkeypatch,
+) -> None:
     class FakeIMAP:
         def __init__(self) -> None:
             self.uid_calls: list[tuple] = []
@@ -371,15 +387,23 @@ def test_apply_post_actions_batch_fallback_caches_uid_store_failure(monkeypatch)
     channel._apply_post_actions_batch(["123", "124"])
 
     # UID STORE should be attempted only once, then cached as unsupported.
-    assert [call for call in fake.uid_calls if call[0] == "STORE"] == [("STORE", "123", "+FLAGS", "(\\Deleted)")]
+    assert [call for call in fake.uid_calls if call[0] == "STORE"] == [
+        ("STORE", "123", "+FLAGS", "(\\Deleted)")
+    ]
     assert fake.search_calls == [(None, "UID", "123"), (None, "UID", "124")]
-    assert fake.store_calls == [(b"1", "+FLAGS", "\\Deleted"), (b"2", "+FLAGS", "\\Deleted")]
+    assert fake.store_calls == [
+        (b"1", "+FLAGS", "\\Deleted"),
+        (b"2", "+FLAGS", "\\Deleted"),
+    ]
     # With post_action_expunge=False (default), no broad expunge is called
     assert fake.expunge_calls == 0
 
 
-def test_apply_post_actions_batch_delete_with_post_action_expunge_true_no_uidplus(monkeypatch) -> None:
+def test_apply_post_actions_batch_delete_with_post_action_expunge_true_no_uidplus(
+    monkeypatch,
+) -> None:
     """When post_action_expunge=True and UIDPLUS is unsupported, broad expunge IS called."""
+
     class FakeIMAP:
         def __init__(self) -> None:
             self.uid_calls: list[tuple] = []
@@ -421,10 +445,15 @@ def test_apply_post_actions_batch_delete_with_post_action_expunge_true_no_uidplu
     fake = FakeIMAP()
     monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: fake)
 
-    channel = EmailChannel(_make_config(post_action="delete", post_action_expunge=True), MessageBus())
+    channel = EmailChannel(
+        _make_config(post_action="delete", post_action_expunge=True), MessageBus()
+    )
     channel._apply_post_actions_batch(["123", "124"])
 
-    assert fake.store_calls == [(b"1", "+FLAGS", "\\Deleted"), (b"2", "+FLAGS", "\\Deleted")]
+    assert fake.store_calls == [
+        (b"1", "+FLAGS", "\\Deleted"),
+        (b"2", "+FLAGS", "\\Deleted"),
+    ]
     # Broad expunge called because post_action_expunge=True
     assert fake.expunge_calls == 2
 
@@ -435,15 +464,18 @@ async def test_start_applies_post_action_only_after_delivery(monkeypatch) -> Non
 
     channel = EmailChannel(_make_config(post_action="delete"), MessageBus())
 
-    fetched = ([
-        {
-            "sender": "alice@example.com",
-            "subject": "Hi",
-            "message_id": "<m1@example.com>",
-            "content": "hello",
-            "metadata": {"uid": "123"},
-        }
-    ], [])
+    fetched = (
+        [
+            {
+                "sender": "alice@example.com",
+                "subject": "Hi",
+                "message_id": "<m1@example.com>",
+                "content": "hello",
+                "metadata": {"uid": "123"},
+            }
+        ],
+        [],
+    )
 
     def _fake_fetch():
         channel._running = False
@@ -471,15 +503,18 @@ async def test_start_skips_post_action_when_delivery_fails(monkeypatch) -> None:
 
     channel = EmailChannel(_make_config(post_action="delete"), MessageBus())
 
-    fetched = ([
-        {
-            "sender": "alice@example.com",
-            "subject": "Hi",
-            "message_id": "<m1@example.com>",
-            "content": "hello",
-            "metadata": {"uid": "123"},
-        }
-    ], [])
+    fetched = (
+        [
+            {
+                "sender": "alice@example.com",
+                "subject": "Hi",
+                "message_id": "<m1@example.com>",
+                "content": "hello",
+                "metadata": {"uid": "123"},
+            }
+        ],
+        [],
+    )
 
     def _fake_fetch():
         channel._running = False
@@ -500,27 +535,32 @@ async def test_start_skips_post_action_when_delivery_fails(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_start_keeps_post_actions_for_successful_emails_when_later_delivery_fails(monkeypatch) -> None:
+async def test_start_keeps_post_actions_for_successful_emails_when_later_delivery_fails(
+    monkeypatch,
+) -> None:
     called_actions: list[str] = []
 
     channel = EmailChannel(_make_config(post_action="delete"), MessageBus())
 
-    fetched = ([
-        {
-            "sender": "alice@example.com",
-            "subject": "First",
-            "message_id": "<m1@example.com>",
-            "content": "ok",
-            "metadata": {"uid": "123"},
-        },
-        {
-            "sender": "bob@example.com",
-            "subject": "Second",
-            "message_id": "<m2@example.com>",
-            "content": "fail",
-            "metadata": {"uid": "124"},
-        },
-    ], [])
+    fetched = (
+        [
+            {
+                "sender": "alice@example.com",
+                "subject": "First",
+                "message_id": "<m1@example.com>",
+                "content": "ok",
+                "metadata": {"uid": "123"},
+            },
+            {
+                "sender": "bob@example.com",
+                "subject": "Second",
+                "message_id": "<m2@example.com>",
+                "content": "fail",
+                "metadata": {"uid": "124"},
+            },
+        ],
+        [],
+    )
 
     def _fake_fetch():
         channel._running = False
@@ -589,18 +629,30 @@ def test_fetch_new_messages_skips_self_sent_email_and_marks_seen(monkeypatch) ->
         # Only smtp_username matches — simulates an SMTP relay where
         # outbound From gets rewritten to the SMTP login identity.
         (
-            {"from_address": "", "smtp_username": "bot@example.com", "imap_username": "other@imap.com"},
+            {
+                "from_address": "",
+                "smtp_username": "bot@example.com",
+                "imap_username": "other@imap.com",
+            },
             "bot@example.com",
         ),
         # Only imap_username matches — simulates mailbox-based identity
         # with no explicit from_address set.
         (
-            {"from_address": "", "smtp_username": "other@smtp.com", "imap_username": "bot@example.com"},
+            {
+                "from_address": "",
+                "smtp_username": "other@smtp.com",
+                "imap_username": "bot@example.com",
+            },
             "bot@example.com",
         ),
         # Case-insensitive: inbound From arrives upper-cased.
         (
-            {"from_address": "bot@example.com", "smtp_username": "other@smtp.com", "imap_username": "other@imap.com"},
+            {
+                "from_address": "bot@example.com",
+                "smtp_username": "other@smtp.com",
+                "imap_username": "other@imap.com",
+            },
             "BOT@EXAMPLE.COM",
         ),
     ],
@@ -646,7 +698,9 @@ def test_fetch_new_messages_skips_self_sent_across_identity_sources(
     assert fake.store_calls == [(b"1", "+FLAGS", "\\Seen")]
 
 
-def test_fetch_new_messages_retries_once_when_imap_connection_goes_stale(monkeypatch) -> None:
+def test_fetch_new_messages_retries_once_when_imap_connection_goes_stale(
+    monkeypatch,
+) -> None:
     raw = _make_raw_email(subject="Invoice", body="Please pay")
     fail_once = {"pending": True}
 
@@ -696,7 +750,9 @@ def test_fetch_new_messages_retries_once_when_imap_connection_goes_stale(monkeyp
     assert fake_instances[1].search_calls == 1
 
 
-def test_fetch_new_messages_keeps_messages_collected_before_stale_retry(monkeypatch) -> None:
+def test_fetch_new_messages_keeps_messages_collected_before_stale_retry(
+    monkeypatch,
+) -> None:
     raw_first = _make_raw_email(subject="First", body="First body")
     raw_second = _make_raw_email(subject="Second", body="Second body")
     mailbox_state = {
@@ -713,7 +769,9 @@ def test_fetch_new_messages_keeps_messages_collected_before_stale_retry(monkeypa
             return "OK", [b"2"]
 
         def search(self, *_args):
-            unseen_ids = [imap_id for imap_id, item in mailbox_state.items() if not item["seen"]]
+            unseen_ids = [
+                imap_id for imap_id, item in mailbox_state.items() if not item["seen"]
+            ]
             return "OK", [b" ".join(unseen_ids)]
 
         def fetch(self, imap_id: bytes, _parts: str):
@@ -731,7 +789,9 @@ def test_fetch_new_messages_keeps_messages_collected_before_stale_retry(monkeypa
         def logout(self):
             return "BYE", [b""]
 
-    monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FlakyIMAP())
+    monkeypatch.setattr(
+        "aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: FlakyIMAP()
+    )
 
     channel = EmailChannel(_make_config(), MessageBus())
     items, _ = channel._fetch_new_messages()
@@ -761,7 +821,9 @@ def test_fetch_new_messages_skips_missing_mailbox(monkeypatch) -> None:
 
 
 def test_validate_config_requires_move_mailbox_for_move_post_action() -> None:
-    channel = EmailChannel(_make_config(post_action="move", post_action_move_mailbox=None), MessageBus())
+    channel = EmailChannel(
+        _make_config(post_action="move", post_action_move_mailbox=None), MessageBus()
+    )
     assert channel._validate_config() is False
 
 
@@ -881,6 +943,7 @@ async def test_send_skips_progress_messages_before_smtp(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_send_skips_reply_when_auto_reply_disabled(monkeypatch) -> None:
     """When auto_reply_enabled=False, replies should be skipped but proactive sends allowed."""
+
     class FakeSMTP:
         def __init__(self, _host: str, _port: int, timeout: int = 30) -> None:
             self.sent_messages: list[EmailMessage] = []
@@ -942,6 +1005,7 @@ async def test_send_skips_reply_when_auto_reply_disabled(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_send_proactive_email_when_auto_reply_disabled(monkeypatch) -> None:
     """Proactive emails (not replies) should be sent even when auto_reply_enabled=False."""
+
     class FakeSMTP:
         def __init__(self, _host: str, _port: int, timeout: int = 30) -> None:
             self.sent_messages: list[EmailMessage] = []
@@ -1032,7 +1096,9 @@ async def test_send_skips_when_consent_not_granted(monkeypatch) -> None:
     assert called["smtp"] is False
 
 
-def test_fetch_messages_between_dates_uses_imap_since_before_without_mark_seen(monkeypatch) -> None:
+def test_fetch_messages_between_dates_uses_imap_since_before_without_mark_seen(
+    monkeypatch,
+) -> None:
     raw = _make_raw_email(subject="Status", body="Yesterday update")
 
     class FakeIMAP:
@@ -1082,8 +1148,10 @@ def test_fetch_messages_between_dates_uses_imap_since_before_without_mark_seen(m
 # Security: Anti-spoofing tests for Authentication-Results verification
 # ---------------------------------------------------------------------------
 
+
 def _make_fake_imap(raw: bytes):
     """Return a FakeIMAP class pre-loaded with the given raw email."""
+
     class FakeIMAP:
         def __init__(self) -> None:
             self.store_calls: list[tuple[bytes, str, str]] = []
@@ -1169,7 +1237,9 @@ def test_backward_compat_verify_disabled(monkeypatch) -> None:
     channel = EmailChannel(cfg, MessageBus())
     items, _ = channel._fetch_new_messages()
 
-    assert len(items) == 1, "With verification disabled, emails should be accepted as before"
+    assert (
+        len(items) == 1
+    ), "With verification disabled, emails should be accepted as before"
 
 
 def test_email_content_tagged_with_email_context(monkeypatch) -> None:
@@ -1183,9 +1253,9 @@ def test_email_content_tagged_with_email_context(monkeypatch) -> None:
     items, _ = channel._fetch_new_messages()
 
     assert len(items) == 1
-    assert items[0]["content"].startswith("[EMAIL-CONTEXT]"), (
-        "Email content must be tagged with [EMAIL-CONTEXT]"
-    )
+    assert items[0]["content"].startswith(
+        "[EMAIL-CONTEXT]"
+    ), "Email content must be tagged with [EMAIL-CONTEXT]"
 
 
 def test_check_authentication_results_method() -> None:
@@ -1271,7 +1341,9 @@ def _make_raw_email_with_attachment(
     return msg.as_bytes()
 
 
-def test_fetch_new_messages_ignores_unauthorized_sender_before_attachments(monkeypatch) -> None:
+def test_fetch_new_messages_ignores_unauthorized_sender_before_attachments(
+    monkeypatch,
+) -> None:
     raw = _make_raw_email_with_attachment(from_addr="blocked@example.com")
     fake = _make_fake_imap(raw)
     monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: fake)
@@ -1305,7 +1377,11 @@ def test_extract_attachments_saves_pdf(tmp_path, monkeypatch) -> None:
     fake = _make_fake_imap(raw)
     monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: fake)
 
-    cfg = _make_config(allowed_attachment_types=["application/pdf"], verify_dkim=False, verify_spf=False)
+    cfg = _make_config(
+        allowed_attachment_types=["application/pdf"],
+        verify_dkim=False,
+        verify_spf=False,
+    )
     channel = EmailChannel(cfg, MessageBus())
     items, _ = channel._fetch_new_messages()
 
@@ -1358,7 +1434,9 @@ def test_extract_attachments_mime_type_filter(tmp_path, monkeypatch) -> None:
     assert items[0]["media"] == []
 
 
-def test_extract_attachments_empty_allowed_types_rejects_all(tmp_path, monkeypatch) -> None:
+def test_extract_attachments_empty_allowed_types_rejects_all(
+    tmp_path, monkeypatch
+) -> None:
     """Empty allowed_attachment_types means no types are accepted."""
     monkeypatch.setattr("aion.channels.email.get_media_dir", lambda ch: tmp_path)
 
@@ -1475,7 +1553,9 @@ def test_extract_attachments_sanitizes_filename(tmp_path, monkeypatch) -> None:
     fake = _make_fake_imap(raw)
     monkeypatch.setattr("aion.channels.email.imaplib.IMAP4_SSL", lambda _h, _p: fake)
 
-    cfg = _make_config(allowed_attachment_types=["*"], verify_dkim=False, verify_spf=False)
+    cfg = _make_config(
+        allowed_attachment_types=["*"], verify_dkim=False, verify_spf=False
+    )
     channel = EmailChannel(cfg, MessageBus())
     items, _ = channel._fetch_new_messages()
 
@@ -1515,7 +1595,10 @@ async def test_send_with_single_file_attachment(tmp_path, monkeypatch) -> None:
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     # Create a real temp file to attach
     attachment = tmp_path / "report.pdf"
@@ -1572,7 +1655,10 @@ async def test_send_with_multiple_file_attachments(tmp_path, monkeypatch) -> Non
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     file1 = tmp_path / "doc.pdf"
     file1.write_bytes(b"%PDF-1.4 doc")
@@ -1629,7 +1715,10 @@ async def test_send_skips_missing_attachment_file(tmp_path, monkeypatch) -> None
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     existing = tmp_path / "real.txt"
     existing.write_text("I exist")
@@ -1687,7 +1776,10 @@ async def test_send_skips_oversized_attachment_file(tmp_path, monkeypatch) -> No
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     attachment = tmp_path / "too-large.bin"
     attachment.write_bytes(b"1234")
@@ -1732,7 +1824,10 @@ async def test_send_limits_outbound_attachment_count(tmp_path, monkeypatch) -> N
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     file1 = tmp_path / "first.txt"
     file1.write_text("first")
@@ -1786,7 +1881,10 @@ async def test_send_with_unknown_mime_type_attachment(tmp_path, monkeypatch) -> 
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     attachment = tmp_path / "data.unknown_ext_xyz"
     attachment.write_bytes(b"some binary data")
@@ -1816,7 +1914,9 @@ async def test_send_with_unknown_mime_type_attachment(tmp_path, monkeypatch) -> 
 
 
 @pytest.mark.asyncio
-async def test_send_with_media_and_reply_subject_and_in_reply_to(tmp_path, monkeypatch) -> None:
+async def test_send_with_media_and_reply_subject_and_in_reply_to(
+    tmp_path, monkeypatch
+) -> None:
     """Attachments work together with reply subject and In-Reply-To headers."""
     sent_messages: list[EmailMessage] = []
 
@@ -1839,7 +1939,10 @@ async def test_send_with_media_and_reply_subject_and_in_reply_to(tmp_path, monke
         def send_message(self, msg: EmailMessage):
             sent_messages.append(msg)
 
-    monkeypatch.setattr("aion.channels.email.smtplib.SMTP", lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout))
+    monkeypatch.setattr(
+        "aion.channels.email.smtplib.SMTP",
+        lambda h, p, timeout=30: FakeSMTP(h, p, timeout=timeout),
+    )
 
     attachment = tmp_path / "summary.pdf"
     attachment.write_bytes(b"%PDF-1.4 summary")

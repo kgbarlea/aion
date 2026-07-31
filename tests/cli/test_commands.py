@@ -54,10 +54,12 @@ class _StopGatewayError(RuntimeError):
 @pytest.fixture
 def mock_paths():
     """Mock config/workspace paths for test isolation."""
-    with patch("aion.config.loader.get_config_path") as mock_cp, \
-         patch("aion.config.loader.save_config") as mock_sc, \
-         patch("aion.config.loader.load_config") as mock_lc, \
-         patch("aion.cli.commands.get_workspace_path") as mock_ws:
+    with (
+        patch("aion.config.loader.get_config_path") as mock_cp,
+        patch("aion.config.loader.save_config") as mock_sc,
+        patch("aion.config.loader.load_config") as mock_lc,
+        patch("aion.cli.commands.get_workspace_path") as mock_ws,
+    ):
         base_dir = Path("./test_onboard_data")
         if base_dir.exists():
             shutil.rmtree(base_dir)
@@ -73,7 +75,9 @@ def mock_paths():
         def _save_config(config: Config, config_path: Path | None = None):
             target = config_path or config_file
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(config.model_dump(by_alias=True)), encoding="utf-8")
+            target.write_text(
+                json.dumps(config.model_dump(by_alias=True)), encoding="utf-8"
+            )
 
         mock_sc.side_effect = _save_config
 
@@ -143,8 +147,8 @@ def test_onboard_existing_workspace_safe_create(mock_paths):
 
 def _strip_ansi(text):
     """Remove ANSI escape codes from text."""
-    ansi_escape = re.compile(r'\x1b\[[0-9;]*m')
-    return ansi_escape.sub('', text)
+    ansi_escape = re.compile(r"\x1b\[[0-9;]*m")
+    return ansi_escape.sub("", text)
 
 
 def test_onboard_help_shows_workspace_and_config_options():
@@ -160,7 +164,9 @@ def test_onboard_help_shows_workspace_and_config_options():
     assert "--dir" not in stripped_output
 
 
-def test_onboard_interactive_discard_does_not_save_or_create_workspace(mock_paths, monkeypatch):
+def test_onboard_interactive_discard_does_not_save_or_create_workspace(
+    mock_paths, monkeypatch
+):
     config_file, workspace_dir, _ = mock_paths
 
     from aion.cli.onboard import OnboardResult
@@ -214,7 +220,14 @@ def test_onboard_wizard_preserves_explicit_config_in_next_steps(tmp_path, monkey
 
     result = runner.invoke(
         app,
-        ["onboard", "--wizard", "--config", str(config_path), "--workspace", str(workspace_path)],
+        [
+            "onboard",
+            "--wizard",
+            "--config",
+            str(config_path),
+            "--workspace",
+            str(workspace_path),
+        ],
     )
 
     assert result.exit_code == 0
@@ -264,7 +277,9 @@ def test_provider_logout_openai_codex_removes_local_oauth_files(tmp_path, monkey
     assert "Logged out from OpenAI Codex" in result.stdout
 
 
-def test_provider_logout_openai_codex_succeeds_when_no_local_oauth_file(monkeypatch, tmp_path):
+def test_provider_logout_openai_codex_succeeds_when_no_local_oauth_file(
+    monkeypatch, tmp_path
+):
     token_path = tmp_path / "auth" / "codex.json"
     monkeypatch.setenv("OAUTH_CLI_KIT_TOKEN_PATH", str(token_path))
 
@@ -274,7 +289,9 @@ def test_provider_logout_openai_codex_succeeds_when_no_local_oauth_file(monkeypa
     assert "No local OAuth credentials found for OpenAI Codex" in result.stdout
 
 
-def test_provider_logout_github_copilot_removes_local_oauth_files(tmp_path, monkeypatch):
+def test_provider_logout_github_copilot_removes_local_oauth_files(
+    tmp_path, monkeypatch
+):
     token_path = tmp_path / "auth" / "github-copilot.json"
     lock_path = token_path.with_suffix(".lock")
     token_path.parent.mkdir(parents=True, exist_ok=True)
@@ -290,7 +307,9 @@ def test_provider_logout_github_copilot_removes_local_oauth_files(tmp_path, monk
     assert "Logged out from GitHub Copilot" in result.stdout
 
 
-def test_provider_logout_github_copilot_succeeds_when_no_local_oauth_file(monkeypatch, tmp_path):
+def test_provider_logout_github_copilot_succeeds_when_no_local_oauth_file(
+    monkeypatch, tmp_path
+):
     token_path = tmp_path / "auth" / "github-copilot.json"
     monkeypatch.setenv("OAUTH_CLI_KIT_TOKEN_PATH", str(token_path))
 
@@ -313,7 +332,9 @@ def test_provider_logout_paths_resolve_to_expected_files():
 
     from aion.providers.github_copilot_provider import get_storage
 
-    codex_storage = FileTokenStorage(token_filename=OPENAI_CODEX_PROVIDER.token_filename)
+    codex_storage = FileTokenStorage(
+        token_filename=OPENAI_CODEX_PROVIDER.token_filename
+    )
     codex_path = codex_storage.get_token_path()
     assert codex_path.name == "codex.json"
     assert codex_path.parent.name == "auth"
@@ -448,7 +469,9 @@ def test_config_explicit_longcat_provider_resolves_provider_name():
 def test_config_auto_detects_longcat_from_model_keyword():
     config = Config.model_validate(
         {
-            "agents": {"defaults": {"provider": "auto", "model": "longcat/LongCat-Flash-Chat"}},
+            "agents": {
+                "defaults": {"provider": "auto", "model": "longcat/LongCat-Flash-Chat"}
+            },
             "providers": {"longcat": {"apiKey": "test-key"}},
         }
     )
@@ -480,7 +503,9 @@ def test_config_explicit_xiaomi_mimo_provider_uses_default_api_base():
 def test_config_auto_detects_xiaomi_mimo_from_model_keyword():
     config = Config.model_validate(
         {
-            "agents": {"defaults": {"provider": "auto", "model": "mimo/MiniMax-M1-80k"}},
+            "agents": {
+                "defaults": {"provider": "auto", "model": "mimo/MiniMax-M1-80k"}
+            },
             "providers": {"xiaomiMimo": {"apiKey": "test-key"}},
         }
     )
@@ -607,12 +632,16 @@ async def test_github_copilot_provider_refreshes_client_api_key_before_chat():
 
     mock_client = MagicMock()
     mock_client.api_key = "no-key"
-    mock_client.chat.completions.create = AsyncMock(return_value={
-        "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
-        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
-    })
+    mock_client.chat.completions.create = AsyncMock(
+        return_value={
+            "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        }
+    )
 
-    with patch("aion.providers.openai_compat_provider.AsyncOpenAI", return_value=mock_client):
+    with patch(
+        "aion.providers.openai_compat_provider.AsyncOpenAI", return_value=mock_client
+    ):
         provider = GitHubCopilotProvider(default_model="github-copilot/gpt-4")
         await provider._ensure_client()
 
@@ -653,7 +682,9 @@ def test_make_provider_passes_extra_headers_to_custom_provider():
         }
     )
 
-    with patch("aion.providers.openai_compat_provider.AsyncOpenAI") as mock_async_openai:
+    with patch(
+        "aion.providers.openai_compat_provider.AsyncOpenAI"
+    ) as mock_async_openai:
         provider = make_provider(config)
         asyncio.run(provider._ensure_client())
 
@@ -670,18 +701,24 @@ def mock_agent_runtime(tmp_path):
     config = Config()
     config.agents.defaults.workspace = str(tmp_path / "default-workspace")
 
-    with patch("aion.config.loader.load_config", return_value=config) as mock_load_config, \
-         patch("aion.config.loader.resolve_config_env_vars", side_effect=lambda c: c), \
-         patch("aion.cli.commands.sync_workspace_templates") as mock_sync_templates, \
-         patch("aion.providers.factory.make_provider", return_value=_fake_provider()), \
-         patch("aion.cli.commands._print_agent_response") as mock_print_response, \
-         patch("aion.bus.queue.MessageBus"), \
-         patch("aion.cron.service.CronService"), \
-         patch("aion.cli.commands.AgentLoop.from_config") as mock_from_config:
+    with (
+        patch(
+            "aion.config.loader.load_config", return_value=config
+        ) as mock_load_config,
+        patch("aion.config.loader.resolve_config_env_vars", side_effect=lambda c: c),
+        patch("aion.cli.commands.sync_workspace_templates") as mock_sync_templates,
+        patch("aion.providers.factory.make_provider", return_value=_fake_provider()),
+        patch("aion.cli.commands._print_agent_response") as mock_print_response,
+        patch("aion.bus.queue.MessageBus"),
+        patch("aion.cron.service.CronService"),
+        patch("aion.cli.commands.AgentLoop.from_config") as mock_from_config,
+    ):
         agent_loop = MagicMock()
         agent_loop.channels_config = None
         agent_loop.process_direct = AsyncMock(
-            return_value=OutboundMessage(channel="cli", chat_id="direct", content="mock-response"),
+            return_value=OutboundMessage(
+                channel="cli", chat_id="direct", content="mock-response"
+            ),
         )
         agent_loop.close_mcp = AsyncMock(return_value=None)
         mock_from_config.return_value = agent_loop
@@ -707,7 +744,9 @@ def test_agent_help_shows_workspace_and_config_options():
     assert "-c" in stripped_output
 
 
-def test_agent_uses_default_config_when_no_workspace_or_config_flags(mock_agent_runtime):
+def test_agent_uses_default_config_when_no_workspace_or_config_flags(
+    mock_agent_runtime,
+):
     result = runner.invoke(app, ["agent", "-m", "hello"])
 
     assert result.exit_code == 0
@@ -719,7 +758,9 @@ def test_agent_uses_default_config_when_no_workspace_or_config_flags(mock_agent_
     assert passed_config.workspace_path == mock_agent_runtime["config"].workspace_path
     mock_agent_runtime["agent_loop"].process_direct.assert_awaited_once()
     mock_agent_runtime["print_response"].assert_called_once_with(
-        "mock-response", render_markdown=True, metadata={},
+        "mock-response",
+        render_markdown=True,
+        metadata={},
     )
 
 
@@ -746,8 +787,12 @@ def test_agent_config_sets_active_path(monkeypatch, tmp_path: Path) -> None:
         lambda path: seen.__setitem__("config_path", path),
     )
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: _fake_provider())
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: _fake_provider()
+    )
     monkeypatch.setattr("aion.bus.queue.MessageBus", lambda: object())
     monkeypatch.setattr("aion.cron.service.CronService", lambda _store: object())
 
@@ -755,6 +800,7 @@ def test_agent_config_sets_active_path(monkeypatch, tmp_path: Path) -> None:
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             pass
 
@@ -765,7 +811,9 @@ def test_agent_config_sets_active_path(monkeypatch, tmp_path: Path) -> None:
             return None
 
     monkeypatch.setattr("aion.cli.commands.AgentLoop", _FakeAgentLoop)
-    monkeypatch.setattr("aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        "aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None
+    )
 
     result = runner.invoke(app, ["agent", "-m", "hello", "-c", str(config_file)])
 
@@ -773,7 +821,9 @@ def test_agent_config_sets_active_path(monkeypatch, tmp_path: Path) -> None:
     assert seen["config_path"] == config_file.resolve()
 
 
-def test_agent_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: Path) -> None:
+def test_agent_uses_workspace_directory_for_cron_store(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_file = tmp_path / "instance" / "config.json"
     config_file.parent.mkdir(parents=True)
     config_file.write_text("{}")
@@ -784,8 +834,12 @@ def test_agent_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: Pa
 
     monkeypatch.setattr("aion.config.loader.set_config_path", lambda _path: None)
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: _fake_provider())
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: _fake_provider()
+    )
     monkeypatch.setattr("aion.bus.queue.MessageBus", lambda: object())
 
     class _FakeCron:
@@ -796,6 +850,7 @@ def test_agent_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: Pa
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             pass
 
@@ -807,7 +862,9 @@ def test_agent_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: Pa
 
     monkeypatch.setattr("aion.cron.service.CronService", _FakeCron)
     monkeypatch.setattr("aion.cli.commands.AgentLoop", _FakeAgentLoop)
-    monkeypatch.setattr("aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        "aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None
+    )
 
     result = runner.invoke(app, ["agent", "-m", "hello", "-c", str(config_file)])
 
@@ -833,8 +890,12 @@ def test_agent_workspace_override_does_not_migrate_legacy_cron(
 
     monkeypatch.setattr("aion.config.loader.set_config_path", lambda _path: None)
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: _fake_provider())
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: _fake_provider()
+    )
     monkeypatch.setattr("aion.bus.queue.MessageBus", lambda: object())
     monkeypatch.setattr("aion.config.paths.get_cron_dir", lambda: legacy_dir)
 
@@ -846,6 +907,7 @@ def test_agent_workspace_override_does_not_migrate_legacy_cron(
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             pass
 
@@ -857,7 +919,9 @@ def test_agent_workspace_override_does_not_migrate_legacy_cron(
 
     monkeypatch.setattr("aion.cron.service.CronService", _FakeCron)
     monkeypatch.setattr("aion.cli.commands.AgentLoop", _FakeAgentLoop)
-    monkeypatch.setattr("aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        "aion.cli.commands._print_agent_response", lambda *_args, **_kwargs: None
+    )
 
     result = runner.invoke(
         app,
@@ -889,8 +953,12 @@ def test_agent_custom_config_workspace_does_not_migrate_legacy_cron(
 
     monkeypatch.setattr("aion.config.loader.set_config_path", lambda _path: None)
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: _fake_provider())
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: _fake_provider()
+    )
     monkeypatch.setattr("aion.bus.queue.MessageBus", lambda: object())
     monkeypatch.setattr("aion.config.paths.get_cron_dir", lambda: legacy_dir)
 
@@ -902,6 +970,7 @@ def test_agent_custom_config_workspace_does_not_migrate_legacy_cron(
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             pass
 
@@ -937,7 +1006,9 @@ def test_agent_overrides_workspace_path(mock_agent_runtime):
     assert passed_config.workspace_path == workspace_path
 
 
-def test_agent_workspace_override_wins_over_config_workspace(mock_agent_runtime, tmp_path: Path):
+def test_agent_workspace_override_wins_over_config_workspace(
+    mock_agent_runtime, tmp_path: Path
+):
     config_path = tmp_path / "agent-config.json"
     config_path.write_text("{}")
     workspace_path = Path("/tmp/agent-workspace")
@@ -1053,7 +1124,9 @@ def _patch_cli_command_runtime(
     )
     monkeypatch.setattr(
         "aion.providers.factory.load_provider_snapshot",
-        lambda _config_path=None: _test_provider_snapshot(provider_factory(config), config),
+        lambda _config_path=None: _test_provider_snapshot(
+            provider_factory(config), config
+        ),
     )
 
     if message_bus is not None:
@@ -1078,6 +1151,7 @@ def _patch_serve_runtime(monkeypatch, config: Config, seen: dict[str, object]) -
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(workspace=config.workspace_path, **extra)
+
         def __init__(self, **kwargs) -> None:
             seen["workspace"] = kwargs["workspace"]
 
@@ -1109,7 +1183,9 @@ def _patch_serve_runtime(monkeypatch, config: Config, seen: dict[str, object]) -
     monkeypatch.setattr("aiohttp.web.run_app", _fake_run_app)
 
 
-def test_gateway_uses_workspace_from_config_by_default(monkeypatch, tmp_path: Path) -> None:
+def test_gateway_uses_workspace_from_config_by_default(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_file = _write_instance_config(tmp_path)
     config = Config()
     config.agents.defaults.workspace = str(tmp_path / "config-workspace")
@@ -1154,7 +1230,9 @@ def test_gateway_workspace_option_overrides_config(monkeypatch, tmp_path: Path) 
     assert config.workspace_path == override
 
 
-def test_gateway_uses_workspace_directory_for_cron_store(monkeypatch, tmp_path: Path) -> None:
+def test_gateway_uses_workspace_directory_for_cron_store(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_file = _write_instance_config(tmp_path)
     config = Config()
     config.agents.defaults.workspace = str(tmp_path / "config-workspace")
@@ -1195,8 +1273,12 @@ def test_gateway_cron_evaluator_receives_scheduled_reminder_context(
 
     monkeypatch.setattr("aion.config.loader.set_config_path", lambda _path: None)
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: provider)
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: provider
+    )
     monkeypatch.setattr(
         "aion.providers.factory.build_provider_snapshot",
         lambda _config: _test_provider_snapshot(provider, _config),
@@ -1237,6 +1319,7 @@ def test_gateway_cron_evaluator_receives_scheduled_reminder_context(
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             self.model = "test-model"
             self.provider = kwargs.get("provider", object())
@@ -1391,8 +1474,12 @@ def test_gateway_cron_job_suppresses_intermediate_progress(
 
     monkeypatch.setattr("aion.config.loader.set_config_path", lambda _path: None)
     monkeypatch.setattr("aion.config.loader.load_config", lambda _path=None: config)
-    monkeypatch.setattr("aion.cli.commands.sync_workspace_templates", lambda _path: None)
-    monkeypatch.setattr("aion.providers.factory.make_provider", lambda _config: _fake_provider())
+    monkeypatch.setattr(
+        "aion.cli.commands.sync_workspace_templates", lambda _path: None
+    )
+    monkeypatch.setattr(
+        "aion.providers.factory.make_provider", lambda _config: _fake_provider()
+    )
     monkeypatch.setattr(
         "aion.providers.factory.build_provider_snapshot",
         lambda _config: _test_provider_snapshot(object(), _config),
@@ -1402,7 +1489,9 @@ def test_gateway_cron_job_suppresses_intermediate_progress(
         lambda _config_path=None: _test_provider_snapshot(object(), config),
     )
     monkeypatch.setattr("aion.bus.queue.MessageBus", lambda: bus)
-    monkeypatch.setattr("aion.session.manager.SessionManager", lambda _workspace: object())
+    monkeypatch.setattr(
+        "aion.session.manager.SessionManager", lambda _workspace: object()
+    )
 
     class _FakeCron:
         def __init__(self, _store_path: Path) -> None:
@@ -1413,6 +1502,7 @@ def test_gateway_cron_job_suppresses_intermediate_progress(
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, *args, **kwargs) -> None:
             self.model = "test-model"
             self.provider = object()
@@ -1591,7 +1681,9 @@ def test_migrate_cron_store_skips_when_workspace_file_exists(tmp_path: Path) -> 
     assert workspace_cron.read_text() == '{"new": true}'
 
 
-def test_gateway_uses_configured_port_when_cli_flag_is_missing(monkeypatch, tmp_path: Path) -> None:
+def test_gateway_uses_configured_port_when_cli_flag_is_missing(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_file = _write_instance_config(tmp_path)
     config = Config()
     config.gateway.port = 18791
@@ -1608,7 +1700,9 @@ def test_gateway_uses_configured_port_when_cli_flag_is_missing(monkeypatch, tmp_
     assert "port 18791" in result.stdout
 
 
-def test_gateway_cli_port_overrides_configured_port(monkeypatch, tmp_path: Path) -> None:
+def test_gateway_cli_port_overrides_configured_port(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_file = _write_instance_config(tmp_path)
     config = Config()
     config.gateway.port = 18791
@@ -1619,7 +1713,9 @@ def test_gateway_cli_port_overrides_configured_port(monkeypatch, tmp_path: Path)
         make_provider=_stop_gateway_provider,
     )
 
-    result = runner.invoke(app, ["gateway", "--config", str(config_file), "--port", "18792"])
+    result = runner.invoke(
+        app, ["gateway", "--config", str(config_file), "--port", "18792"]
+    )
 
     assert isinstance(result.exception, _StopGatewayError)
     assert "port 18792" in result.stdout
@@ -1654,7 +1750,9 @@ def test_configure_desktop_gateway_forces_local_websocket_only() -> None:
     assert extras["websocket"]["websocket_requires_token"] is True
 
 
-def test_load_or_create_desktop_config_bootstraps_without_api_key(tmp_path: Path) -> None:
+def test_load_or_create_desktop_config_bootstraps_without_api_key(
+    tmp_path: Path,
+) -> None:
     from aion.cli.commands import _load_or_create_desktop_config
 
     config_path = tmp_path / "config.json"
@@ -1729,6 +1827,7 @@ def test_gateway_health_endpoint_binds_and_serves_expected_responses(
         @classmethod
         def from_config(cls, config, bus=None, **extra):
             return cls(**extra)
+
         def __init__(self, **_kwargs) -> None:
             self.model = "test-model"
             self.provider = object()

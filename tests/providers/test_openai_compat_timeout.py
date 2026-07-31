@@ -9,8 +9,12 @@ def _assert_openai_compat_timeout(timeout) -> None:
 
 
 async def test_openai_compat_provider_defers_sdk_client_until_first_use() -> None:
-    with patch("aion.providers.openai_compat_provider.AsyncOpenAI") as mock_async_openai:
-        provider = OpenAICompatProvider(api_key="test-key", api_base="https://example.com/v1")
+    with patch(
+        "aion.providers.openai_compat_provider.AsyncOpenAI"
+    ) as mock_async_openai:
+        provider = OpenAICompatProvider(
+            api_key="test-key", api_base="https://example.com/v1"
+        )
         mock_async_openai.assert_not_called()
         await provider._ensure_client()
 
@@ -48,11 +52,17 @@ async def test_openai_compat_provider_sets_timeout_on_local_http_client() -> Non
     assert openai_kwargs["http_client"] is sentinel.http_client
 
 
-async def test_openai_compat_provider_timeout_can_be_overridden_by_env(monkeypatch) -> None:
+async def test_openai_compat_provider_timeout_can_be_overridden_by_env(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("aion_OPENAI_COMPAT_TIMEOUT_S", "45")
 
-    with patch("aion.providers.openai_compat_provider.AsyncOpenAI") as mock_async_openai:
-        provider = OpenAICompatProvider(api_key="test-key", api_base="https://example.com/v1")
+    with patch(
+        "aion.providers.openai_compat_provider.AsyncOpenAI"
+    ) as mock_async_openai:
+        provider = OpenAICompatProvider(
+            api_key="test-key", api_base="https://example.com/v1"
+        )
         await provider._ensure_client()
 
     assert mock_async_openai.call_args.kwargs["timeout"] == 45.0

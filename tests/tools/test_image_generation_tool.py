@@ -110,7 +110,9 @@ async def test_generate_image_tool_selects_aihubmix_provider(
         ),
         provider_configs={
             "openrouter": ProviderConfig(api_key="sk-or-test"),
-            "aihubmix": ProviderConfig(api_key="sk-ahm-test", extra_body={"quality": "low"}),
+            "aihubmix": ProviderConfig(
+                api_key="sk-ahm-test", extra_body={"quality": "low"}
+            ),
         },
     )
 
@@ -156,7 +158,9 @@ async def test_generate_image_tool_allows_ollama_without_api_key(
             provider="ollama",
             model="x/z-image-turbo",
         ),
-        provider_configs={"ollama": ProviderConfig(api_base="http://localhost:11434/v1")},
+        provider_configs={
+            "ollama": ProviderConfig(api_base="http://localhost:11434/v1")
+        },
     )
 
     result = await tool.execute(prompt="draw a cat")
@@ -180,7 +184,9 @@ async def test_generate_image_tool_reports_missing_zhipu_key(tmp_path: Path) -> 
             provider="zhipu",
             model="glm-image",
         ),
-        provider_configs={"zhipu": ProviderConfig(api_base="https://open.bigmodel.cn/api/paas/v4")},
+        provider_configs={
+            "zhipu": ProviderConfig(api_base="https://open.bigmodel.cn/api/paas/v4")
+        },
     )
 
     result = await tool.execute(prompt="draw a cat")
@@ -189,7 +195,9 @@ async def test_generate_image_tool_reports_missing_zhipu_key(tmp_path: Path) -> 
 
 
 @pytest.mark.asyncio
-async def test_generate_image_tool_rejects_reference_outside_workspace(tmp_path: Path) -> None:
+async def test_generate_image_tool_rejects_reference_outside_workspace(
+    tmp_path: Path,
+) -> None:
     set_config_path(tmp_path / "config.json")
     outside = tmp_path.parent / "outside.png"
     outside.write_bytes(PNG_BYTES)

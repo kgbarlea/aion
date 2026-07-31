@@ -292,7 +292,8 @@ class TestArchiveDelegates:
         await ac._archive("cli:test")
 
         ac.consolidator.compact_idle_session.assert_awaited_once_with(
-            "cli:test", ac._RECENT_SUFFIX_MESSAGES,
+            "cli:test",
+            ac._RECENT_SUFFIX_MESSAGES,
         )
 
     @pytest.mark.asyncio
@@ -311,7 +312,12 @@ class TestArchiveDelegates:
         ac = _make_autocompact()
         mock_sm = MagicMock(spec=SessionManager)
         session = _make_session(
-            metadata={"_last_summary": {"text": "Hello.", "last_active": "2026-05-13T10:00:00"}}
+            metadata={
+                "_last_summary": {
+                    "text": "Hello.",
+                    "last_active": "2026-05-13T10:00:00",
+                }
+            }
         )
         mock_sm.get_or_create.return_value = session
         ac.sessions = mock_sm
@@ -350,7 +356,9 @@ class TestArchiveDelegates:
         ac = _make_autocompact()
         mock_sm = MagicMock(spec=SessionManager)
         ac.sessions = mock_sm
-        ac.consolidator.compact_idle_session = AsyncMock(side_effect=RuntimeError("fail"))
+        ac.consolidator.compact_idle_session = AsyncMock(
+            side_effect=RuntimeError("fail")
+        )
 
         ac._archiving.add("cli:test")
         await ac._archive("cli:test")
@@ -426,12 +434,14 @@ class TestPrepareSession:
         """When _summaries is empty, summary should come from metadata (cold path)."""
         ac = _make_autocompact()
         last_active = datetime(2026, 5, 13, 14, 0, 0)
-        session = _make_session(metadata={
-            "_last_summary": {
-                "text": "Cold summary.",
-                "last_active": last_active.isoformat(),
-            },
-        })
+        session = _make_session(
+            metadata={
+                "_last_summary": {
+                    "text": "Cold summary.",
+                    "last_active": last_active.isoformat(),
+                },
+            }
+        )
 
         result_session, summary = ac.prepare_session(session, "cli:test")
 
@@ -489,12 +499,14 @@ class TestPrepareSession:
     def test_hot_path_takes_priority_over_metadata(self):
         """Hot path (_summaries) should take priority over metadata."""
         ac = _make_autocompact()
-        session = _make_session(metadata={
-            "_last_summary": {
-                "text": "Cold summary.",
-                "last_active": datetime(2026, 1, 1).isoformat(),
-            },
-        })
+        session = _make_session(
+            metadata={
+                "_last_summary": {
+                    "text": "Cold summary.",
+                    "last_active": datetime(2026, 1, 1).isoformat(),
+                },
+            }
+        )
         last_active = datetime(2026, 5, 13, 14, 0, 0)
         ac._summaries["cli:test"] = ("Hot summary.", last_active)
 

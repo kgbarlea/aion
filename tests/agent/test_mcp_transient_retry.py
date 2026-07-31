@@ -194,7 +194,9 @@ async def test_tool_does_not_retry_on_cancelled_error():
 
     wrapper = MCPToolWrapper(session, "test_server", _make_tool_def(), tool_timeout=5)
 
-    with patch("aion.agent.tools.mcp.asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+    with patch(
+        "aion.agent.tools.mcp.asyncio.sleep", new_callable=AsyncMock
+    ) as mock_sleep:
         output = await wrapper.execute()
 
     assert "cancelled" in output
@@ -246,8 +248,12 @@ async def test_tool_reconnects_when_transient_retry_reveals_terminated_session()
     new_session = AsyncMock()
     new_session.call_tool = AsyncMock(return_value=_make_tool_result("fresh"))
 
-    wrapper = MCPToolWrapper(old_session, "test_server", _make_tool_def(), tool_timeout=5)
-    replacement = MCPToolWrapper(new_session, "test_server", _make_tool_def(), tool_timeout=5)
+    wrapper = MCPToolWrapper(
+        old_session, "test_server", _make_tool_def(), tool_timeout=5
+    )
+    replacement = MCPToolWrapper(
+        new_session, "test_server", _make_tool_def(), tool_timeout=5
+    )
 
     async def reconnect(server_name: str, tool_name: str, stale_tool):
         assert server_name == "test_server"

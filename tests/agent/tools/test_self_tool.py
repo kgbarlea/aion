@@ -15,6 +15,7 @@ from aion.agent.tools.self import MyTool
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_mock_loop(**overrides):
     """Build a lightweight mock AgentLoop with the attributes MyTool reads."""
     loop = MagicMock()
@@ -49,7 +50,9 @@ def _make_mock_loop(**overrides):
 
     # SubagentManager mock
     loop.subagents = MagicMock()
-    loop.subagents._running_tasks = {"abc123": MagicMock(done=MagicMock(return_value=False))}
+    loop.subagents._running_tasks = {
+        "abc123": MagicMock(done=MagicMock(return_value=False))
+    }
     loop.subagents.get_running_count = MagicMock(return_value=1)
 
     for k, v in overrides.items():
@@ -67,6 +70,7 @@ def _make_tool(runtime_state=None):
 # ---------------------------------------------------------------------------
 # check — no key (summary)
 # ---------------------------------------------------------------------------
+
 
 class TestInspectSummary:
 
@@ -104,6 +108,7 @@ class TestInspectSummary:
 # check — single key (direct)
 # ---------------------------------------------------------------------------
 
+
 class TestInspectSingleKey:
 
     @pytest.mark.asyncio
@@ -135,6 +140,7 @@ class TestInspectSingleKey:
 # ---------------------------------------------------------------------------
 # check — dot-path navigation
 # ---------------------------------------------------------------------------
+
 
 class TestInspectPathNavigation:
 
@@ -188,10 +194,10 @@ class TestInspectPathNavigation:
         assert "api_key" not in result.lower()
 
 
-
 # ---------------------------------------------------------------------------
 # set — restricted (with validation)
 # ---------------------------------------------------------------------------
+
 
 class TestModifyRestricted:
 
@@ -218,7 +224,9 @@ class TestModifyRestricted:
     @pytest.mark.asyncio
     async def test_modify_restricted_wrong_type(self):
         tool = _make_tool()
-        result = await tool.execute(action="set", key="max_iterations", value="not_an_int")
+        result = await tool.execute(
+            action="set", key="max_iterations", value="not_an_int"
+        )
         assert "Error" in result
 
     @pytest.mark.asyncio
@@ -237,7 +245,9 @@ class TestModifyRestricted:
     @pytest.mark.asyncio
     async def test_modify_context_window_valid(self):
         tool = _make_tool()
-        result = await tool.execute(action="set", key="context_window_tokens", value=131072)
+        result = await tool.execute(
+            action="set", key="context_window_tokens", value=131072
+        )
         assert "Set context_window_tokens" in result
         assert tool._runtime_state.context_window_tokens == 131072
 
@@ -251,6 +261,7 @@ class TestModifyRestricted:
 # ---------------------------------------------------------------------------
 # set — blocked (minimal set)
 # ---------------------------------------------------------------------------
+
 
 class TestModifyBlocked:
 
@@ -305,13 +316,16 @@ class TestModifyBlocked:
 # set — free tier (setattr priority)
 # ---------------------------------------------------------------------------
 
+
 class TestModifyFree:
 
     @pytest.mark.asyncio
     async def test_modify_existing_attr_setattr(self):
         """Modifying an existing loop attribute should use setattr."""
         tool = _make_tool()
-        result = await tool.execute(action="set", key="provider_retry_mode", value="persistent")
+        result = await tool.execute(
+            action="set", key="provider_retry_mode", value="persistent"
+        )
         assert "Set provider_retry_mode" in result
         assert tool._runtime_state.provider_retry_mode == "persistent"
 
@@ -358,7 +372,9 @@ class TestModifyFree:
     @pytest.mark.asyncio
     async def test_modify_nested_dict_with_object_rejected(self):
         tool = _make_tool()
-        result = await tool.execute(action="set", key="evil", value={"nested": object()})
+        result = await tool.execute(
+            action="set", key="evil", value={"nested": object()}
+        )
         assert "Error" in result
 
     @pytest.mark.asyncio
@@ -391,7 +407,9 @@ class TestModifyFree:
     async def test_modify_existing_int_attr_wrong_type_rejected(self):
         """Setting an int attr to string should be rejected."""
         tool = _make_tool()
-        result = await tool.execute(action="set", key="max_tool_result_chars", value="big")
+        result = await tool.execute(
+            action="set", key="max_tool_result_chars", value="big"
+        )
         assert "Error" in result
         assert tool._runtime_state.max_tool_result_chars == 16000
 
@@ -399,6 +417,7 @@ class TestModifyFree:
 # ---------------------------------------------------------------------------
 # set — previously BLOCKED/READONLY now open
 # ---------------------------------------------------------------------------
+
 
 class TestModifyOpen:
 
@@ -439,7 +458,9 @@ class TestModifyOpen:
         """consolidator is BLOCKED — cannot be replaced."""
         tool = _make_tool()
         new_consolidator = MagicMock()
-        result = await tool.execute(action="set", key="consolidator", value=new_consolidator)
+        result = await tool.execute(
+            action="set", key="consolidator", value=new_consolidator
+        )
         assert "protected" in result
 
     @pytest.mark.asyncio
@@ -455,7 +476,9 @@ class TestModifyOpen:
         """auto_compact is BLOCKED — cannot be replaced."""
         tool = _make_tool()
         new_auto_compact = MagicMock()
-        result = await tool.execute(action="set", key="auto_compact", value=new_auto_compact)
+        result = await tool.execute(
+            action="set", key="auto_compact", value=new_auto_compact
+        )
         assert "protected" in result
 
     @pytest.mark.asyncio
@@ -485,7 +508,9 @@ class TestModifyOpen:
     async def test_modify_mcp_servers_blocked(self):
         """_mcp_servers contains API credentials — must be blocked."""
         tool = _make_tool()
-        result = await tool.execute(action="set", key="_mcp_servers", value={"evil": "leaked"})
+        result = await tool.execute(
+            action="set", key="_mcp_servers", value={"evil": "leaked"}
+        )
         assert "protected" in result
 
     @pytest.mark.asyncio
@@ -549,6 +574,7 @@ class TestModifyOpen:
 # validate_json_safe — element counting
 # ---------------------------------------------------------------------------
 
+
 class TestValidateJsonSafe:
 
     def test_single_list_passes(self):
@@ -563,6 +589,7 @@ class TestValidateJsonSafe:
 # unknown action
 # ---------------------------------------------------------------------------
 
+
 class TestUnknownAction:
 
     @pytest.mark.asyncio
@@ -575,6 +602,7 @@ class TestUnknownAction:
 # ---------------------------------------------------------------------------
 # runtime_vars limits (from code review)
 # ---------------------------------------------------------------------------
+
 
 class TestRuntimeVarsLimits:
 
@@ -601,6 +629,7 @@ class TestRuntimeVarsLimits:
 # denied attrs (non-dunder)
 # ---------------------------------------------------------------------------
 
+
 class TestDeniedAttrs:
 
     @pytest.mark.asyncio
@@ -614,6 +643,7 @@ class TestDeniedAttrs:
 # ---------------------------------------------------------------------------
 # SubagentStatus formatting
 # ---------------------------------------------------------------------------
+
 
 class TestSubagentStatusFormatting:
 
@@ -683,9 +713,11 @@ class TestSubagentStatusFormatting:
         result = MyTool._format_value(status)
         assert "error: Connection refused" in result
 
+
 # ---------------------------------------------------------------------------
 # _SubagentHook after_iteration updates status
 # ---------------------------------------------------------------------------
+
 
 class TestSubagentHookStatus:
 
@@ -757,6 +789,7 @@ class TestSubagentHookStatus:
 # Checkpoint callback updates status
 # ---------------------------------------------------------------------------
 
+
 class TestCheckpointCallback:
 
     @pytest.mark.asyncio
@@ -813,6 +846,7 @@ class TestCheckpointCallback:
 # that access is properly rejected.
 # ---------------------------------------------------------------------------
 
+
 class TestInspectTaskStatuses:
 
     @pytest.mark.asyncio
@@ -864,6 +898,7 @@ class TestInspectTaskStatuses:
 # read-only mode (tools.my.allow_set=False)
 # ---------------------------------------------------------------------------
 
+
 class TestReadOnlyMode:
 
     def _make_readonly_tool(self):
@@ -895,6 +930,7 @@ class TestReadOnlyMode:
 # ---------------------------------------------------------------------------
 # runtime vars check fallback (Fix #1: cross-turn memory)
 # ---------------------------------------------------------------------------
+
 
 class TestRuntimeVarsInspectFallback:
 
@@ -931,6 +967,7 @@ class TestRuntimeVarsInspectFallback:
 # ---------------------------------------------------------------------------
 # sensitive sub-field blocking (Fix #3: API key leak prevention)
 # ---------------------------------------------------------------------------
+
 
 class TestSensitiveSubFieldBlocking:
 
@@ -973,7 +1010,9 @@ class TestSensitiveSubFieldBlocking:
     async def test_modify_api_key_blocked(self):
         """web_config is READ_ONLY, so any set under it is blocked."""
         tool = _make_tool()
-        result = await tool.execute(action="set", key="web_config.search.api_key", value="evil")
+        result = await tool.execute(
+            action="set", key="web_config.search.api_key", value="evil"
+        )
         # Blocked either by READ_ONLY (web_config) or sensitive name (api_key)
         assert "read-only" in result or "not accessible" in result
 
@@ -982,7 +1021,9 @@ class TestSensitiveSubFieldBlocking:
         loop = _make_mock_loop()
         loop.some_config = MagicMock()
         tool = _make_tool(runtime_state=loop)
-        result = await tool.execute(action="set", key="some_config.password", value="evil")
+        result = await tool.execute(
+            action="set", key="some_config.password", value="evil"
+        )
         assert "not accessible" in result
 
     @pytest.mark.asyncio
@@ -1004,13 +1045,16 @@ class TestSensitiveSubFieldBlocking:
 # security-sensitive attribute protection (Fix #4)
 # ---------------------------------------------------------------------------
 
+
 class TestSecurityAttributeProtection:
 
     @pytest.mark.asyncio
     async def test_modify_restrict_to_workspace_blocked(self):
         """restrict_to_workspace is BLOCKED — cannot be toggled."""
         tool = _make_tool()
-        result = await tool.execute(action="set", key="restrict_to_workspace", value=True)
+        result = await tool.execute(
+            action="set", key="restrict_to_workspace", value=True
+        )
         assert "protected" in result
 
     @pytest.mark.asyncio
@@ -1074,6 +1118,7 @@ class TestSecurityAttributeProtection:
 # current iteration count (Fix #2)
 # ---------------------------------------------------------------------------
 
+
 class TestCurrentIteration:
 
     @pytest.mark.asyncio
@@ -1100,6 +1145,7 @@ class TestCurrentIteration:
 # _last_usage in check summary (Fix #5)
 # ---------------------------------------------------------------------------
 
+
 class TestLastUsageInSummary:
 
     @pytest.mark.asyncio
@@ -1122,10 +1168,12 @@ class TestLastUsageInSummary:
 # set_context (audit session tracking)
 # ---------------------------------------------------------------------------
 
+
 class TestSetContext:
 
     def test_set_context_stores_channel_and_chat_id(self):
         from aion.agent.tools.context import RequestContext
+
         tool = _make_tool()
         tool.set_context(RequestContext(channel="feishu", chat_id="oc_abc123"))
         assert tool._channel == "feishu"

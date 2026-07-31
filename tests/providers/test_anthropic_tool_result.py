@@ -64,33 +64,41 @@ def test_convert_user_content_coerces_typeless_dict():
     """Bare dicts without a "type" field must be coerced to text blocks.
     Regression for #3993: tools returning plain dicts caused Anthropic to
     reject the request with "content.0.type: Field required"."""
-    result = AnthropicProvider._convert_user_content([
-        {"foo": "bar"},
-        {"type": "text", "text": "ok"},
-    ])
+    result = AnthropicProvider._convert_user_content(
+        [
+            {"foo": "bar"},
+            {"type": "text", "text": "ok"},
+        ]
+    )
     assert result[0] == {"type": "text", "text": str({"foo": "bar"})}
     assert result[1] == {"type": "text", "text": "ok"}
 
 
 def test_convert_user_content_coerces_mixed_typeless():
     """Multiple typeless items and non-dict items are all handled."""
-    result = AnthropicProvider._convert_user_content([
-        42,
-        {"key": "val"},
-    ])
+    result = AnthropicProvider._convert_user_content(
+        [
+            42,
+            {"key": "val"},
+        ]
+    )
     assert result[0] == {"type": "text", "text": "42"}
     assert result[1] == {"type": "text", "text": str({"key": "val"})}
 
 
 def test_convert_assistant_message_repairs_history_tool_arguments():
-    blocks = AnthropicProvider._assistant_blocks({
-        "role": "assistant",
-        "content": None,
-        "tool_calls": [{
-            "id": "toolu_1",
-            "function": {"name": "read_file", "arguments": '{path:"foo.txt"}'},
-        }],
-    })
+    blocks = AnthropicProvider._assistant_blocks(
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "toolu_1",
+                    "function": {"name": "read_file", "arguments": '{path:"foo.txt"}'},
+                }
+            ],
+        }
+    )
 
     assert blocks[0]["type"] == "tool_use"
     assert blocks[0]["input"] == {"path": "foo.txt"}

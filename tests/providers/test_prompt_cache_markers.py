@@ -71,7 +71,10 @@ def test_anthropic_marks_builtin_boundary_and_tail_tool() -> None:
         messages,
         _anthropic_tools("read_file", "write_file", "mcp_fs_ls", "mcp_git_status"),
     )
-    assert _marked_anthropic_tool_names(marked_tools) == ["write_file", "mcp_git_status"]
+    assert _marked_anthropic_tool_names(marked_tools) == [
+        "write_file",
+        "mcp_git_status",
+    ]
 
 
 def test_openai_compat_marks_only_tail_without_mcp() -> None:

@@ -9,10 +9,18 @@ import sys
 def test_importing_providers_package_is_lazy(monkeypatch) -> None:
     monkeypatch.delitem(sys.modules, "aion.providers", raising=False)
     monkeypatch.delitem(sys.modules, "aion.providers.anthropic_provider", raising=False)
-    monkeypatch.delitem(sys.modules, "aion.providers.openai_compat_provider", raising=False)
-    monkeypatch.delitem(sys.modules, "aion.providers.openai_codex_provider", raising=False)
-    monkeypatch.delitem(sys.modules, "aion.providers.github_copilot_provider", raising=False)
-    monkeypatch.delitem(sys.modules, "aion.providers.azure_openai_provider", raising=False)
+    monkeypatch.delitem(
+        sys.modules, "aion.providers.openai_compat_provider", raising=False
+    )
+    monkeypatch.delitem(
+        sys.modules, "aion.providers.openai_codex_provider", raising=False
+    )
+    monkeypatch.delitem(
+        sys.modules, "aion.providers.github_copilot_provider", raising=False
+    )
+    monkeypatch.delitem(
+        sys.modules, "aion.providers.azure_openai_provider", raising=False
+    )
     monkeypatch.delitem(sys.modules, "aion.providers.bedrock_provider", raising=False)
 
     providers = importlib.import_module("aion.providers")

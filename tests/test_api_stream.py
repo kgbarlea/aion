@@ -34,7 +34,7 @@ def test_sse_chunk_with_delta() -> None:
     raw = _sse_chunk("hello", "test-model", "chatcmpl-abc123")
     line = raw.decode()
     assert line.startswith("data: ")
-    payload = json.loads(line[len("data: "):])
+    payload = json.loads(line[len("data: ") :])
     assert payload["id"] == "chatcmpl-abc123"
     assert payload["object"] == "chat.completion.chunk"
     assert payload["model"] == "test-model"
@@ -64,9 +64,17 @@ def _make_streaming_agent(tokens: list[str]) -> MagicMock:
     agent._connect_mcp = AsyncMock()
     agent.close_mcp = AsyncMock()
 
-    async def fake_process_direct(*, content="", media=None, session_key="",
-                                  channel="", chat_id="", on_stream=None,
-                                  on_stream_end=None, **kwargs):
+    async def fake_process_direct(
+        *,
+        content="",
+        media=None,
+        session_key="",
+        channel="",
+        chat_id="",
+        on_stream=None,
+        on_stream_end=None,
+        **kwargs,
+    ):
         if on_stream:
             for token in tokens:
                 await on_stream(token)
@@ -114,7 +122,7 @@ async def test_stream_true_returns_sse(aiohttp_client) -> None:
     lines = [line for line in body.split("\n") if line.startswith("data: ")]
 
     # Should have: 2 token chunks + 1 finish chunk + [DONE]
-    data_lines = [line[len("data: "):] for line in lines]
+    data_lines = [line[len("data: ") :] for line in lines]
     assert data_lines[-1] == "[DONE]"
 
     chunks = [json.loads(line) for line in data_lines[:-1]]
@@ -182,7 +190,7 @@ async def test_stream_sse_chunk_ids_are_consistent(aiohttp_client) -> None:
     )
     body = await resp.text()
     data_lines = [
-        line[len("data: "):]
+        line[len("data: ") :]
         for line in body.split("\n")
         if line.startswith("data: ") and line != "data: [DONE]"
     ]
@@ -253,7 +261,7 @@ async def test_stream_segment_end_does_not_close_sse(aiohttp_client) -> None:
     assert resp.status == 200
     body = await resp.text()
     data_lines = [
-        line[len("data: "):] for line in body.split("\n") if line.startswith("data: ")
+        line[len("data: ") :] for line in body.split("\n") if line.startswith("data: ")
     ]
     assert data_lines[-1] == "[DONE]"
 
@@ -291,7 +299,7 @@ async def test_stream_uses_final_response_when_no_deltas(aiohttp_client) -> None
     assert resp.status == 200
     body = await resp.text()
     data_lines = [
-        line[len("data: "):] for line in body.split("\n") if line.startswith("data: ")
+        line[len("data: ") :] for line in body.split("\n") if line.startswith("data: ")
     ]
     chunks = [json.loads(line) for line in data_lines[:-1]]
     deltas = [c["choices"][0]["delta"].get("content", "") for c in chunks]
@@ -307,7 +315,9 @@ async def test_stream_with_session_id(aiohttp_client) -> None:
     """Streaming should respect session_id for session key routing."""
     captured_key: str = ""
 
-    async def fake_process_direct(*, session_key="", on_stream=None, on_stream_end=None, **kwargs):
+    async def fake_process_direct(
+        *, session_key="", on_stream=None, on_stream_end=None, **kwargs
+    ):
         nonlocal captured_key
         captured_key = session_key
         if on_stream:
@@ -338,7 +348,9 @@ async def test_stream_with_session_id(aiohttp_client) -> None:
 
 @pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
 @pytest.mark.asyncio
-async def test_streaming_backend_failure_does_not_emit_success_terminator(aiohttp_client) -> None:
+async def test_streaming_backend_failure_does_not_emit_success_terminator(
+    aiohttp_client,
+) -> None:
     """Backend exceptions should not surface as a normal stop+[DONE] stream."""
     agent = MagicMock()
 

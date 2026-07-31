@@ -24,7 +24,9 @@ def _make_loop(
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"
     provider.estimate_prompt_tokens.return_value = (10_000, "test")
-    provider.chat_with_retry = AsyncMock(return_value=LLMResponse(content="ok", tool_calls=[]))
+    provider.chat_with_retry = AsyncMock(
+        return_value=LLMResponse(content="ok", tool_calls=[])
+    )
     provider.generation.max_tokens = 4096
     loop = AgentLoop(
         bus=bus,
@@ -62,7 +64,7 @@ def _make_fake_compact(
         state["count"] += 1
         session = loop.sessions.get_or_create(key)
 
-        tail = list(session.messages[session.last_consolidated:])
+        tail = list(session.messages[session.last_consolidated :])
         if not tail:
             session.updated_at = datetime.now()
             loop.sessions.save(session)
@@ -151,6 +153,7 @@ class TestSessionTTLConfig:
     def test_session_file_cap_is_internal_constant(self):
         """Session file cap should remain an internal constant, not a config field."""
         from aion.session.manager import FILE_MAX_MESSAGES
+
         assert FILE_MAX_MESSAGES == 2000
 
 
@@ -206,10 +209,14 @@ class TestAgentLoopTTLParam:
 
         session = loop.sessions.get_or_create("cli:direct")
         from aion.session.manager import FILE_MAX_MESSAGES
+
         assert len(session.messages) <= FILE_MAX_MESSAGES
 
-    def test_session_enforce_file_cap_skips_archive_when_dropped_prefix_already_consolidated(self, tmp_path):
+    def test_session_enforce_file_cap_skips_archive_when_dropped_prefix_already_consolidated(
+        self, tmp_path
+    ):
         from aion.session.manager import Session
+
         archive_fn = MagicMock()
         session = Session(key="cli:direct")
         for i in range(8):
@@ -221,8 +228,11 @@ class TestAgentLoopTTLParam:
         assert len(session.messages) <= 4
         archive_fn.assert_not_called()
 
-    def test_session_enforce_file_cap_archives_only_unconsolidated_dropped_prefix(self, tmp_path):
+    def test_session_enforce_file_cap_archives_only_unconsolidated_dropped_prefix(
+        self, tmp_path
+    ):
         from aion.session.manager import Session
+
         archive_fn = MagicMock()
         session = Session(key="cli:direct")
         for i in range(8):
@@ -293,7 +303,8 @@ class TestAutoCompact:
 
         archived_messages = []
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, track_archived=archived_messages,
+            loop,
+            track_archived=archived_messages,
         )
 
         await loop.auto_compact._archive("cli:test")
@@ -314,7 +325,8 @@ class TestAutoCompact:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="User said hello.",
+            loop,
+            summary="User said hello.",
         )
 
         await loop.auto_compact._archive("cli:test")
@@ -351,7 +363,8 @@ class TestAutoCompact:
 
         archived_messages = []
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, track_archived=archived_messages,
+            loop,
+            track_archived=archived_messages,
         )
 
         await loop.auto_compact._archive("cli:test")
@@ -372,7 +385,9 @@ class TestAutoCompactIdleDetection:
         session.updated_at = datetime.now() - timedelta(minutes=30)
         loop.sessions.save(session)
 
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="new msg")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="new msg"
+        )
         await loop._process_message(msg)
 
         session_after = loop.sessions.get_or_create("cli:test")
@@ -390,13 +405,16 @@ class TestAutoCompactIdleDetection:
 
         archived_messages = []
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, track_archived=archived_messages,
+            loop,
+            track_archived=archived_messages,
         )
 
         # Simulate proactive archive completing before message arrives
         await loop.auto_compact._archive("cli:test")
 
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="new msg")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="new msg"
+        )
         await loop._process_message(msg)
 
         session_after = loop.sessions.get_or_create("cli:test")
@@ -413,7 +431,9 @@ class TestAutoCompactIdleDetection:
         session.add_message("user", "recent message")
         loop.sessions.save(session)
 
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="new msg")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="new msg"
+        )
         await loop._process_message(msg)
 
         session_after = loop.sessions.get_or_create("cli:test")
@@ -432,11 +452,18 @@ class TestAutoCompactIdleDetection:
         # Priority commands are dispatched in run() before _process_message is called.
         # Simulate that path directly via dispatch_priority.
         raw = "/stop"
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content=raw)
-        ctx = CommandContext(msg=msg, session=session, key="cli:test", raw=raw, loop=loop)
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content=raw
+        )
+        ctx = CommandContext(
+            msg=msg, session=session, key="cli:test", raw=raw, loop=loop
+        )
         result = await loop.commands.dispatch_priority(ctx)
         assert result is not None
-        assert "stopped" in result.content.lower() or "no active task" in result.content.lower()
+        assert (
+            "stopped" in result.content.lower()
+            or "no active task" in result.content.lower()
+        )
 
         # Session should be untouched since priority commands skip _process_message
         session_after = loop.sessions.get_or_create("cli:test")
@@ -456,7 +483,9 @@ class TestAutoCompactIdleDetection:
 
         loop.consolidator.compact_idle_session = _make_fake_compact(loop)
 
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="/new")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="/new"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -472,7 +501,9 @@ class TestAutoCompactIdleDetection:
         """Shortcut commands (e.g. /help) are persisted so WebUI can show them,
         but tagged with _command so they don't leak into LLM context."""
         loop = _make_loop(tmp_path)
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="/help")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="/help"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -521,16 +552,15 @@ class TestAutoCompactSystemMessages:
         await loop.auto_compact._archive("cli:test")
 
         msg = InboundMessage(
-            channel="system", sender_id="subagent", chat_id="cli:test",
+            channel="system",
+            sender_id="subagent",
+            chat_id="cli:test",
             content="subagent result",
         )
         await loop._process_message(msg)
 
         session_after = loop.sessions.get_or_create("cli:test")
-        assert not any(
-            m["content"] == "old user 0"
-            for m in session_after.messages
-        )
+        assert not any(m["content"] == "old user 0" for m in session_after.messages)
         await loop.close_mcp()
 
 
@@ -560,7 +590,9 @@ class TestAutoCompactEdgeCases:
         await loop.close_mcp()
 
     @pytest.mark.asyncio
-    async def test_auto_compact_archive_failure_still_keeps_recent_suffix(self, tmp_path):
+    async def test_auto_compact_archive_failure_still_keeps_recent_suffix(
+        self, tmp_path
+    ):
         """Auto-new should keep the recent suffix even if LLM archive falls back to raw dump."""
         loop = _make_loop(tmp_path, session_ttl_minutes=15)
         session = loop.sessions.get_or_create("cli:test")
@@ -579,12 +611,17 @@ class TestAutoCompactEdgeCases:
         await loop.close_mcp()
 
     @pytest.mark.asyncio
-    async def test_auto_compact_preserves_runtime_checkpoint_before_check(self, tmp_path):
+    async def test_auto_compact_preserves_runtime_checkpoint_before_check(
+        self, tmp_path
+    ):
         """Short expired sessions keep recent messages; checkpoint restore still works on resume."""
         loop = _make_loop(tmp_path, session_ttl_minutes=15)
         session = loop.sessions.get_or_create("cli:test")
         session.metadata[AgentLoop._RUNTIME_CHECKPOINT_KEY] = {
-            "assistant_message": {"role": "assistant", "content": "interrupted response"},
+            "assistant_message": {
+                "role": "assistant",
+                "content": "interrupted response",
+            },
             "completed_tool_results": [],
             "pending_tool_calls": [],
         }
@@ -594,19 +631,24 @@ class TestAutoCompactEdgeCases:
 
         archived_messages = []
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, track_archived=archived_messages,
+            loop,
+            track_archived=archived_messages,
         )
 
         # Simulate proactive archive completing before message arrives
         await loop.auto_compact._archive("cli:test")
 
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="continue")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="continue"
+        )
         await loop._process_message(msg)
 
         session_after = loop.sessions.get_or_create("cli:test")
         assert archived_messages == []
         assert any(m["content"] == "previous message" for m in session_after.messages)
-        assert any(m["content"] == "interrupted response" for m in session_after.messages)
+        assert any(
+            m["content"] == "interrupted response" for m in session_after.messages
+        )
 
         await loop.close_mcp()
 
@@ -624,7 +666,9 @@ class TestAutoCompactIntegration:
 
         # Phase 1: User has a conversation longer than the retained recent suffix
         session.add_message("user", "I'm learning English, teach me past tense")
-        session.add_message("assistant", "Past tense is used for actions completed in the past...")
+        session.add_message(
+            "assistant", "Past tense is used for actions completed in the past..."
+        )
         session.add_message("user", "Give me an example")
         session.add_message("assistant", '"I walked to the store yesterday."')
         session.add_message("user", "Give me another example")
@@ -648,7 +692,9 @@ class TestAutoCompactIntegration:
         )
 
         msg = InboundMessage(
-            channel="cli", sender_id="user", chat_id="test",
+            channel="cli",
+            sender_id="user",
+            chat_id="test",
             content="Let's continue, teach me present perfect",
         )
         response = await loop._process_message(msg)
@@ -658,16 +704,19 @@ class TestAutoCompactIntegration:
 
         # The oldest messages should be trimmed from live session history
         assert not any(
-            "past tense is used" in str(m.get("content", "")) for m in session_after.messages
+            "past tense is used" in str(m.get("content", ""))
+            for m in session_after.messages
         )
 
         # Summary should NOT be persisted in session (ephemeral, one-shot)
         assert not any(
-            "[Resumed Session]" in str(m.get("content", "")) for m in session_after.messages
+            "[Resumed Session]" in str(m.get("content", ""))
+            for m in session_after.messages
         )
         # Runtime context end marker should NOT be persisted
         assert not any(
-            "[/Runtime Context]" in str(m.get("content", "")) for m in session_after.messages
+            "[/Runtime Context]" in str(m.get("content", ""))
+            for m in session_after.messages
         )
 
         # Pending summary should be consumed (one-shot)
@@ -679,7 +728,9 @@ class TestAutoCompactIntegration:
         await loop.close_mcp()
 
     @pytest.mark.asyncio
-    async def test_runtime_context_markers_not_persisted_for_multi_paragraph_turn(self, tmp_path):
+    async def test_runtime_context_markers_not_persisted_for_multi_paragraph_turn(
+        self, tmp_path
+    ):
         """Auto-compact resume context must not leak runtime markers into persisted session history."""
         loop = _make_loop(tmp_path, session_ttl_minutes=15)
         session = loop.sessions.get_or_create("cli:test")
@@ -693,7 +744,9 @@ class TestAutoCompactIntegration:
         await loop.auto_compact._archive("cli:test")
 
         msg = InboundMessage(
-            channel="cli", sender_id="user", chat_id="test",
+            channel="cli",
+            sender_id="user",
+            chat_id="test",
             content="Paragraph one\n\nParagraph two\n\nParagraph three",
         )
         await loop._process_message(msg)
@@ -745,7 +798,9 @@ class TestProactiveAutoCompact:
 
         archived_messages = []
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="User chatted about old things.", track_archived=archived_messages,
+            loop,
+            summary="User chatted about old things.",
+            track_archived=archived_messages,
         )
 
         await self._run_check_expired(loop)
@@ -998,7 +1053,9 @@ class TestProactiveAutoCompact:
         assert _fake_compact.state["count"] == 1
 
         # User returns, sends new messages
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="test", content="second topic")
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="second topic"
+        )
         await loop._process_message(msg)
 
         # Simulate idle again
@@ -1026,7 +1083,8 @@ class TestSummaryPersistence:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="User said hello.",
+            loop,
+            summary="User said hello.",
         )
 
         await loop.auto_compact._archive("cli:test")
@@ -1050,7 +1108,8 @@ class TestSummaryPersistence:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="User said hello.",
+            loop,
+            summary="User said hello.",
         )
 
         # Archive
@@ -1136,7 +1195,8 @@ class TestSummaryPersistence:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="First summary.",
+            loop,
+            summary="First summary.",
         )
         await loop.auto_compact._archive("cli:test")
 
@@ -1154,7 +1214,8 @@ class TestSummaryPersistence:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="Second summary.",
+            loop,
+            summary="Second summary.",
         )
         await loop.auto_compact._archive("cli:test")
 
@@ -1178,7 +1239,8 @@ class TestSummaryPersistence:
         loop.sessions.save(session)
 
         loop.consolidator.compact_idle_session = _make_fake_compact(
-            loop, summary="Old summary.",
+            loop,
+            summary="Old summary.",
         )
         await loop.auto_compact._archive("cli:test")
 

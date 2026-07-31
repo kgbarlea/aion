@@ -53,7 +53,9 @@ def test_stepfun_api_base_appends_asr_path() -> None:
 
 
 def test_stepfun_custom_model() -> None:
-    provider = StepFunTranscriptionProvider(api_key="sk-test", model="stepaudio-2-asr-pro")
+    provider = StepFunTranscriptionProvider(
+        api_key="sk-test", model="stepaudio-2-asr-pro"
+    )
     assert provider.model == "stepaudio-2-asr-pro"
 
 
@@ -146,7 +148,7 @@ async def test_sse_ignores_non_data_lines(audio_file: Path) -> None:
         {"type": "transcript.text.done", "session_id": "s1", "text": "result"},
     ]
     raw_lines = [
-        "",                    # empty line
+        "",  # empty line
         "event: session.start",  # non-data event
         f"data: {json.dumps(events[0])}",
     ]
@@ -195,8 +197,9 @@ async def test_retries_on_503_then_succeeds(audio_file: Path) -> None:
     stream_cm = _make_stream_cm_sequence([503, success_lines])
 
     provider = StepFunTranscriptionProvider(api_key="sk-test")
-    with patch("httpx.AsyncClient.stream", stream_cm), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.stream", stream_cm),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         result = await provider.transcribe(audio_file)
 
@@ -210,8 +213,9 @@ async def test_gives_up_after_max_retries(audio_file: Path) -> None:
     stream_cm = _make_stream_cm_sequence(attempts)
 
     provider = StepFunTranscriptionProvider(api_key="sk-test")
-    with patch("httpx.AsyncClient.stream", stream_cm), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.stream", stream_cm),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         result = await provider.transcribe(audio_file)
 
@@ -229,8 +233,9 @@ async def test_sse_empty_text_done_returns_empty(audio_file: Path) -> None:
     provider = StepFunTranscriptionProvider(api_key="sk-test")
     stream_cm = _make_stream_cm(200, lines)
 
-    with patch("httpx.AsyncClient.stream", stream_cm), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.stream", stream_cm),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         result = await provider.transcribe(audio_file)
 
@@ -263,6 +268,7 @@ async def test_retries_on_connect_error(audio_file: Path) -> None:
     class FakeResponse:
         """Serves as both the async context manager returned by stream()
         and the response object bound in `async with ... as resp`."""
+
         status_code = 200
         reason_phrase = "OK"
 
@@ -279,15 +285,18 @@ async def test_retries_on_connect_error(audio_file: Path) -> None:
         def raise_for_status(self) -> None:
             pass
 
-    def fake_stream(method: str, url: str, *args: object, **kwargs: object) -> FakeResponse:
+    def fake_stream(
+        method: str, url: str, *args: object, **kwargs: object
+    ) -> FakeResponse:
         call_count[0] += 1
         if call_count[0] == 1:
             raise httpx.ConnectError("boom")
         return FakeResponse()
 
     provider = StepFunTranscriptionProvider(api_key="sk-test")
-    with patch("httpx.AsyncClient.stream", fake_stream), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.stream", fake_stream),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         result = await provider.transcribe(audio_file)
 
@@ -314,7 +323,9 @@ def test_config_resolves_stepfun() -> None:
     config.transcription.model = "stepaudio-2.5-asr"
     config.transcription.language = "zh"
     config.providers.stepfun.api_key = "step-test"
-    config.providers.stepfun.api_base = "https://api.stepfun.com/step_plan/v1/audio/asr/sse"
+    config.providers.stepfun.api_base = (
+        "https://api.stepfun.com/step_plan/v1/audio/asr/sse"
+    )
 
     from aion.audio.transcription import resolve_transcription_config
 

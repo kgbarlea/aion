@@ -25,9 +25,11 @@ def _make_loop():
     workspace = MagicMock()
     workspace.__truediv__ = MagicMock(return_value=MagicMock())
 
-    with patch("aion.agent.loop.ContextBuilder"), \
-         patch("aion.agent.loop.SessionManager"), \
-         patch("aion.agent.loop.SubagentManager"):
+    with (
+        patch("aion.agent.loop.ContextBuilder"),
+        patch("aion.agent.loop.SessionManager"),
+        patch("aion.agent.loop.SubagentManager"),
+    ):
         loop = AgentLoop(bus=bus, provider=provider, workspace=workspace)
     return loop, bus
 
@@ -45,8 +47,12 @@ class TestRestartCommand:
         )
 
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="cli", sender_id="user", chat_id="direct", content="/restart")
-        ctx = CommandContext(msg=msg, session=None, key=msg.session_key, raw="/restart", loop=loop)
+        msg = InboundMessage(
+            channel="cli", sender_id="user", chat_id="direct", content="/restart"
+        )
+        ctx = CommandContext(
+            msg=msg, session=None, key=msg.session_key, raw="/restart", loop=loop
+        )
 
         async def _fast_sleep(_delay: float) -> None:
             return None
@@ -63,9 +69,11 @@ class TestRestartCommand:
             create_task=_capture_task,
         )
 
-        with patch.dict(os.environ, {}, clear=False), \
-             patch("aion.command.builtin.asyncio", new=fake_asyncio), \
-             patch("aion.command.builtin.os.execv") as mock_execv:
+        with (
+            patch.dict(os.environ, {}, clear=False),
+            patch("aion.command.builtin.asyncio", new=fake_asyncio),
+            patch("aion.command.builtin.os.execv") as mock_execv,
+        ):
             out = await cmd_restart(ctx)
             assert "Restarting" in out.content
             assert os.environ.get(RESTART_NOTIFY_CHANNEL_ENV) == "cli"
@@ -80,7 +88,9 @@ class TestRestartCommand:
     async def test_restart_intercepted_in_run_loop(self):
         """Verify /restart is handled at the run-loop level, not inside _dispatch."""
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/restart")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/restart"
+        )
 
         async def _fast_sleep(_delay: float) -> None:
             return None
@@ -97,9 +107,11 @@ class TestRestartCommand:
             create_task=_capture_task,
         )
 
-        with patch.object(loop, "_dispatch", new_callable=AsyncMock) as mock_dispatch, \
-             patch("aion.command.builtin.asyncio", new=fake_asyncio), \
-             patch("aion.command.builtin.os.execv"):
+        with (
+            patch.object(loop, "_dispatch", new_callable=AsyncMock) as mock_dispatch,
+            patch("aion.command.builtin.asyncio", new=fake_asyncio),
+            patch("aion.command.builtin.os.execv"),
+        ):
             await bus.publish_inbound(msg)
 
             loop._running = True
@@ -121,7 +133,9 @@ class TestRestartCommand:
     async def test_status_intercepted_in_run_loop(self):
         """Verify /status is handled at the run-loop level for immediate replies."""
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/status")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/status"
+        )
 
         with patch.object(loop, "_dispatch", new_callable=AsyncMock) as mock_dispatch:
             await bus.publish_inbound(msg)
@@ -154,7 +168,9 @@ class TestRestartCommand:
     @pytest.mark.asyncio
     async def test_help_includes_restart(self):
         loop, bus = _make_loop()
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/help")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/help"
+        )
 
         response = await loop._process_message(msg)
 
@@ -176,7 +192,9 @@ class TestRestartCommand:
         )
         loop.subagents.get_running_count_by_session.return_value = 0
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/status")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/status"
+        )
 
         response = await loop._process_message(msg)
 
@@ -204,7 +222,9 @@ class TestRestartCommand:
         finished_task = MagicMock()
         finished_task.done.return_value = True
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/status")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/status"
+        )
         loop._active_tasks[msg.session_key] = [running_task, finished_task]
         loop.subagents.get_running_count_by_session.return_value = 2
 
@@ -214,7 +234,9 @@ class TestRestartCommand:
         assert "Tasks: 3 active" in response.content
 
     @pytest.mark.asyncio
-    async def test_run_agent_loop_estimates_usage_when_provider_omits_it(self, monkeypatch):
+    async def test_run_agent_loop_estimates_usage_when_provider_omits_it(
+        self, monkeypatch
+    ):
         loop, _bus = _make_loop()
         monkeypatch.setattr(
             "aion.agent.runner.estimate_prompt_tokens_chain",
@@ -224,10 +246,14 @@ class TestRestartCommand:
             "aion.agent.runner.estimate_message_tokens",
             lambda _message: 7,
         )
-        loop.provider.chat_with_retry = AsyncMock(side_effect=[
-            LLMResponse(content="first", usage={"prompt_tokens": 9, "completion_tokens": 4}),
-            LLMResponse(content="second", usage={}),
-        ])
+        loop.provider.chat_with_retry = AsyncMock(
+            side_effect=[
+                LLMResponse(
+                    content="first", usage={"prompt_tokens": 9, "completion_tokens": 4}
+                ),
+                LLMResponse(content="second", usage={}),
+            ]
+        )
 
         await loop._run_agent_loop([])
         assert loop._last_usage["prompt_tokens"] == 9
@@ -251,7 +277,9 @@ class TestRestartCommand:
         loop.subagents.get_running_count_by_session.return_value = 0
 
         response = await loop._process_message(
-            InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/status")
+            InboundMessage(
+                channel="telegram", sender_id="u1", chat_id="c1", content="/status"
+            )
         )
 
         assert response is not None
@@ -272,7 +300,9 @@ class TestRestartCommand:
         ]
         loop.sessions.get_or_create.return_value = session
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/history")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/history"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -290,7 +320,9 @@ class TestRestartCommand:
         ]
         loop.sessions.get_or_create.return_value = session
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/history 3")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/history 3"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -307,14 +339,19 @@ class TestRestartCommand:
                 "role": "user",
                 "content": [
                     {"type": "text", "text": "visible text"},
-                    {"type": "image_url", "image_url": {"url": "data:image/png;base64,..."}},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": "data:image/png;base64,..."},
+                    },
                 ],
             },
             *({"role": "assistant", "content": f"reply {i}"} for i in range(60)),
         ]
         loop.sessions.get_or_create.return_value = session
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/history 999")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/history 999"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -327,7 +364,9 @@ class TestRestartCommand:
     async def test_history_invalid_count_returns_usage(self):
         loop, _bus = _make_loop()
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/history nope")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/history nope"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None
@@ -340,7 +379,9 @@ class TestRestartCommand:
         session.get_history.return_value = []
         loop.sessions.get_or_create.return_value = session
 
-        msg = InboundMessage(channel="telegram", sender_id="u1", chat_id="c1", content="/history")
+        msg = InboundMessage(
+            channel="telegram", sender_id="u1", chat_id="c1", content="/history"
+        )
         response = await loop._process_message(msg)
 
         assert response is not None

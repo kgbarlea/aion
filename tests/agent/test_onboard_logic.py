@@ -197,6 +197,7 @@ class TestGetFieldTypeInfo:
 
     def test_handles_none_annotation(self):
         """Field with None annotation defaults to str."""
+
         class Model(BaseModel):
             field: Any = None
 
@@ -221,7 +222,9 @@ class TestGetFieldTypeInfo:
         """Validate against actual AgentDefaults.provider_retry_mode field."""
         from aion.config.schema import AgentDefaults
 
-        type_name, inner = _get_field_type_info(AgentDefaults.model_fields["provider_retry_mode"])
+        type_name, inner = _get_field_type_info(
+            AgentDefaults.model_fields["provider_retry_mode"]
+        )
         assert type_name == "literal"
         assert inner == ["standard", "persistent"]
 
@@ -416,7 +419,9 @@ class TestProviderChannelInfo:
         # Each value should be a tuple with expected structure
         for provider_name, value in info.items():
             assert isinstance(value, tuple)
-            assert len(value) == 4  # (display_name, needs_api_key, needs_api_base, env_var)
+            assert (
+                len(value) == 4
+            )  # (display_name, needs_api_key, needs_api_base, env_var)
 
 
 class _SimpleDraftModel(BaseModel):
@@ -447,7 +452,9 @@ class TestConfigurePydanticModelDrafts:
             return token
 
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select)
-        monkeypatch.setattr(onboard_wizard, "_show_config_panel", lambda *_args, **_kwargs: None)
+        monkeypatch.setattr(
+            onboard_wizard, "_show_config_panel", lambda *_args, **_kwargs: None
+        )
         monkeypatch.setattr(
             onboard_wizard, "_input_with_existing", lambda *_args, **_kwargs: text_value
         )
@@ -524,13 +531,21 @@ class TestRunOnboardExitBehavior:
                 config.agents.defaults.model = "test/provider-model"
 
         monkeypatch.setattr(onboard_wizard, "_show_main_menu_header", lambda: None)
-        monkeypatch.setattr(onboard_wizard, "questionary", SimpleNamespace(select=fake_select))
-        monkeypatch.setattr(onboard_wizard, "_configure_general_settings", fake_configure_general_settings)
+        monkeypatch.setattr(
+            onboard_wizard, "questionary", SimpleNamespace(select=fake_select)
+        )
+        monkeypatch.setattr(
+            onboard_wizard,
+            "_configure_general_settings",
+            fake_configure_general_settings,
+        )
 
         result = run_onboard(initial_config=initial_config)
 
         assert result.should_save is False
-        assert result.config.model_dump(by_alias=True) == initial_config.model_dump(by_alias=True)
+        assert result.config.model_dump(by_alias=True) == initial_config.model_dump(
+            by_alias=True
+        )
 
 
 class TestValidateFieldConstraint:
@@ -740,7 +755,9 @@ class TestInputTextWithValidation:
         monkeypatch.setattr(
             onboard_wizard,
             "_get_questionary",
-            lambda: SimpleNamespace(text=lambda *a, **kw: SimpleNamespace(ask=lambda: "15")),
+            lambda: SimpleNamespace(
+                text=lambda *a, **kw: SimpleNamespace(ask=lambda: "15")
+            ),
         )
 
         result = _input_text("Retries", 3, "int", field_info=field_info)
@@ -757,7 +774,9 @@ class TestInputTextWithValidation:
         monkeypatch.setattr(
             onboard_wizard,
             "_get_questionary",
-            lambda: SimpleNamespace(text=lambda *a, **kw: SimpleNamespace(ask=lambda: "5")),
+            lambda: SimpleNamespace(
+                text=lambda *a, **kw: SimpleNamespace(ask=lambda: "5")
+            ),
         )
 
         result = _input_text("Retries", 3, "int", field_info=field_info)
@@ -768,7 +787,9 @@ class TestInputTextWithValidation:
         monkeypatch.setattr(
             onboard_wizard,
             "_get_questionary",
-            lambda: SimpleNamespace(text=lambda *a, **kw: SimpleNamespace(ask=lambda: "42")),
+            lambda: SimpleNamespace(
+                text=lambda *a, **kw: SimpleNamespace(ask=lambda: "42")
+            ),
         )
 
         result = _input_text("Count", 0, "int")
@@ -854,7 +875,11 @@ class TestMainMenuUpdate:
         # We verify by checking the dispatch table is set up correctly
         # The menu items are defined inline in run_onboard, so we test
         # that _configure_general_settings handles the new sections.
-        from aion.cli.onboard import _SETTINGS_SECTIONS, _SETTINGS_GETTER, _SETTINGS_SETTER
+        from aion.cli.onboard import (
+            _SETTINGS_SECTIONS,
+            _SETTINGS_GETTER,
+            _SETTINGS_SETTER,
+        )
 
         assert "Channel Common" in _SETTINGS_SECTIONS
         assert "Channel Common" in _SETTINGS_GETTER
@@ -862,7 +887,11 @@ class TestMainMenuUpdate:
 
     def test_main_menu_dispatch_includes_api_server(self):
         """Main menu dispatch should route [I] to API Server."""
-        from aion.cli.onboard import _SETTINGS_SECTIONS, _SETTINGS_GETTER, _SETTINGS_SETTER
+        from aion.cli.onboard import (
+            _SETTINGS_SECTIONS,
+            _SETTINGS_GETTER,
+            _SETTINGS_SETTER,
+        )
 
         assert "API Server" in _SETTINGS_SECTIONS
         assert "API Server" in _SETTINGS_GETTER
@@ -872,11 +901,13 @@ class TestMainMenuUpdate:
         """run_onboard should handle [H] Channel Common correctly."""
         initial_config = Config()
 
-        responses = iter([
-            "[H] Channel Common",
-            KeyboardInterrupt(),
-            "[S] Save and Exit",
-        ])
+        responses = iter(
+            [
+                "[H] Channel Common",
+                KeyboardInterrupt(),
+                "[S] Save and Exit",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -895,8 +926,14 @@ class TestMainMenuUpdate:
                 config.channels.send_tool_hints = True
 
         monkeypatch.setattr(onboard_wizard, "_show_main_menu_header", lambda: None)
-        monkeypatch.setattr(onboard_wizard, "questionary", SimpleNamespace(select=fake_select))
-        monkeypatch.setattr(onboard_wizard, "_configure_general_settings", fake_configure_general_settings)
+        monkeypatch.setattr(
+            onboard_wizard, "questionary", SimpleNamespace(select=fake_select)
+        )
+        monkeypatch.setattr(
+            onboard_wizard,
+            "_configure_general_settings",
+            fake_configure_general_settings,
+        )
 
         result = run_onboard(initial_config=initial_config)
 
@@ -907,11 +944,13 @@ class TestMainMenuUpdate:
         """run_onboard should handle [I] API Server correctly."""
         initial_config = Config()
 
-        responses = iter([
-            "[I] API Server",
-            KeyboardInterrupt(),
-            "[S] Save and Exit",
-        ])
+        responses = iter(
+            [
+                "[I] API Server",
+                KeyboardInterrupt(),
+                "[S] Save and Exit",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -930,8 +969,14 @@ class TestMainMenuUpdate:
                 config.api.port = 9999
 
         monkeypatch.setattr(onboard_wizard, "_show_main_menu_header", lambda: None)
-        monkeypatch.setattr(onboard_wizard, "questionary", SimpleNamespace(select=fake_select))
-        monkeypatch.setattr(onboard_wizard, "_configure_general_settings", fake_configure_general_settings)
+        monkeypatch.setattr(
+            onboard_wizard, "questionary", SimpleNamespace(select=fake_select)
+        )
+        monkeypatch.setattr(
+            onboard_wizard,
+            "_configure_general_settings",
+            fake_configure_general_settings,
+        )
 
         result = run_onboard(initial_config=initial_config)
 
@@ -943,10 +988,12 @@ class TestMainMenuUpdate:
         initial_config = Config()
         pause_called = {"n": 0}
 
-        responses = iter([
-            "[V] View Configuration Summary",
-            "[S] Save and Exit",
-        ])
+        responses = iter(
+            [
+                "[V] View Configuration Summary",
+                "[S] Save and Exit",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -964,11 +1011,15 @@ class TestMainMenuUpdate:
             pause_called["n"] += 1
 
         monkeypatch.setattr(onboard_wizard, "_show_main_menu_header", lambda: None)
-        monkeypatch.setattr(onboard_wizard, "questionary", SimpleNamespace(select=fake_select))
+        monkeypatch.setattr(
+            onboard_wizard, "questionary", SimpleNamespace(select=fake_select)
+        )
         # _pause is called inside _show_summary, so we patch it there
         monkeypatch.setattr(onboard_wizard, "_pause", fake_pause)
         # Suppress summary output but still call _pause
-        monkeypatch.setattr(onboard_wizard, "_print_summary_panel", lambda *a, **kw: None)
+        monkeypatch.setattr(
+            onboard_wizard, "_print_summary_panel", lambda *a, **kw: None
+        )
         monkeypatch.setattr(onboard_wizard, "_get_provider_names", lambda: {})
         monkeypatch.setattr(onboard_wizard, "_get_channel_names", lambda: {})
 
@@ -986,7 +1037,9 @@ class TestInputTextEmptyString:
         monkeypatch.setattr(
             onboard_wizard,
             "_get_questionary",
-            lambda: SimpleNamespace(text=lambda *a, **kw: SimpleNamespace(ask=lambda: "")),
+            lambda: SimpleNamespace(
+                text=lambda *a, **kw: SimpleNamespace(ask=lambda: "")
+            ),
         )
 
         result = _input_text("Name", "old", "str")
@@ -997,7 +1050,9 @@ class TestInputTextEmptyString:
         monkeypatch.setattr(
             onboard_wizard,
             "_get_questionary",
-            lambda: SimpleNamespace(text=lambda *a, **kw: SimpleNamespace(ask=lambda: None)),
+            lambda: SimpleNamespace(
+                text=lambda *a, **kw: SimpleNamespace(ask=lambda: None)
+            ),
         )
 
         result = _input_text("Name", "old", "str")
@@ -1057,9 +1112,7 @@ class TestConfigurePydanticModelEmptyString:
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select)
         monkeypatch.setattr(onboard_wizard, "_show_config_panel", lambda *a, **kw: None)
         # Simulate user entering empty string
-        monkeypatch.setattr(
-            onboard_wizard, "_input_with_existing", lambda *a, **kw: ""
-        )
+        monkeypatch.setattr(onboard_wizard, "_input_with_existing", lambda *a, **kw: "")
 
         result = _configure_pydantic_model(model, "Test")
         assert result is not None
@@ -1087,9 +1140,7 @@ class TestConfigurePydanticModelEmptyString:
 
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select)
         monkeypatch.setattr(onboard_wizard, "_show_config_panel", lambda *a, **kw: None)
-        monkeypatch.setattr(
-            onboard_wizard, "_input_with_existing", lambda *a, **kw: ""
-        )
+        monkeypatch.setattr(onboard_wizard, "_input_with_existing", lambda *a, **kw: "")
 
         result = _configure_pydantic_model(model, "Test")
         assert result is not None
@@ -1119,11 +1170,13 @@ class TestModelPresetWizard:
         config = Config()
         _MODEL_PRESET_CACHE.clear()
 
-        responses = iter([
-            "[+] Add new preset",
-            "my-preset",
-            "<- Back",
-        ])
+        responses = iter(
+            [
+                "[+] Add new preset",
+                "my-preset",
+                "<- Back",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -1148,11 +1201,17 @@ class TestModelPresetWizard:
 
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select_with_back)
         monkeypatch.setattr(
-            onboard_wizard, "questionary", SimpleNamespace(select=fake_select, text=fake_text)
+            onboard_wizard,
+            "questionary",
+            SimpleNamespace(select=fake_select, text=fake_text),
         )
         monkeypatch.setattr(onboard_wizard, "_configure_pydantic_model", fake_configure)
-        monkeypatch.setattr(onboard_wizard, "_show_section_header", lambda *a, **kw: None)
-        monkeypatch.setattr(onboard_wizard, "console", SimpleNamespace(clear=lambda: None))
+        monkeypatch.setattr(
+            onboard_wizard, "_show_section_header", lambda *a, **kw: None
+        )
+        monkeypatch.setattr(
+            onboard_wizard, "console", SimpleNamespace(clear=lambda: None)
+        )
 
         _configure_model_presets(config)
 
@@ -1171,12 +1230,14 @@ class TestModelPresetWizard:
         _MODEL_PRESET_CACHE.clear()
         _MODEL_PRESET_CACHE.update({"old", "default"})
 
-        responses = iter([
-            "old (x)",
-            "Delete",
-            True,
-            "<- Back",
-        ])
+        responses = iter(
+            [
+                "old (x)",
+                "Delete",
+                True,
+                "<- Back",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -1198,10 +1259,16 @@ class TestModelPresetWizard:
 
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select_with_back)
         monkeypatch.setattr(
-            onboard_wizard, "questionary", SimpleNamespace(select=fake_select, confirm=fake_confirm)
+            onboard_wizard,
+            "questionary",
+            SimpleNamespace(select=fake_select, confirm=fake_confirm),
         )
-        monkeypatch.setattr(onboard_wizard, "_show_section_header", lambda *a, **kw: None)
-        monkeypatch.setattr(onboard_wizard, "console", SimpleNamespace(clear=lambda: None))
+        monkeypatch.setattr(
+            onboard_wizard, "_show_section_header", lambda *a, **kw: None
+        )
+        monkeypatch.setattr(
+            onboard_wizard, "console", SimpleNamespace(clear=lambda: None)
+        )
 
         _configure_model_presets(config)
 
@@ -1217,7 +1284,9 @@ class TestModelPresetWizard:
         _MODEL_PRESET_CACHE.clear()
         _MODEL_PRESET_CACHE.update({"fast", "power", "default"})
 
-        monkeypatch.setattr(onboard_wizard, "_select_with_back", lambda *a, **kw: "fast")
+        monkeypatch.setattr(
+            onboard_wizard, "_select_with_back", lambda *a, **kw: "fast"
+        )
 
         defaults = AgentDefaults()
         _handle_model_preset_field(defaults, "model_preset", "Model Preset", None)
@@ -1232,7 +1301,9 @@ class TestModelPresetWizard:
         _MODEL_PRESET_CACHE.clear()
         _MODEL_PRESET_CACHE.add("fast")
 
-        monkeypatch.setattr(onboard_wizard, "_select_with_back", lambda *a, **kw: "(clear/unset)")
+        monkeypatch.setattr(
+            onboard_wizard, "_select_with_back", lambda *a, **kw: "(clear/unset)"
+        )
 
         defaults = AgentDefaults(model_preset="fast")
         _handle_model_preset_field(defaults, "model_preset", "Model Preset", "fast")
@@ -1251,10 +1322,12 @@ class TestModelPresetWizard:
 
         initial_config = Config()
 
-        responses = iter([
-            "[M] Model Presets",
-            "[S] Save and Exit",
-        ])
+        responses = iter(
+            [
+                "[M] Model Presets",
+                "[S] Save and Exit",
+            ]
+        )
 
         class FakePrompt:
             def __init__(self, response):
@@ -1274,11 +1347,19 @@ class TestModelPresetWizard:
             preset_mutated["n"] += 1
             config.model_presets["test"] = ModelPresetConfig(model="gpt-test")
 
-        monkeypatch.setattr(onboard_wizard, "questionary", SimpleNamespace(select=fake_select))
-        monkeypatch.setattr(onboard_wizard, "_configure_model_presets", fake_configure_model_presets)
+        monkeypatch.setattr(
+            onboard_wizard, "questionary", SimpleNamespace(select=fake_select)
+        )
+        monkeypatch.setattr(
+            onboard_wizard, "_configure_model_presets", fake_configure_model_presets
+        )
         monkeypatch.setattr(onboard_wizard, "_show_main_menu_header", lambda: None)
-        monkeypatch.setattr(onboard_wizard, "_show_section_header", lambda *a, **kw: None)
-        monkeypatch.setattr(onboard_wizard, "console", SimpleNamespace(clear=lambda: None))
+        monkeypatch.setattr(
+            onboard_wizard, "_show_section_header", lambda *a, **kw: None
+        )
+        monkeypatch.setattr(
+            onboard_wizard, "console", SimpleNamespace(clear=lambda: None)
+        )
 
         result = run_onboard(initial_config)
         assert result.should_save is True
@@ -1312,14 +1393,24 @@ class TestModelPresetWizard:
             return next(select_responses)
 
         monkeypatch.setattr(
-            onboard_wizard, "questionary",
-            SimpleNamespace(select=fake_questionary_select, press_any_key_to_continue=lambda: FakePrompt(None)),
+            onboard_wizard,
+            "questionary",
+            SimpleNamespace(
+                select=fake_questionary_select,
+                press_any_key_to_continue=lambda: FakePrompt(None),
+            ),
         )
         monkeypatch.setattr(onboard_wizard, "_select_with_back", fake_select_with_back)
-        monkeypatch.setattr(onboard_wizard, "console", SimpleNamespace(clear=lambda: None, print=lambda *a, **kw: None))
+        monkeypatch.setattr(
+            onboard_wizard,
+            "console",
+            SimpleNamespace(clear=lambda: None, print=lambda *a, **kw: None),
+        )
 
         defaults = AgentDefaults()
-        _handle_fallback_models_field(defaults, "fallback_models", "Fallback Models", [])
+        _handle_fallback_models_field(
+            defaults, "fallback_models", "Fallback Models", []
+        )
         assert defaults.fallback_models == ["fast"]
         _MODEL_PRESET_CACHE.clear()
 
@@ -1328,7 +1419,9 @@ class TestModelPresetWizard:
         from aion.cli.onboard import _handle_provider_field
         from aion.config.schema import AgentDefaults
 
-        monkeypatch.setattr(onboard_wizard, "_select_with_back", lambda *a, **kw: "anthropic")
+        monkeypatch.setattr(
+            onboard_wizard, "_select_with_back", lambda *a, **kw: "anthropic"
+        )
 
         defaults = AgentDefaults()
         _handle_provider_field(defaults, "provider", "Provider", "auto")

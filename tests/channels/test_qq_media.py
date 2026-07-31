@@ -86,7 +86,18 @@ def test_sanitize_filename_empty_input() -> None:
 
 
 def test_is_image_name_with_known_extensions() -> None:
-    for ext in (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".ico", ".svg"):
+    for ext in (
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".bmp",
+        ".webp",
+        ".tif",
+        ".tiff",
+        ".ico",
+        ".svg",
+    ):
         assert _is_image_name(f"photo{ext}") is True
 
 
@@ -115,11 +126,16 @@ def test_guess_send_file_type_by_mime() -> None:
 @pytest.mark.asyncio
 async def test_send_exception_caught_not_raised() -> None:
     """Exceptions inside send() must not propagate."""
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
     with patch.object(
-        channel, "_send_text_only", new_callable=AsyncMock, side_effect=RuntimeError("boom")
+        channel,
+        "_send_text_only",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("boom"),
     ) as send_text:
         await channel.send(
             OutboundMessage(channel="qq", chat_id="user1", content="hello")
@@ -132,7 +148,9 @@ async def test_send_media_then_text() -> None:
     """Media is sent before text when both are present."""
     import tempfile
 
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
@@ -140,7 +158,12 @@ async def test_send_media_then_text() -> None:
         tmp = f.name
 
     try:
-        with patch.object(channel, "_post_base64file", new_callable=AsyncMock, return_value={"file_info": "1"}) as mock_upload:
+        with patch.object(
+            channel,
+            "_post_base64file",
+            new_callable=AsyncMock,
+            return_value={"file_info": "1"},
+        ) as mock_upload:
             await channel.send(
                 OutboundMessage(
                     channel="qq",
@@ -153,21 +176,28 @@ async def test_send_media_then_text() -> None:
             assert mock_upload.called
 
         # Text should have been sent via c2c (default chat type)
-        text_calls = [c for c in channel._client.api.c2c_calls if c.get("msg_type") == 0]
+        text_calls = [
+            c for c in channel._client.api.c2c_calls if c.get("msg_type") == 0
+        ]
         assert len(text_calls) >= 1
         assert text_calls[-1]["content"] == "text after image"
     finally:
         import os
+
         os.unlink(tmp)
 
 
 @pytest.mark.asyncio
 async def test_send_media_failure_falls_back_to_text() -> None:
     """When _send_media returns False, a failure notice is appended."""
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
-    with patch.object(channel, "_send_media", new_callable=AsyncMock, return_value=False):
+    with patch.object(
+        channel, "_send_media", new_callable=AsyncMock, return_value=False
+    ):
         await channel.send(
             OutboundMessage(
                 channel="qq",
@@ -179,7 +209,11 @@ async def test_send_media_failure_falls_back_to_text() -> None:
         )
 
     # Should have the failure text among the c2c calls
-    failure_calls = [c for c in channel._client.api.c2c_calls if "Attachment send failed" in c.get("content", "")]
+    failure_calls = [
+        c
+        for c in channel._client.api.c2c_calls
+        if "Attachment send failed" in c.get("content", "")
+    ]
     assert len(failure_calls) == 1
     assert "bad.png" in failure_calls[0]["content"]
 
@@ -219,7 +253,9 @@ async def test_on_message_unauthorized_c2c_pairs_before_attachments_and_ack() ->
 
 
 @pytest.mark.asyncio
-async def test_on_message_ignores_unauthorized_group_before_attachments_and_ack() -> None:
+async def test_on_message_ignores_unauthorized_group_before_attachments_and_ack() -> (
+    None
+):
     channel = QQChannel(
         QQConfig(
             app_id="app",
@@ -255,7 +291,9 @@ async def test_on_message_ignores_unauthorized_group_before_attachments_and_ack(
 @pytest.mark.asyncio
 async def test_on_message_exception_caught_not_raised() -> None:
     """Missing required attributes should not crash _on_message."""
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
     # Construct a message-like object that lacks 'author' — triggers AttributeError
@@ -271,7 +309,9 @@ async def test_on_message_with_attachments() -> None:
     """Messages with attachments produce media_paths and formatted content."""
     import tempfile
 
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
@@ -285,7 +325,9 @@ async def test_on_message_with_attachments() -> None:
         return saved_path
 
     try:
-        with patch.object(channel, "_download_to_media_dir_chunked", side_effect=fake_download):
+        with patch.object(
+            channel, "_download_to_media_dir_chunked", side_effect=fake_download
+        ):
             data = SimpleNamespace(
                 id="att1",
                 content="look at this",
@@ -302,6 +344,7 @@ async def test_on_message_with_attachments() -> None:
         assert msg.media[0] == saved_path
     finally:
         import os
+
         os.unlink(saved_path)
 
 
@@ -354,11 +397,13 @@ async def test_post_base64file_includes_file_name_for_files() -> None:
 async def test_post_base64file_filters_response_to_file_info() -> None:
     """Response with file_info + extra fields must be filtered to only file_info."""
     channel = QQChannel(QQConfig(app_id="app", secret="secret"), MessageBus())
-    channel._client = _FakeClient(http_return={
-        "file_info": "fi_123",
-        "file_uuid": "uuid_xxx",
-        "ttl": 3600,
-    })
+    channel._client = _FakeClient(
+        http_return={
+            "file_info": "fi_123",
+            "file_uuid": "uuid_xxx",
+            "ttl": 3600,
+        }
+    )
 
     result = await channel._post_base64file(
         chat_id="user1",

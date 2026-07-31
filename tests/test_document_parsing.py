@@ -242,9 +242,7 @@ class TestExtractText:
         prs = Presentation()
         slide = prs.slides.add_slide(prs.slide_layouts[5])
         group = slide.shapes.add_group_shape()
-        inner = group.shapes.add_textbox(
-            Inches(1), Inches(1), Inches(3), Inches(1)
-        )
+        inner = group.shapes.add_textbox(Inches(1), Inches(1), Inches(3), Inches(1))
         inner.text_frame.text = "Inside group"
         prs.save(pptx_file)
 

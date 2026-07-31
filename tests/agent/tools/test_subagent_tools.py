@@ -28,7 +28,9 @@ async def test_subagent_exec_tool_receives_allowed_env_keys(tmp_path):
         workspace=tmp_path,
         bus=bus,
         max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        tools_config=ToolsConfig(exec=ExecToolConfig(allowed_env_keys=["GOPATH", "JAVA_HOME"])),
+        tools_config=ToolsConfig(
+            exec=ExecToolConfig(allowed_env_keys=["GOPATH", "JAVA_HOME"])
+        ),
     )
     mgr._announce_result = AsyncMock()
 
@@ -46,7 +48,10 @@ async def test_subagent_exec_tool_receives_allowed_env_keys(tmp_path):
     mgr.runner.run = AsyncMock(side_effect=fake_run)
 
     status = SubagentStatus(
-        task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic()
+        task_id="sub-1",
+        label="label",
+        task_description="do task",
+        started_at=time.monotonic(),
     )
     await mgr._run_subagent(
         "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status
@@ -85,7 +90,10 @@ async def test_subagent_uses_configured_max_iterations(tmp_path):
     mgr.runner.run = AsyncMock(side_effect=fake_run)
 
     status = SubagentStatus(
-        task_id="sub-1", label="label", task_description="do task", started_at=time.monotonic()
+        task_id="sub-1",
+        label="label",
+        task_description="do task",
+        started_at=time.monotonic(),
     )
     await mgr._run_subagent(
         "sub-1", "do task", "label", {"channel": "test", "chat_id": "c1"}, status
@@ -116,7 +124,10 @@ async def test_spawn_forwards_temperature_to_run_spec(tmp_path):
     async def fake_run(spec):
         seen["temperature"] = spec.temperature
         return SimpleNamespace(
-            stop_reason="done", final_content="done", error=None, tool_events=[],
+            stop_reason="done",
+            final_content="done",
+            error=None,
+            tool_events=[],
         )
 
     mgr.runner.run = AsyncMock(side_effect=fake_run)
@@ -162,7 +173,9 @@ async def test_spawn_tool_rejects_when_at_concurrency_limit(tmp_path):
     from aion.agent.tools.context import RequestContext
 
     tool = SpawnTool(mgr)
-    tool.set_context(RequestContext(channel="test", chat_id="c1", session_key="test:c1"))
+    tool.set_context(
+        RequestContext(channel="test", chat_id="c1", session_key="test:c1")
+    )
 
     # First spawn succeeds
     result = await tool.execute(task="first task")
@@ -347,14 +360,16 @@ async def test_drain_pending_blocks_while_subagents_running(tmp_path):
     assert not drain_task.done(), "drain should block while sub-agents are running"
 
     # Now put a message in the queue (simulating sub-agent completion)
-    await pending_queue.put(InboundMessage(
-        sender_id="subagent",
-        channel="test",
-        chat_id="c1",
-        content="Sub-agent result",
-        media=None,
-        metadata={},
-    ))
+    await pending_queue.put(
+        InboundMessage(
+            sender_id="subagent",
+            channel="test",
+            chat_id="c1",
+            content="Sub-agent result",
+            media=None,
+            metadata={},
+        )
+    )
 
     # Should unblock and return results
     results = await asyncio.wait_for(drain_task, timeout=2.0)

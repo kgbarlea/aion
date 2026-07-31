@@ -78,11 +78,16 @@ def _ch(bus: Any, **kw: Any) -> WebSocketChannel:
 
 
 def _basic_handler(bus: Any, **kw: Any) -> GatewayServices:
-    cfg = WebSocketConfig.model_validate({
-        "enabled": True, "allowFrom": ["*"],
-        "host": "127.0.0.1", "port": _PORT,
-        "path": "/ws", "websocketRequiresToken": False,
-    })
+    cfg = WebSocketConfig.model_validate(
+        {
+            "enabled": True,
+            "allowFrom": ["*"],
+            "host": "127.0.0.1",
+            "port": _PORT,
+            "path": "/ws",
+            "websocketRequiresToken": False,
+        }
+    )
     return build_gateway_services(
         config=cfg,
         bus=bus,
@@ -186,12 +191,12 @@ def test_parse_inbound_invalid_json_falls_back_to_raw_string() -> None:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ('{"content": ""}', None),           # empty string content
-        ('{"content": 123}', None),          # non-string content
-        ('{"content": "  "}', None),         # whitespace-only content
-        ('["hello"]', '["hello"]'),           # JSON array: not a dict, treated as plain text
-        ('{"unknown_key": "val"}', None),    # unrecognized key
-        ('{"content": null}', None),         # null content
+        ('{"content": ""}', None),  # empty string content
+        ('{"content": 123}', None),  # non-string content
+        ('{"content": "  "}', None),  # whitespace-only content
+        ('["hello"]', '["hello"]'),  # JSON array: not a dict, treated as plain text
+        ('{"unknown_key": "val"}', None),  # unrecognized key
+        ('{"content": null}', None),  # null content
     ],
 )
 def test_parse_inbound_payload_edge_cases(raw: str, expected: str | None) -> None:
@@ -206,7 +211,12 @@ def test_web_socket_config_path_must_start_with_slash() -> None:
 def test_ssl_context_requires_both_cert_and_key_files() -> None:
     bus = MagicMock()
     channel = WebSocketChannel(
-        {"enabled": True, "allowFrom": ["*"], "sslCertfile": "/tmp/c.pem", "sslKeyfile": ""},
+        {
+            "enabled": True,
+            "allowFrom": ["*"],
+            "sslCertfile": "/tmp/c.pem",
+            "sslKeyfile": "",
+        },
         bus,
         gateway=_basic_handler(bus),
     )
@@ -245,11 +255,16 @@ def test_issue_route_secret_matches_empty_secret() -> None:
 
     # Empty secret always returns True regardless of headers
     assert _issue_route_secret_matches(Headers([]), "") is True
-    assert _issue_route_secret_matches(Headers([("Authorization", "Bearer anything")]), "") is True
+    assert (
+        _issue_route_secret_matches(Headers([("Authorization", "Bearer anything")]), "")
+        is True
+    )
 
 
 @pytest.mark.asyncio
-async def test_token_issue_route_requires_secret_when_static_token_configured(bus: MagicMock) -> None:
+async def test_token_issue_route_requires_secret_when_static_token_configured(
+    bus: MagicMock,
+) -> None:
     port = 29882
     channel = _ch(
         bus,
@@ -304,14 +319,16 @@ async def test_webui_message_envelope_marks_inbound_metadata(bus: MagicMock) -> 
     assert msg.metadata["webui_turn_id"] == "turn-1"
     assert msg.metadata["_wants_stream"] is True
     lines = read_transcript_lines("websocket:chat-1")
-    assert lines == [{
-        "event": "user",
-        "chat_id": "chat-1",
-        "text": "hello",
-        "turn_id": "turn-1",
-        "turn_phase": "user",
-        "turn_seq": 1,
-    }]
+    assert lines == [
+        {
+            "event": "user",
+            "chat_id": "chat-1",
+            "text": "hello",
+            "turn_id": "turn-1",
+            "turn_phase": "user",
+            "turn_seq": 1,
+        }
+    ]
 
 
 @pytest.mark.asyncio
@@ -328,7 +345,9 @@ async def test_webui_message_envelope_persists_user_transcript_for_refresh(
     conn.remote_address = ("127.0.0.1", 50123)
 
     async def answer_during_publish(_msg: Any) -> None:
-        await channel.send(OutboundMessage(channel="websocket", chat_id="chat-1", content="hi back"))
+        await channel.send(
+            OutboundMessage(channel="websocket", chat_id="chat-1", content="hi back")
+        )
 
     bus.publish_inbound.side_effect = answer_during_publish
 
@@ -423,7 +442,9 @@ async def test_webui_message_scope_inherits_persisted_session_scope(
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=sessions, workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus, session_manager=sessions, workspace_path=default_workspace
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("127.0.0.1", 50123)
@@ -469,7 +490,11 @@ async def test_webui_scope_expands_home_project_path(
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=SessionManager(tmp_path / "sessions"), workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus,
+            session_manager=SessionManager(tmp_path / "sessions"),
+            workspace_path=default_workspace,
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("127.0.0.1", 50123)
@@ -500,13 +525,19 @@ async def test_webui_scope_expands_home_project_path(
 
 
 @pytest.mark.asyncio
-async def test_webui_scope_rejects_missing_project_path(bus: MagicMock, tmp_path) -> None:
+async def test_webui_scope_rejects_missing_project_path(
+    bus: MagicMock, tmp_path
+) -> None:
     default_workspace = tmp_path / "default"
     default_workspace.mkdir()
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=SessionManager(tmp_path / "sessions"), workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus,
+            session_manager=SessionManager(tmp_path / "sessions"),
+            workspace_path=default_workspace,
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("127.0.0.1", 50123)
@@ -532,7 +563,9 @@ async def test_webui_scope_rejects_missing_project_path(bus: MagicMock, tmp_path
 
 
 @pytest.mark.asyncio
-async def test_webui_scope_rejects_running_scope_change(bus: MagicMock, tmp_path) -> None:
+async def test_webui_scope_rejects_running_scope_change(
+    bus: MagicMock, tmp_path
+) -> None:
     default_workspace = tmp_path / "default"
     project = tmp_path / "project"
     other = tmp_path / "other"
@@ -543,7 +576,9 @@ async def test_webui_scope_rejects_running_scope_change(bus: MagicMock, tmp_path
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=sessions, workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus, session_manager=sessions, workspace_path=default_workspace
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("127.0.0.1", 50123)
@@ -588,7 +623,9 @@ async def test_webui_scope_rejects_running_scope_change(bus: MagicMock, tmp_path
 
 
 @pytest.mark.asyncio
-async def test_webui_set_workspace_scope_rejects_running_chat(bus: MagicMock, tmp_path) -> None:
+async def test_webui_set_workspace_scope_rejects_running_chat(
+    bus: MagicMock, tmp_path
+) -> None:
     default_workspace = tmp_path / "default"
     project = tmp_path / "project"
     other = tmp_path / "other"
@@ -599,7 +636,9 @@ async def test_webui_set_workspace_scope_rejects_running_chat(bus: MagicMock, tm
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=sessions, workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus, session_manager=sessions, workspace_path=default_workspace
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("127.0.0.1", 50123)
@@ -649,7 +688,9 @@ async def test_webui_set_workspace_scope_rejects_running_chat(bus: MagicMock, tm
 
 
 @pytest.mark.asyncio
-async def test_webui_scope_rejects_non_loopback_custom_scope(bus: MagicMock, tmp_path) -> None:
+async def test_webui_scope_rejects_non_loopback_custom_scope(
+    bus: MagicMock, tmp_path
+) -> None:
     default_workspace = tmp_path / "default"
     project = tmp_path / "project"
     default_workspace.mkdir()
@@ -658,7 +699,9 @@ async def test_webui_scope_rejects_non_loopback_custom_scope(bus: MagicMock, tmp
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"], "host": "127.0.0.1"},
         bus,
-        gateway=_basic_handler(bus, session_manager=sessions, workspace_path=default_workspace),
+        gateway=_basic_handler(
+            bus, session_manager=sessions, workspace_path=default_workspace
+        ),
     )
     conn = AsyncMock()
     conn.remote_address = ("203.0.113.8", 50123)
@@ -727,8 +770,12 @@ async def test_native_webui_scope_allows_custom_scope_without_loopback(
     assert payload["workspace_scope"]["project_name"] == "project"
     assert payload["workspace_scope"]["access_mode"] == "full"
     assert payload["workspace_scope"]["restrict_to_workspace"] is False
-    assert payload["workspace_scope"]["sandbox_status"]["restrict_to_workspace"] is False
-    assert payload["workspace_scope"]["sandbox_status"]["workspace_root"] == str(project.resolve())
+    assert (
+        payload["workspace_scope"]["sandbox_status"]["restrict_to_workspace"] is False
+    )
+    assert payload["workspace_scope"]["sandbox_status"]["workspace_root"] == str(
+        project.resolve()
+    )
     saved = sessions.read_session_file("websocket:chat-native")
     assert saved["metadata"]["workspace_scope"] == {
         "project_path": str(project.resolve()),
@@ -739,7 +786,9 @@ async def test_native_webui_scope_allows_custom_scope_without_loopback(
 @pytest.mark.asyncio
 async def test_send_delivers_json_message_with_media_and_reply() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -765,7 +814,9 @@ async def test_send_delivers_json_message_with_media_and_reply() -> None:
 @pytest.mark.asyncio
 async def test_send_broadcasts_runtime_model_updates() -> None:
     bus = MessageBus()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -813,7 +864,9 @@ async def test_send_stages_external_media_as_signed_url(monkeypatch, tmp_path) -
 
     monkeypatch.setattr("aion.channels.websocket.get_media_dir", fake_media_dir)
     monkeypatch.setattr("aion.webui.media_gateway.get_media_dir", fake_media_dir)
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -836,7 +889,9 @@ async def test_send_stages_external_media_as_signed_url(monkeypatch, tmp_path) -
 @pytest.mark.asyncio
 async def test_send_missing_connection_is_noop_without_error() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     msg = OutboundMessage(channel="websocket", chat_id="missing", content="x")
     await channel.send(msg)
     assert channel._subs == {}
@@ -845,7 +900,9 @@ async def test_send_missing_connection_is_noop_without_error() -> None:
 @pytest.mark.asyncio
 async def test_send_removes_connection_on_connection_closed() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     mock_ws.send.side_effect = ConnectionClosed(Close(1006, ""), Close(1006, ""), True)
     channel._attach(mock_ws, "chat-1")
@@ -860,33 +917,37 @@ async def test_send_removes_connection_on_connection_closed() -> None:
 @pytest.mark.asyncio
 async def test_send_progress_includes_structured_tool_events() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content='search "hermes"',
-        metadata={
-            "_progress": True,
-            "_tool_hint": True,
-            "webui_turn_id": "turn-1",
-            "_tool_events": [
-                {
-                    "version": 1,
-                    "phase": "start",
-                    "call_id": "call-1",
-                    "name": "web_search",
-                    "arguments": {"query": "hermes", "count": 8},
-                    "result": None,
-                    "error": None,
-                    "files": [],
-                    "embeds": [],
-                }
-            ],
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content='search "hermes"',
+            metadata={
+                "_progress": True,
+                "_tool_hint": True,
+                "webui_turn_id": "turn-1",
+                "_tool_events": [
+                    {
+                        "version": 1,
+                        "phase": "start",
+                        "call_id": "call-1",
+                        "name": "web_search",
+                        "arguments": {"query": "hermes", "count": 8},
+                        "result": None,
+                        "error": None,
+                        "files": [],
+                        "embeds": [],
+                    }
+                ],
+            },
+        )
+    )
 
     payload = json.loads(mock_ws.send.await_args.args[0])
     assert payload["event"] == "message"
@@ -912,31 +973,35 @@ async def test_send_progress_includes_structured_tool_events() -> None:
 @pytest.mark.asyncio
 async def test_send_file_edit_progress_uses_file_edit_event() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={
-            "_progress": True,
-            "_file_edit_events": [
-                {
-                    "version": 1,
-                    "phase": "start",
-                    "call_id": "call-1",
-                    "tool": "write_file",
-                    "path": "src/app.py",
-                    "added": 12,
-                    "deleted": 2,
-                    "approximate": True,
-                    "status": "editing",
-                }
-            ],
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={
+                "_progress": True,
+                "_file_edit_events": [
+                    {
+                        "version": 1,
+                        "phase": "start",
+                        "call_id": "call-1",
+                        "tool": "write_file",
+                        "path": "src/app.py",
+                        "added": 12,
+                        "deleted": 2,
+                        "approximate": True,
+                        "status": "editing",
+                    }
+                ],
+            },
+        )
+    )
 
     payload = json.loads(mock_ws.send.await_args.args[0])
     assert payload == {
@@ -961,7 +1026,9 @@ async def test_send_file_edit_progress_uses_file_edit_event() -> None:
 @pytest.mark.asyncio
 async def test_send_progress_includes_agent_ui_blob() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -969,12 +1036,14 @@ async def test_send_progress_includes_agent_ui_blob() -> None:
         "kind": "panel",
         "data": {"version": 1, "event": "tick", "id": "r1"},
     }
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="progress · panel",
-        metadata={"_progress": True, OUTBOUND_META_AGENT_UI: blob},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="progress · panel",
+            metadata={"_progress": True, OUTBOUND_META_AGENT_UI: blob},
+        )
+    )
 
     payload = json.loads(mock_ws.send.await_args.args[0])
     assert payload["event"] == "message"
@@ -985,12 +1054,18 @@ async def test_send_progress_includes_agent_ui_blob() -> None:
 @pytest.mark.asyncio
 async def test_send_delta_removes_connection_on_connection_closed() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"], "streaming": True}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"], "streaming": True},
+        bus,
+        gateway=_basic_handler(bus),
+    )
     mock_ws = AsyncMock()
     mock_ws.send.side_effect = ConnectionClosed(Close(1006, ""), Close(1006, ""), True)
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send_delta("chat-1", "chunk", {"_stream_delta": True, "_stream_id": "s1"})
+    await channel.send_delta(
+        "chat-1", "chunk", {"_stream_delta": True, "_stream_id": "s1"}
+    )
 
     assert "chat-1" not in channel._subs
     assert mock_ws not in channel._conn_chats
@@ -999,11 +1074,17 @@ async def test_send_delta_removes_connection_on_connection_closed() -> None:
 @pytest.mark.asyncio
 async def test_send_delta_emits_delta_and_stream_end() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"], "streaming": True}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"], "streaming": True},
+        bus,
+        gateway=_basic_handler(bus),
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send_delta("chat-1", "part", {"_stream_delta": True, "_stream_id": "sid"})
+    await channel.send_delta(
+        "chat-1", "part", {"_stream_delta": True, "_stream_id": "sid"}
+    )
     await channel.send_delta("chat-1", "", {"_stream_end": True, "_stream_id": "sid"})
 
     assert mock_ws.send.await_count == 2
@@ -1022,7 +1103,11 @@ async def test_send_delta_emits_delta_and_stream_end() -> None:
 @pytest.mark.asyncio
 async def test_send_delta_stream_end_includes_inline_final_text() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"], "streaming": True}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"], "streaming": True},
+        bus,
+        gateway=_basic_handler(bus),
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -1041,7 +1126,9 @@ async def test_send_delta_stream_end_includes_inline_final_text() -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_delta_stream_end_rewrites_local_markdown_image(monkeypatch, tmp_path) -> None:
+async def test_send_delta_stream_end_rewrites_local_markdown_image(
+    monkeypatch, tmp_path
+) -> None:
     bus = MagicMock()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -1063,8 +1150,12 @@ async def test_send_delta_stream_end_rewrites_local_markdown_image(monkeypatch, 
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send_delta("chat-1", "![Diagram](", {"_stream_delta": True, "_stream_id": "sid"})
-    await channel.send_delta("chat-1", "diagram.png)", {"_stream_delta": True, "_stream_id": "sid"})
+    await channel.send_delta(
+        "chat-1", "![Diagram](", {"_stream_delta": True, "_stream_id": "sid"}
+    )
+    await channel.send_delta(
+        "chat-1", "diagram.png)", {"_stream_delta": True, "_stream_id": "sid"}
+    )
     await channel.send_delta("chat-1", "", {"_stream_end": True, "_stream_id": "sid"})
 
     assert mock_ws.send.await_count == 3
@@ -1074,7 +1165,9 @@ async def test_send_delta_stream_end_rewrites_local_markdown_image(monkeypatch, 
 
 
 @pytest.mark.asyncio
-async def test_send_delta_stream_end_rewrites_inline_final_text(monkeypatch, tmp_path) -> None:
+async def test_send_delta_stream_end_rewrites_inline_final_text(
+    monkeypatch, tmp_path
+) -> None:
     bus = MagicMock()
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -1111,7 +1204,9 @@ async def test_send_delta_stream_end_rewrites_inline_final_text(monkeypatch, tmp
 @pytest.mark.asyncio
 async def test_send_reasoning_delta_emits_streaming_frame() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -1132,11 +1227,15 @@ async def test_send_reasoning_delta_emits_streaming_frame() -> None:
 @pytest.mark.asyncio
 async def test_send_reasoning_end_emits_close_frame() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send_reasoning_end("chat-1", {"_reasoning_end": True, "_stream_id": "r1"})
+    await channel.send_reasoning_end(
+        "chat-1", {"_reasoning_end": True, "_stream_id": "r1"}
+    )
 
     payload = json.loads(mock_ws.send.await_args.args[0])
     assert payload == {"event": "reasoning_end", "chat_id": "chat-1", "stream_id": "r1"}
@@ -1148,16 +1247,20 @@ async def test_send_reasoning_one_shot_expands_to_delta_plus_end() -> None:
     the base implementation must produce one delta and one end so the
     WebUI sees the same shape either way."""
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send_reasoning(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="thinking",
-        metadata={"_reasoning": True},
-    ))
+    await channel.send_reasoning(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="thinking",
+            metadata={"_reasoning": True},
+        )
+    )
 
     assert mock_ws.send.await_count == 2
     first = json.loads(mock_ws.send.call_args_list[0][0][0])
@@ -1170,7 +1273,9 @@ async def test_send_reasoning_one_shot_expands_to_delta_plus_end() -> None:
 @pytest.mark.asyncio
 async def test_send_reasoning_delta_drops_empty_chunks() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
@@ -1182,7 +1287,9 @@ async def test_send_reasoning_delta_drops_empty_chunks() -> None:
 @pytest.mark.asyncio
 async def test_send_reasoning_without_subscribers_is_noop() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
 
     await channel.send_reasoning_delta("unattached", "thinking", None)
     await channel.send_reasoning_end("unattached", None)
@@ -1200,19 +1307,30 @@ async def test_stream_transcript_persists_without_subscribers() -> None:
         gateway=_basic_handler(bus),
     )
 
-    await channel.send_delta("chat-1", "hello", {"_stream_delta": True, "_stream_id": "s1"})
-    await channel.send_delta("chat-1", " world", {"_stream_delta": True, "_stream_id": "s1"})
+    await channel.send_delta(
+        "chat-1", "hello", {"_stream_delta": True, "_stream_id": "s1"}
+    )
+    await channel.send_delta(
+        "chat-1", " world", {"_stream_delta": True, "_stream_id": "s1"}
+    )
     await channel.send_delta("chat-1", "", {"_stream_end": True, "_stream_id": "s1"})
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_turn_end": True, "latency_ms": 42},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_turn_end": True, "latency_ms": 42},
+        )
+    )
 
     assert channel._subs == {}
     lines = read_transcript_lines("websocket:chat-1")
-    assert [line["event"] for line in lines] == ["delta", "delta", "stream_end", "turn_end"]
+    assert [line["event"] for line in lines] == [
+        "delta",
+        "delta",
+        "stream_end",
+        "turn_end",
+    ]
     body = build_webui_thread_response("websocket:chat-1")
     assert body is not None
     assert body["messages"][-1]["role"] == "assistant"
@@ -1223,16 +1341,20 @@ async def test_stream_transcript_persists_without_subscribers() -> None:
 @pytest.mark.asyncio
 async def test_send_turn_end_emits_turn_end_event() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_turn_end": True},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_turn_end": True},
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1242,16 +1364,20 @@ async def test_send_turn_end_emits_turn_end_event() -> None:
 @pytest.mark.asyncio
 async def test_send_turn_end_includes_latency_ms_when_present() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_turn_end": True, "latency_ms": 1500},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_turn_end": True, "latency_ms": 1500},
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1261,17 +1387,21 @@ async def test_send_turn_end_includes_latency_ms_when_present() -> None:
 @pytest.mark.asyncio
 async def test_send_turn_end_includes_goal_state_when_present() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
     blob = {"active": True, "ui_summary": "Explore codebase"}
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_turn_end": True, "goal_state": blob},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_turn_end": True, "goal_state": blob},
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1281,20 +1411,24 @@ async def test_send_turn_end_includes_goal_state_when_present() -> None:
 @pytest.mark.asyncio
 async def test_send_goal_status_running_emits_event_with_started_at() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={
-            "_goal_status": True,
-            "goal_status": "running",
-            "started_at": 1_700_000_000.5,
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={
+                "_goal_status": True,
+                "goal_status": "running",
+                "started_at": 1_700_000_000.5,
+            },
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1309,20 +1443,24 @@ async def test_send_goal_status_running_emits_event_with_started_at() -> None:
 @pytest.mark.asyncio
 async def test_send_goal_status_idle_omits_started_at() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={
-            "_goal_status": True,
-            "goal_status": "idle",
-            "goal_started_at": 99.0,
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={
+                "_goal_status": True,
+                "goal_status": "idle",
+                "goal_started_at": 99.0,
+            },
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1332,21 +1470,25 @@ async def test_send_goal_status_idle_omits_started_at() -> None:
 @pytest.mark.asyncio
 async def test_send_goal_state_emits_blob_per_chat() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_a = AsyncMock()
     mock_b = AsyncMock()
     channel._attach(mock_a, "chat-a")
     channel._attach(mock_b, "chat-b")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-a",
-        content="",
-        metadata={
-            "_goal_state_sync": True,
-            "goal_state": {"active": True, "ui_summary": "A"},
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-a",
+            content="",
+            metadata={
+                "_goal_state_sync": True,
+                "goal_state": {"active": True, "ui_summary": "A"},
+            },
+        )
+    )
 
     mock_a.send.assert_awaited_once()
     mock_b.send.assert_not_called()
@@ -1361,7 +1503,9 @@ async def test_send_goal_state_emits_blob_per_chat() -> None:
 @pytest.mark.asyncio
 async def test_maybe_push_active_goal_state_noop_without_session_manager() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
     await channel._maybe_push_active_goal_state("chat-1")
@@ -1418,7 +1562,9 @@ async def test_maybe_push_active_goal_state_notifies_when_goal_active_on_disk() 
 @pytest.mark.asyncio
 async def test_maybe_push_turn_run_wall_clock_skips_when_no_active_turn() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
     from aion.session import webui_turns as wth
@@ -1431,7 +1577,9 @@ async def test_maybe_push_turn_run_wall_clock_skips_when_no_active_turn() -> Non
 @pytest.mark.asyncio
 async def test_maybe_push_turn_run_wall_clock_replays_running() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
     from aion.session import webui_turns as wth
@@ -1456,16 +1604,20 @@ async def test_maybe_push_turn_run_wall_clock_replays_running() -> None:
 @pytest.mark.asyncio
 async def test_send_session_updated_emits_session_updated_event() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_session_updated": True},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_session_updated": True},
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
@@ -1475,26 +1627,36 @@ async def test_send_session_updated_emits_session_updated_event() -> None:
 @pytest.mark.asyncio
 async def test_send_session_updated_includes_scope_when_present() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     channel._attach(mock_ws, "chat-1")
 
-    await channel.send(OutboundMessage(
-        channel="websocket",
-        chat_id="chat-1",
-        content="",
-        metadata={"_session_updated": True, "_session_update_scope": "metadata"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="websocket",
+            chat_id="chat-1",
+            content="",
+            metadata={"_session_updated": True, "_session_update_scope": "metadata"},
+        )
+    )
 
     mock_ws.send.assert_awaited_once()
     body = json.loads(mock_ws.send.await_args.args[0])
-    assert body == {"event": "session_updated", "chat_id": "chat-1", "scope": "metadata"}
+    assert body == {
+        "event": "session_updated",
+        "chat_id": "chat-1",
+        "scope": "metadata",
+    }
 
 
 @pytest.mark.asyncio
 async def test_send_non_connection_closed_exception_is_raised() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     mock_ws = AsyncMock()
     mock_ws.send.side_effect = RuntimeError("unexpected")
     channel._attach(mock_ws, "chat-1")
@@ -1507,16 +1669,24 @@ async def test_send_non_connection_closed_exception_is_raised() -> None:
 @pytest.mark.asyncio
 async def test_send_delta_missing_connection_is_noop() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"], "streaming": True}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"], "streaming": True},
+        bus,
+        gateway=_basic_handler(bus),
+    )
     # No exception, no error — just a no-op
-    await channel.send_delta("nonexistent", "chunk", {"_stream_delta": True, "_stream_id": "s1"})
+    await channel.send_delta(
+        "nonexistent", "chunk", {"_stream_delta": True, "_stream_id": "s1"}
+    )
     assert channel._subs == {}
 
 
 @pytest.mark.asyncio
 async def test_stop_is_idempotent() -> None:
     bus = MagicMock()
-    channel = WebSocketChannel({"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus))
+    channel = WebSocketChannel(
+        {"enabled": True, "allowFrom": ["*"]}, bus, gateway=_basic_handler(bus)
+    )
     # stop() before start() should not raise
     await channel.stop()
     await channel.stop()
@@ -1524,7 +1694,9 @@ async def test_stop_is_idempotent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_end_to_end_client_receives_ready_and_agent_sees_inbound(bus: MagicMock) -> None:
+async def test_end_to_end_client_receives_ready_and_agent_sees_inbound(
+    bus: MagicMock,
+) -> None:
     port = 29876
     channel = _ch(bus, port=port)
 
@@ -1532,7 +1704,9 @@ async def test_end_to_end_client_receives_ready_and_agent_sees_inbound(bus: Magi
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=tester") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=tester"
+        ) as client:
             ready_raw = await client.recv()
             ready = json.loads(ready_raw)
             assert ready["event"] == "ready"
@@ -1603,10 +1777,13 @@ def test_registry_discovers_websocket_channel() -> None:
 
 
 @pytest.mark.asyncio
-async def test_http_route_issues_token_then_websocket_requires_it(bus: MagicMock) -> None:
+async def test_http_route_issues_token_then_websocket_requires_it(
+    bus: MagicMock,
+) -> None:
     port = 29879
     channel = _ch(
-        bus, port=port,
+        bus,
+        port=port,
         tokenIssuePath="/auth/token",
         tokenIssueSecret="route-secret",
         websocketRequiresToken=True,
@@ -1702,16 +1879,25 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         providers = {provider["name"]: provider for provider in body["providers"]}
         assert providers["openai"]["configured"] is True
         assert providers["openai"]["api_key_hint"] == "secr••••-key"
-        assert providers["azure_openai"]["api_key_required"] is False  # AAD auth supported; no static key required
+        assert (
+            providers["azure_openai"]["api_key_required"] is False
+        )  # AAD auth supported; no static key required
         assert providers["openrouter"]["configured"] is False
         assert providers["openrouter"]["api_key_required"] is True
         assert providers["skywork"]["label"] == "Skywork"
-        assert providers["skywork"]["default_api_base"] == "https://api.apifree.ai/agent/v1"
+        assert (
+            providers["skywork"]["default_api_base"]
+            == "https://api.apifree.ai/agent/v1"
+        )
         assert providers["ant_ling"]["label"] == "Ant Ling"
-        assert providers["ant_ling"]["default_api_base"] == "https://api.ant-ling.com/v1"
+        assert (
+            providers["ant_ling"]["default_api_base"] == "https://api.ant-ling.com/v1"
+        )
         assert providers["atomic_chat"]["configured"] is False
         assert providers["atomic_chat"]["api_key_required"] is False
-        assert providers["atomic_chat"]["default_api_base"] == "http://localhost:1337/v1"
+        assert (
+            providers["atomic_chat"]["default_api_base"] == "http://localhost:1337/v1"
+        )
         assert providers["openai_codex"]["auth_type"] == "oauth"
         assert providers["openai_codex"]["configured"] is False
         assert body["agent"]["has_api_key"] is True
@@ -1719,7 +1905,9 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         assert body["web_search"]["api_key_hint"] == "brav••••cret"
         assert body["web_search"]["max_results"] == 5
         assert body["web"]["fetch"]["use_jina_reader"] is True
-        search_providers = {provider["name"]: provider for provider in body["web_search"]["providers"]}
+        search_providers = {
+            provider["name"]: provider for provider in body["web_search"]["providers"]
+        }
         assert search_providers["duckduckgo"]["credential"] == "none"
         assert search_providers["exa"]["credential"] == "api_key"
         assert search_providers["bocha"]["credential"] == "api_key"
@@ -1767,7 +1955,9 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         assert provider_updated.status_code == 200
         provider_body = provider_updated.json()
         assert provider_body["requires_restart"] is False
-        provider_rows = {provider["name"]: provider for provider in provider_body["providers"]}
+        provider_rows = {
+            provider["name"]: provider for provider in provider_body["providers"]
+        }
         assert provider_rows["openrouter"]["configured"] is True
         assert provider_body["image_generation"]["provider_configured"] is True
         assert "sk-or-test" not in provider_updated.text
@@ -1799,16 +1989,14 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         assert updated_body["restart_required_sections"] == ["runtime"]
 
         preset_updated = await _http_get(
-            "http://127.0.0.1:"
-            f"{port}/api/settings/update?model_preset=deep",
+            "http://127.0.0.1:" f"{port}/api/settings/update?model_preset=deep",
             headers={"Authorization": "Bearer tok"},
         )
         assert preset_updated.status_code == 200
         assert preset_updated.json()["agent"]["model"] == "anthropic/claude-opus-4-5"
 
         bad_preset = await _http_get(
-            "http://127.0.0.1:"
-            f"{port}/api/settings/update?model_preset=missing",
+            "http://127.0.0.1:" f"{port}/api/settings/update?model_preset=missing",
             headers={"Authorization": "Bearer tok"},
         )
         assert bad_preset.status_code == 400
@@ -1877,10 +2065,18 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         assert network_safety_updated.status_code == 200
         network_safety_body = network_safety_updated.json()
         assert network_safety_body["requires_restart"] is True
-        assert network_safety_body["restart_required_sections"] == ["browser", "runtime"]
-        assert network_safety_body["advanced"]["webui_allow_local_service_access"] is False
+        assert network_safety_body["restart_required_sections"] == [
+            "browser",
+            "runtime",
+        ]
+        assert (
+            network_safety_body["advanced"]["webui_allow_local_service_access"] is False
+        )
         assert network_safety_body["advanced"]["webui_default_access_mode"] == "full"
-        assert network_safety_body["advanced"]["private_service_protection_enabled"] is True
+        assert (
+            network_safety_body["advanced"]["private_service_protection_enabled"]
+            is True
+        )
 
         image_updated = await _http_get(
             "http://127.0.0.1:"
@@ -1893,7 +2089,11 @@ async def test_settings_api_returns_safe_subset_and_updates_whitelist(
         assert image_updated.status_code == 200
         image_body = image_updated.json()
         assert image_body["requires_restart"] is True
-        assert image_body["restart_required_sections"] == ["browser", "image", "runtime"]
+        assert image_body["restart_required_sections"] == [
+            "browser",
+            "image",
+            "runtime",
+        ]
         assert image_body["image_generation"]["enabled"] is True
         assert image_body["image_generation"]["model"] == "openai/gpt-image-1"
         assert image_body["image_generation"]["default_aspect_ratio"] == "16:9"
@@ -2003,7 +2203,11 @@ async def test_bootstrap_exposes_native_surface(bus: MagicMock) -> None:
             "websocketRequiresToken": True,
         },
         bus,
-        gateway=_basic_handler(bus, runtime_surface="native", runtime_capabilities_overrides={"can_pick_folder": True}),
+        gateway=_basic_handler(
+            bus,
+            runtime_surface="native",
+            runtime_capabilities_overrides={"can_pick_folder": True},
+        ),
     )
 
     server_task = asyncio.create_task(channel.start())
@@ -2041,7 +2245,9 @@ def test_settings_payload_normalizes_camel_case_provider(
     assert body["agent"]["provider"] == "minimax_anthropic"
 
 
-def test_settings_payload_exposes_api_type_only_for_openai(monkeypatch, tmp_path) -> None:
+def test_settings_payload_exposes_api_type_only_for_openai(
+    monkeypatch, tmp_path
+) -> None:
     config_path = tmp_path / "config.json"
     config = Config()
     config.providers.openai.api_type = "responses"
@@ -2073,7 +2279,9 @@ def test_settings_payload_reports_workspace_sandbox(monkeypatch, tmp_path) -> No
     assert sandbox["provider_label"] == "macOS App Sandbox"
 
 
-def test_settings_payload_includes_native_runtime_surface(monkeypatch, tmp_path) -> None:
+def test_settings_payload_includes_native_runtime_surface(
+    monkeypatch, tmp_path
+) -> None:
     config_path = tmp_path / "config.json"
     save_config(Config(), config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
@@ -2093,16 +2301,20 @@ def test_settings_payload_includes_native_runtime_surface(monkeypatch, tmp_path)
     assert body["apply_state"] == {"status": "pending", "sections": ["runtime"]}
 
 
-def test_update_provider_settings_ignores_api_type_for_non_openai(monkeypatch, tmp_path) -> None:
+def test_update_provider_settings_ignores_api_type_for_non_openai(
+    monkeypatch, tmp_path
+) -> None:
     config_path = tmp_path / "config.json"
     save_config(Config(), config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
 
-    body = update_provider_settings({
-        "provider": ["custom"],
-        "api_base": ["https://example.test/v1"],
-        "api_type": ["responses"],
-    })
+    body = update_provider_settings(
+        {
+            "provider": ["custom"],
+            "api_base": ["https://example.test/v1"],
+            "api_type": ["responses"],
+        }
+    )
 
     assert body["providers"]
     config = load_config(config_path)
@@ -2111,7 +2323,9 @@ def test_update_provider_settings_ignores_api_type_for_non_openai(monkeypatch, t
 
 
 @pytest.mark.asyncio
-async def test_end_to_end_server_pushes_streaming_deltas_to_client(bus: MagicMock) -> None:
+async def test_end_to_end_server_pushes_streaming_deltas_to_client(
+    bus: MagicMock,
+) -> None:
     port = 29880
     channel = _ch(bus, port=port, streaming=True)
 
@@ -2119,7 +2333,9 @@ async def test_end_to_end_server_pushes_streaming_deltas_to_client(bus: MagicMoc
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=stream-tester") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=stream-tester"
+        ) as client:
             ready_raw = await client.recv()
             ready = json.loads(ready_raw)
             chat_id = ready["chat_id"]
@@ -2149,12 +2365,14 @@ async def test_end_to_end_server_pushes_streaming_deltas_to_client(bus: MagicMoc
             assert end["event"] == "stream_end"
             assert end["stream_id"] == "s1"
 
-            await channel.send(OutboundMessage(
-                channel="websocket",
-                chat_id=chat_id,
-                content="",
-                metadata={"_turn_end": True},
-            ))
+            await channel.send(
+                OutboundMessage(
+                    channel="websocket",
+                    chat_id=chat_id,
+                    content="",
+                    metadata={"_turn_end": True},
+                )
+            )
 
             turn_end = json.loads(await client.recv())
             assert turn_end == {"event": "turn_end", "chat_id": chat_id}
@@ -2218,7 +2436,9 @@ async def test_client_id_truncation(bus: MagicMock) -> None:
 
     try:
         long_id = "x" * 200
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id={long_id}") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id={long_id}"
+        ) as client:
             ready = json.loads(await client.recv())
             assert ready["client_id"] == "x" * 128
             assert len(ready["client_id"]) == 128
@@ -2236,7 +2456,9 @@ async def test_non_utf8_binary_frame_ignored(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=bin-test") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=bin-test"
+        ) as client:
             await client.recv()  # consume ready
             # Send non-UTF-8 bytes
             await client.send(b"\xff\xfe\xfd")
@@ -2252,7 +2474,8 @@ async def test_non_utf8_binary_frame_ignored(bus: MagicMock) -> None:
 async def test_static_token_accepts_issued_token_as_fallback(bus: MagicMock) -> None:
     port = 29885
     channel = _ch(
-        bus, port=port,
+        bus,
+        port=port,
         token="static-secret",
         tokenIssuePath="/auth/token",
         tokenIssueSecret="route-secret",
@@ -2271,7 +2494,9 @@ async def test_static_token_accepts_issued_token_as_fallback(bus: MagicMock) -> 
         issued_token = resp.json()["token"]
 
         # Connect using issued token (not the static one)
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?token={issued_token}&client_id=caller") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?token={issued_token}&client_id=caller"
+        ) as client:
             ready = json.loads(await client.recv())
             assert ready["event"] == "ready"
     finally:
@@ -2315,7 +2540,9 @@ async def test_websocket_requires_token_without_issue_path(bus: MagicMock) -> No
 
         # Wrong token → 401
         with pytest.raises(websockets.exceptions.InvalidStatus) as exc_info:
-            async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=u&token=wrong"):
+            async with websockets.connect(
+                f"ws://127.0.0.1:{port}/ws?client_id=u&token=wrong"
+            ):
                 pass
         assert exc_info.value.response.status_code == 401
     finally:
@@ -2338,7 +2565,9 @@ async def test_multiplex_legacy_still_works(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=legacy") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=legacy"
+        ) as client:
             ready = json.loads(await client.recv())
             default_chat = ready["chat_id"]
 
@@ -2357,7 +2586,9 @@ async def test_multiplex_legacy_still_works(bus: MagicMock) -> None:
 
             # Outbound still reaches the legacy client, with chat_id annotated
             await channel.send(
-                OutboundMessage(channel="websocket", chat_id=default_chat, content="reply")
+                OutboundMessage(
+                    channel="websocket", chat_id=default_chat, content="reply"
+                )
             )
             reply = json.loads(await client.recv())
             assert reply["event"] == "message"
@@ -2376,7 +2607,9 @@ async def test_multiplex_new_chat_roundtrip(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=mp") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=mp"
+        ) as client:
             ready = json.loads(await client.recv())
             default_chat = ready["chat_id"]
 
@@ -2388,7 +2621,9 @@ async def test_multiplex_new_chat_roundtrip(bus: MagicMock) -> None:
 
             # Send on the new chat via typed envelope
             await client.send(
-                json.dumps({"type": "message", "chat_id": new_chat, "content": "hi on new"})
+                json.dumps(
+                    {"type": "message", "chat_id": new_chat, "content": "hi on new"}
+                )
             )
             await asyncio.sleep(0.1)
             inbound = bus.publish_inbound.call_args[0][0]
@@ -2462,6 +2697,7 @@ async def test_fork_chat_copies_only_prefix_session_and_transcript(
     assert "future" not in json.dumps(saved, ensure_ascii=False)
     bus.publish_inbound.assert_not_awaited()
 
+
 @pytest.mark.asyncio
 async def test_webui_message_envelope_appends_user_transcript(
     bus: MagicMock,
@@ -2511,7 +2747,9 @@ async def test_multiplex_two_chats_isolated(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=two") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=two"
+        ) as client:
             await client.recv()  # ready
 
             await client.send(json.dumps({"type": "new_chat"}))
@@ -2548,7 +2786,9 @@ async def test_multiplex_invalid_frames_return_error(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=bad") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=bad"
+        ) as client:
             await client.recv()  # ready
 
             # attach with bad chat_id
@@ -2557,7 +2797,9 @@ async def test_multiplex_invalid_frames_return_error(bus: MagicMock) -> None:
             assert err1["event"] == "error"
 
             # message with missing content
-            await client.send(json.dumps({"type": "message", "chat_id": "abc", "content": ""}))
+            await client.send(
+                json.dumps({"type": "message", "chat_id": "abc", "content": ""})
+            )
             err2 = json.loads(await client.recv())
             assert err2["event"] == "error"
 
@@ -2584,7 +2826,9 @@ async def test_multiplex_cleanup_on_disconnect(bus: MagicMock) -> None:
     await asyncio.sleep(0.3)
 
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{port}/ws?client_id=dc") as client:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{port}/ws?client_id=dc"
+        ) as client:
             ready = json.loads(await client.recv())
             default_chat = ready["chat_id"]
             await client.send(json.dumps({"type": "new_chat"}))
@@ -2642,7 +2886,9 @@ def test_sessions_list_includes_active_run_started_at(monkeypatch) -> None:
             "updated_at": "2026-05-19T10:01:00Z",
         },
     ]
-    monkeypatch.setattr(ws_http_module, "list_webui_sessions", lambda _session_manager: sessions)
+    monkeypatch.setattr(
+        ws_http_module, "list_webui_sessions", lambda _session_manager: sessions
+    )
     channel = WebSocketChannel(
         {"enabled": True, "allowFrom": ["*"]},
         bus,
@@ -2710,7 +2956,9 @@ def test_handle_webui_thread_get_returns_json(tmp_path, monkeypatch) -> None:
     channel = _ch(bus)
     channel.gateway.tokens.api_tokens["tok"] = time.monotonic() + 300.0
     enc = quote(key, safe="")
-    req = Request(f"/api/sessions/{enc}/webui-thread", Headers([("Authorization", "Bearer tok")]))
+    req = Request(
+        f"/api/sessions/{enc}/webui-thread", Headers([("Authorization", "Bearer tok")])
+    )
     resp = channel.gateway.http._handle_webui_thread_get(req, enc)
     assert resp.status_code == 200
     body = json.loads(resp.body.decode())
@@ -2720,7 +2968,9 @@ def test_handle_webui_thread_get_returns_json(tmp_path, monkeypatch) -> None:
     assert body["messages"][0]["content"] == "hi"
 
 
-def test_handle_webui_thread_get_accepts_pagination_query(tmp_path, monkeypatch) -> None:
+def test_handle_webui_thread_get_accepts_pagination_query(
+    tmp_path, monkeypatch
+) -> None:
     from urllib.parse import quote
 
     from websockets.datastructures import Headers
@@ -2856,7 +3106,9 @@ def test_handle_webui_thread_get_backfills_legacy_missing_user_rows(
     )
     channel.gateway.tokens.api_tokens["tok"] = time.monotonic() + 300.0
     enc = quote(key, safe="")
-    req = Request(f"/api/sessions/{enc}/webui-thread", Headers([("Authorization", "Bearer tok")]))
+    req = Request(
+        f"/api/sessions/{enc}/webui-thread", Headers([("Authorization", "Bearer tok")])
+    )
     resp = channel.gateway.http._handle_webui_thread_get(req, enc)
 
     assert resp.status_code == 200

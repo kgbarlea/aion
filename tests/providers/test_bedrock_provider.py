@@ -60,10 +60,14 @@ def test_bedrock_provider_is_registered_and_matches_without_api_key() -> None:
     assert spec.is_direct is True
     assert hasattr(ProvidersConfig(), "bedrock")
 
-    cfg = Config.model_validate({
-        "agents": {"defaults": {"model": "bedrock/global.anthropic.claude-opus-4-7"}},
-        "providers": {"bedrock": {"region": "us-east-1"}},
-    })
+    cfg = Config.model_validate(
+        {
+            "agents": {
+                "defaults": {"model": "bedrock/global.anthropic.claude-opus-4-7"}
+            },
+            "providers": {"bedrock": {"region": "us-east-1"}},
+        }
+    )
 
     assert cfg.get_provider_name() == "bedrock"
     assert cfg.get_provider().region == "us-east-1"
@@ -111,27 +115,39 @@ def test_generic_bedrock_model_keeps_temperature_and_skips_anthropic_thinking() 
 
 def test_build_kwargs_converts_messages_tools_and_tool_results() -> None:
     provider = BedrockProvider(region="us-east-1", client=FakeClient())
-    tools = [{
-        "type": "function",
-        "function": {
-            "name": "read_file",
-            "description": "Read a file",
-            "parameters": {"type": "object", "properties": {"path": {"type": "string"}}},
-        },
-    }]
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "read_file",
+                "description": "Read a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"path": {"type": "string"}},
+                },
+            },
+        }
+    ]
     messages = [
         {"role": "system", "content": "You are helpful."},
         {"role": "user", "content": "read x"},
         {
             "role": "assistant",
             "content": "",
-            "tool_calls": [{
-                "id": "toolu_1",
-                "type": "function",
-                "function": {"name": "read_file", "arguments": '{"path": "x"}'},
-            }],
+            "tool_calls": [
+                {
+                    "id": "toolu_1",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": '{"path": "x"}'},
+                }
+            ],
         },
-        {"role": "tool", "tool_call_id": "toolu_1", "name": "read_file", "content": "ok"},
+        {
+            "role": "tool",
+            "tool_call_id": "toolu_1",
+            "name": "read_file",
+            "content": "ok",
+        },
         {"role": "user", "content": "continue"},
     ]
 
@@ -146,13 +162,15 @@ def test_build_kwargs_converts_messages_tools_and_tool_results() -> None:
     )
 
     assert kwargs["system"] == [{"text": "You are helpful."}]
-    assert kwargs["messages"][1]["content"] == [{
-        "toolUse": {
-            "toolUseId": "toolu_1",
-            "name": "read_file",
-            "input": {"path": "x"},
+    assert kwargs["messages"][1]["content"] == [
+        {
+            "toolUse": {
+                "toolUseId": "toolu_1",
+                "name": "read_file",
+                "input": {"path": "x"},
+            }
         }
-    }]
+    ]
     assert kwargs["messages"][2]["role"] == "user"
     assert kwargs["messages"][2]["content"][0]["toolResult"]["toolUseId"] == "toolu_1"
     assert kwargs["messages"][2]["content"][1] == {"text": "continue"}
@@ -162,29 +180,40 @@ def test_build_kwargs_converts_messages_tools_and_tool_results() -> None:
 
 
 def test_tool_use_block_repairs_history_tool_arguments() -> None:
-    block = BedrockProvider._tool_use_block({
-        "id": "toolu_1",
-        "function": {"name": "read_file", "arguments": '{path:"foo.txt"}'},
-    })
+    block = BedrockProvider._tool_use_block(
+        {
+            "id": "toolu_1",
+            "function": {"name": "read_file", "arguments": '{path:"foo.txt"}'},
+        }
+    )
 
     assert block is not None
     assert block["toolUse"]["input"] == {"path": "foo.txt"}
 
 
-def test_build_kwargs_keeps_tool_config_for_historical_tool_blocks_without_tools() -> None:
+def test_build_kwargs_keeps_tool_config_for_historical_tool_blocks_without_tools() -> (
+    None
+):
     provider = BedrockProvider(region="us-east-1", client=FakeClient())
     messages = [
         {"role": "user", "content": "read x"},
         {
             "role": "assistant",
             "content": "",
-            "tool_calls": [{
-                "id": "toolu_1",
-                "type": "function",
-                "function": {"name": "read_file", "arguments": '{"path": "x"}'},
-            }],
+            "tool_calls": [
+                {
+                    "id": "toolu_1",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": '{"path": "x"}'},
+                }
+            ],
         },
-        {"role": "tool", "tool_call_id": "toolu_1", "name": "read_file", "content": "ok"},
+        {
+            "role": "tool",
+            "tool_call_id": "toolu_1",
+            "name": "read_file",
+            "content": "ok",
+        },
         {"role": "user", "content": "continue"},
     ]
 
@@ -198,8 +227,12 @@ def test_build_kwargs_keeps_tool_config_for_historical_tool_blocks_without_tools
         tool_choice=None,
     )
 
-    assert any("toolUse" in block for msg in kwargs["messages"] for block in msg["content"])
-    assert any("toolResult" in block for msg in kwargs["messages"] for block in msg["content"])
+    assert any(
+        "toolUse" in block for msg in kwargs["messages"] for block in msg["content"]
+    )
+    assert any(
+        "toolResult" in block for msg in kwargs["messages"] for block in msg["content"]
+    )
     assert kwargs["toolConfig"]["tools"][0]["toolSpec"]["name"] == "aion_noop"
     assert "toolChoice" not in kwargs["toolConfig"]
 
@@ -210,9 +243,19 @@ def test_parse_response_maps_text_tools_reasoning_usage_and_stop_reason() -> Non
             "message": {
                 "role": "assistant",
                 "content": [
-                    {"reasoningContent": {"reasoningText": {"text": "think", "signature": "sig"}}},
+                    {
+                        "reasoningContent": {
+                            "reasoningText": {"text": "think", "signature": "sig"}
+                        }
+                    },
                     {"text": "hello"},
-                    {"toolUse": {"toolUseId": "t1", "name": "search", "input": {"q": "x"}}},
+                    {
+                        "toolUse": {
+                            "toolUseId": "t1",
+                            "name": "search",
+                            "input": {"q": "x"},
+                        }
+                    },
                 ],
             }
         },
@@ -232,38 +275,46 @@ def test_parse_response_maps_text_tools_reasoning_usage_and_stop_reason() -> Non
     assert result.usage["prompt_tokens"] == 10
     assert result.usage["cached_tokens"] == 2
     assert result.reasoning_content == "think"
-    assert result.thinking_blocks == [{"type": "thinking", "thinking": "think", "signature": "sig"}]
+    assert result.thinking_blocks == [
+        {"type": "thinking", "thinking": "think", "signature": "sig"}
+    ]
     assert result.tool_calls[0].id == "t1"
     assert result.tool_calls[0].arguments == {"q": "x"}
 
 
 @pytest.mark.asyncio
 async def test_chat_stream_aggregates_text_tool_use_and_usage() -> None:
-    client = FakeClient(stream_events=[
-        {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "he"}}},
-        {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "llo"}}},
-        {
-            "contentBlockStart": {
-                "contentBlockIndex": 1,
-                "start": {"toolUse": {"toolUseId": "t1", "name": "search"}},
-            }
-        },
-        {
-            "contentBlockDelta": {
-                "contentBlockIndex": 1,
-                "delta": {"toolUse": {"input": '{"q":'}},
-            }
-        },
-        {
-            "contentBlockDelta": {
-                "contentBlockIndex": 1,
-                "delta": {"toolUse": {"input": '"x"}'}},
-            }
-        },
-        {"contentBlockStop": {"contentBlockIndex": 1}},
-        {"messageStop": {"stopReason": "tool_use"}},
-        {"metadata": {"usage": {"inputTokens": 3, "outputTokens": 4, "totalTokens": 7}}},
-    ])
+    client = FakeClient(
+        stream_events=[
+            {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "he"}}},
+            {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "llo"}}},
+            {
+                "contentBlockStart": {
+                    "contentBlockIndex": 1,
+                    "start": {"toolUse": {"toolUseId": "t1", "name": "search"}},
+                }
+            },
+            {
+                "contentBlockDelta": {
+                    "contentBlockIndex": 1,
+                    "delta": {"toolUse": {"input": '{"q":'}},
+                }
+            },
+            {
+                "contentBlockDelta": {
+                    "contentBlockIndex": 1,
+                    "delta": {"toolUse": {"input": '"x"}'}},
+                }
+            },
+            {"contentBlockStop": {"contentBlockIndex": 1}},
+            {"messageStop": {"stopReason": "tool_use"}},
+            {
+                "metadata": {
+                    "usage": {"inputTokens": 3, "outputTokens": 4, "totalTokens": 7}
+                }
+            },
+        ]
+    )
     provider = BedrockProvider(region="us-east-1", client=client)
     deltas: list[str] = []
 
@@ -276,7 +327,11 @@ async def test_chat_stream_aggregates_text_tool_use_and_usage() -> None:
     assert deltas == ["he", "llo"]
     assert result.content == "hello"
     assert result.finish_reason == "tool_calls"
-    assert result.usage == {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}
+    assert result.usage == {
+        "prompt_tokens": 3,
+        "completion_tokens": 4,
+        "total_tokens": 7,
+    }
     assert result.tool_calls[0].name == "search"
     assert result.tool_calls[0].arguments == {"q": "x"}
 
@@ -287,7 +342,9 @@ async def _append_delta(deltas: list[str], text: str) -> None:
 
 @pytest.mark.asyncio
 async def test_chat_error_maps_retry_metadata() -> None:
-    provider = BedrockProvider(region="us-east-1", client=FakeClient(error=FakeBedrockError()))
+    provider = BedrockProvider(
+        region="us-east-1", client=FakeClient(error=FakeBedrockError())
+    )
 
     result = await provider.chat(messages=[{"role": "user", "content": "hi"}])
 

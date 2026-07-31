@@ -17,12 +17,14 @@ class _ContextRecordingTool:
         self.contexts: list[dict] = []
 
     def set_context(self, ctx: RequestContext) -> None:
-        self.contexts.append({
-            "channel": ctx.channel,
-            "chat_id": ctx.chat_id,
-            "metadata": ctx.metadata,
-            "session_key": ctx.session_key,
-        })
+        self.contexts.append(
+            {
+                "channel": ctx.channel,
+                "chat_id": ctx.chat_id,
+                "metadata": ctx.metadata,
+                "session_key": ctx.session_key,
+            }
+        )
 
     async def execute(self, **_kwargs) -> str:
         return "created"
@@ -43,11 +45,15 @@ class _Tools:
         return []
 
     def prepare_call(self, name: str, arguments: dict):
-        return (self.tool, arguments, None) if name == "cron" else (None, arguments, None)
+        return (
+            (self.tool, arguments, None) if name == "cron" else (None, arguments, None)
+        )
 
 
 @pytest.mark.asyncio
-async def test_loop_hook_preserves_metadata_when_resetting_tool_context(tmp_path: Path) -> None:
+async def test_loop_hook_preserves_metadata_when_resetting_tool_context(
+    tmp_path: Path,
+) -> None:
     provider = MagicMock()
     calls = {"n": 0}
 
@@ -56,7 +62,11 @@ async def test_loop_hook_preserves_metadata_when_resetting_tool_context(tmp_path
         if calls["n"] == 1:
             return LLMResponse(
                 content=None,
-                tool_calls=[ToolCallRequest(id="call_1", name="cron", arguments={"action": "add"})],
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_1", name="cron", arguments={"action": "add"}
+                    )
+                ],
             )
         return LLMResponse(content="done", tool_calls=[])
 

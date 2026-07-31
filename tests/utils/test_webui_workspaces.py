@@ -13,7 +13,9 @@ from aion.webui.workspaces import (
 
 
 def test_workspace_state_defaults_when_file_missing(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     state = read_webui_workspace_state()
 
@@ -22,7 +24,9 @@ def test_workspace_state_defaults_when_file_missing(tmp_path, monkeypatch) -> No
 
 
 def test_workspace_state_ignores_legacy_project_history(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     project = tmp_path / "project"
     project.mkdir()
     path = webui_workspace_state_path()
@@ -51,7 +55,9 @@ def test_workspace_state_ignores_legacy_project_history(tmp_path, monkeypatch) -
 
 
 def test_workspace_payload_is_config_data_dir_scoped(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     default = tmp_path / "default"
     default.mkdir()
 
@@ -71,7 +77,9 @@ def test_workspace_payload_hides_mutable_state_when_controls_unavailable(
     tmp_path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     default = tmp_path / "default"
     default.mkdir()
 
@@ -86,8 +94,12 @@ def test_workspace_payload_hides_mutable_state_when_controls_unavailable(
     assert payload["controls"]["can_use_full_access"] is False
 
 
-def test_workspace_payload_uses_webui_default_access_mode(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+def test_workspace_payload_uses_webui_default_access_mode(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     default = tmp_path / "default"
     default.mkdir()
 
@@ -105,15 +117,23 @@ def test_workspace_payload_uses_webui_default_access_mode(tmp_path, monkeypatch)
     assert payload["default_scope"]["access_mode"] == "full"
 
 
-def test_legacy_restricted_webui_default_access_mode_maps_to_default(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+def test_legacy_restricted_webui_default_access_mode_maps_to_default(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     assert write_webui_default_access_mode("restricted") is False
     assert read_webui_default_access_mode() == "default"
 
 
-def test_webui_default_access_applies_to_unscoped_old_sessions(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+def test_webui_default_access_applies_to_unscoped_old_sessions(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     default = tmp_path / "default"
     default.mkdir()
     sessions = SessionManager(tmp_path / "sessions")
@@ -133,8 +153,12 @@ def test_webui_default_access_applies_to_unscoped_old_sessions(tmp_path, monkeyp
     assert new_scope.access_mode == "full"
 
 
-def test_webui_default_access_does_not_override_explicit_session_scope(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+def test_webui_default_access_does_not_override_explicit_session_scope(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
     default = tmp_path / "default"
     project = tmp_path / "project"
     default.mkdir()

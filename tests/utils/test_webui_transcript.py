@@ -24,7 +24,9 @@ def test_append_and_read_roundtrip(tmp_path, monkeypatch) -> None:
     assert lines[0]["text"] == "hello"
 
 
-def _force_small_transcript_budget(monkeypatch, *, limit: int = 520, target: int = 260) -> None:
+def _force_small_transcript_budget(
+    monkeypatch, *, limit: int = 520, target: int = 260
+) -> None:
     monkeypatch.setattr("aion.webui.transcript._MAX_TRANSCRIPT_FILE_BYTES", limit)
     monkeypatch.setattr("aion.webui.transcript._TARGET_ACTIVE_TRANSCRIPT_BYTES", target)
 
@@ -41,7 +43,9 @@ def _append_numbered_turn(key: str, chat_id: str, idx: int) -> None:
     append_transcript_object(key, {"event": "turn_end", "chat_id": chat_id})
 
 
-def _write_segmented_turns(tmp_path, monkeypatch, key: str, chat_id: str, count: int) -> None:
+def _write_segmented_turns(
+    tmp_path, monkeypatch, key: str, chat_id: str, count: int
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     _force_small_transcript_budget(monkeypatch)
     for idx in range(1, count + 1):
@@ -60,7 +64,9 @@ def _numbered_turn_texts(start: int, end: int) -> list[str]:
     ]
 
 
-def test_segmented_transcript_rotation_preserves_full_history(tmp_path, monkeypatch) -> None:
+def test_segmented_transcript_rotation_preserves_full_history(
+    tmp_path, monkeypatch
+) -> None:
     key = "websocket:segmented"
     _write_segmented_turns(tmp_path, monkeypatch, key, "segmented", 6)
 
@@ -69,7 +75,11 @@ def test_segmented_transcript_rotation_preserves_full_history(tmp_path, monkeypa
     assert (segment_dir / "manifest.json").is_file()
 
     lines = read_transcript_lines(key)
-    contents = [str(line.get("text") or "") for line in lines if line.get("event") in {"user", "message"}]
+    contents = [
+        str(line.get("text") or "")
+        for line in lines
+        if line.get("event") in {"user", "message"}
+    ]
     assert contents == _numbered_turn_texts(1, 6)
 
 
@@ -118,7 +128,9 @@ def test_page_cursor_survives_active_rotation_after_latest_page(
     assert _message_contents(older) == _numbered_turn_texts(4, 5)
 
 
-def test_segment_manifest_can_be_rebuilt_when_missing_or_corrupt(tmp_path, monkeypatch) -> None:
+def test_segment_manifest_can_be_rebuilt_when_missing_or_corrupt(
+    tmp_path, monkeypatch
+) -> None:
     key = "websocket:manifest"
     _write_segmented_turns(tmp_path, monkeypatch, key, "manifest", 4)
 
@@ -160,7 +172,9 @@ def test_fork_transcript_reads_across_segments(tmp_path, monkeypatch) -> None:
     assert _message_contents(forked) == _numbered_turn_texts(1, 3)
 
 
-def test_fork_transcript_before_user_index_copies_only_prefix(tmp_path, monkeypatch) -> None:
+def test_fork_transcript_before_user_index_copies_only_prefix(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     source = "websocket:source"
     for ev in (
@@ -180,19 +194,25 @@ def test_fork_transcript_before_user_index_copies_only_prefix(tmp_path, monkeypa
     assert [line.get("text") for line in lines] == ["round1", "answer1", None]
     assert all(line.get("chat_id") == "fork" for line in lines)
     assert "round2 fork me" not in "\n".join(str(line.get("text")) for line in lines)
-    assert "round3 must not appear" not in "\n".join(str(line.get("text")) for line in lines)
+    assert "round3 must not appear" not in "\n".join(
+        str(line.get("text")) for line in lines
+    )
 
 
 def test_fork_transcript_rejects_out_of_range_user_index(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     source = "websocket:source"
-    append_transcript_object(source, {"event": "user", "chat_id": "source", "text": "round1"})
+    append_transcript_object(
+        source, {"event": "user", "chat_id": "source", "text": "round1"}
+    )
 
     assert fork_transcript_before_user_index(source, "websocket:fork", 2) is False
     assert read_transcript_lines("websocket:fork") == []
 
 
-def test_build_response_reports_fork_boundary_from_marker(tmp_path, monkeypatch) -> None:
+def test_build_response_reports_fork_boundary_from_marker(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:fork"
     for ev in (
@@ -201,12 +221,18 @@ def test_build_response_reports_fork_boundary_from_marker(tmp_path, monkeypatch)
     ):
         append_transcript_object(key, ev)
     append_fork_marker(key)
-    append_transcript_object(key, {"event": "user", "chat_id": "fork", "text": "new branch"})
+    append_transcript_object(
+        key, {"event": "user", "chat_id": "fork", "text": "new branch"}
+    )
 
     out = build_webui_thread_response(key)
 
     assert out is not None
-    assert [m["content"] for m in out["messages"]] == ["round1", "answer1", "new branch"]
+    assert [m["content"] for m in out["messages"]] == [
+        "round1",
+        "answer1",
+        "new branch",
+    ]
     assert out["fork_boundary_message_count"] == 2
 
 
@@ -240,7 +266,12 @@ def test_nested_fork_drops_inherited_fork_marker(tmp_path, monkeypatch) -> None:
         "fork_marker",
     ]
     assert out is not None
-    assert [m["content"] for m in out["messages"]] == ["round1", "answer1", "round2", "answer2"]
+    assert [m["content"] for m in out["messages"]] == [
+        "round1",
+        "answer1",
+        "round2",
+        "answer2",
+    ]
     assert out["fork_boundary_message_count"] == 4
 
 
@@ -339,7 +370,9 @@ def test_replay_preserves_turn_metadata(tmp_path, monkeypatch) -> None:
     assert msgs[1]["turnSeq"] == 3
 
 
-def test_replay_reused_turn_id_after_turn_end_starts_new_turn(tmp_path, monkeypatch) -> None:
+def test_replay_reused_turn_id_after_turn_end_starts_new_turn(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-reused-turn"
 
@@ -368,7 +401,10 @@ def test_replay_reused_turn_id_after_turn_end_starts_new_turn(tmp_path, monkeypa
         event("message", "answer", 2, "Reminder set."),
         event("turn_end", "complete", 3),
         event(
-            "message", "answer", 1, "Time to drink water.",
+            "message",
+            "answer",
+            1,
+            "Time to drink water.",
             {"kind": "cron", "label": "drink water"},
         ),
         event("turn_end", "complete", 2),
@@ -408,9 +444,17 @@ def test_build_response_restores_session_users_for_legacy_transcript(
     out = build_webui_thread_response(
         key,
         session_messages=[
-            {"role": "user", "content": "prompt one", "timestamp": "2026-06-02T10:00:00"},
+            {
+                "role": "user",
+                "content": "prompt one",
+                "timestamp": "2026-06-02T10:00:00",
+            },
             {"role": "assistant", "content": "assistant one"},
-            {"role": "user", "content": "prompt two", "timestamp": "2026-06-02T10:01:00"},
+            {
+                "role": "user",
+                "content": "prompt two",
+                "timestamp": "2026-06-02T10:01:00",
+            },
             {"role": "assistant", "content": "assistant two"},
         ],
     )
@@ -435,7 +479,9 @@ def test_build_response_restores_session_users_without_duplicating_new_transcrip
         {"event": "message", "chat_id": "mixed-users", "text": "old assistant"},
     )
     append_transcript_object(key, {"event": "turn_end", "chat_id": "mixed-users"})
-    append_transcript_object(key, {"event": "user", "chat_id": "mixed-users", "text": "new prompt"})
+    append_transcript_object(
+        key, {"event": "user", "chat_id": "mixed-users", "text": "new prompt"}
+    )
     append_transcript_object(
         key,
         {"event": "message", "chat_id": "mixed-users", "text": "new assistant"},
@@ -468,7 +514,9 @@ def test_replay_augments_assistant_text() -> None:
             {"event": "delta", "chat_id": "t-img", "text": "![Diagram](diagram.png)"},
             {"event": "stream_end", "chat_id": "t-img"},
         ],
-        augment_assistant_text=lambda text: text.replace("diagram.png", "/api/media/sig/payload"),
+        augment_assistant_text=lambda text: text.replace(
+            "diagram.png", "/api/media/sig/payload"
+        ),
     )
 
     assert msgs[1]["content"] == "![Diagram](/api/media/sig/payload)"
@@ -478,14 +526,20 @@ def test_replay_uses_stream_end_final_text() -> None:
     msgs = replay_transcript_to_ui_messages(
         [
             {"event": "user", "chat_id": "t-img", "text": "draw"},
-            {"event": "stream_end", "chat_id": "t-img", "text": "![Diagram](/api/media/sig/payload)"},
+            {
+                "event": "stream_end",
+                "chat_id": "t-img",
+                "text": "![Diagram](/api/media/sig/payload)",
+            },
         ],
     )
 
     assert msgs[1]["content"] == "![Diagram](/api/media/sig/payload)"
 
 
-def test_build_response_backfills_legacy_sse_only_transcripts(tmp_path, monkeypatch) -> None:
+def test_build_response_backfills_legacy_sse_only_transcripts(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-legacy"
     for ev in (
@@ -522,7 +576,9 @@ def test_build_response_backfills_legacy_sse_only_transcripts(tmp_path, monkeypa
     ]
 
 
-def test_backfill_does_not_duplicate_existing_user_transcript(tmp_path, monkeypatch) -> None:
+def test_backfill_does_not_duplicate_existing_user_transcript(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-current"
     for ev in (
@@ -604,11 +660,17 @@ def test_replay_resigns_assistant_media_paths_before_stale_urls() -> None:
                 "chat_id": "t-video-resign",
                 "text": "video ready",
                 "media": ["/tmp/intro.mp4"],
-                "media_urls": [{"url": "/api/media/old-sig/old-payload", "name": "intro.mp4"}],
+                "media_urls": [
+                    {"url": "/api/media/old-sig/old-payload", "name": "intro.mp4"}
+                ],
             },
         ],
         augment_assistant_media=lambda paths: [
-            {"kind": "video", "url": f"/api/media/new-sig/{paths[0].split('/')[-1]}", "name": "intro.mp4"},
+            {
+                "kind": "video",
+                "url": f"/api/media/new-sig/{paths[0].split('/')[-1]}",
+                "name": "intro.mp4",
+            },
         ],
     )
 
@@ -710,54 +772,56 @@ def test_replay_file_edit_event_creates_file_activity(tmp_path, monkeypatch) -> 
 
 
 def test_replay_file_edit_absorbs_matching_write_tool_event() -> None:
-    msgs = replay_transcript_to_ui_messages([
-        {
-            "event": "message",
-            "chat_id": "t-file",
-            "text": 'write_file({"path":"foo.txt"})',
-            "kind": "tool_hint",
-            "tool_events": [
-                {
-                    "phase": "start",
-                    "call_id": "call-write",
-                    "name": "write_file",
-                    "arguments": {"path": "foo.txt", "content": "hello\n"},
-                },
-            ],
-        },
-        {
-            "event": "file_edit",
-            "chat_id": "t-file",
-            "edits": [
-                {
-                    "version": 1,
-                    "call_id": "call-write",
-                    "tool": "write_file",
-                    "path": "foo.txt",
-                    "phase": "start",
-                    "added": 1,
-                    "deleted": 0,
-                    "approximate": True,
-                    "status": "editing",
-                },
-            ],
-        },
-        {
-            "event": "message",
-            "chat_id": "t-file",
-            "text": "",
-            "kind": "progress",
-            "tool_events": [
-                {
-                    "phase": "end",
-                    "call_id": "call-write",
-                    "name": "write_file",
-                    "arguments": {"path": "foo.txt", "content": "hello\n"},
-                    "result": "ok",
-                },
-            ],
-        },
-    ])
+    msgs = replay_transcript_to_ui_messages(
+        [
+            {
+                "event": "message",
+                "chat_id": "t-file",
+                "text": 'write_file({"path":"foo.txt"})',
+                "kind": "tool_hint",
+                "tool_events": [
+                    {
+                        "phase": "start",
+                        "call_id": "call-write",
+                        "name": "write_file",
+                        "arguments": {"path": "foo.txt", "content": "hello\n"},
+                    },
+                ],
+            },
+            {
+                "event": "file_edit",
+                "chat_id": "t-file",
+                "edits": [
+                    {
+                        "version": 1,
+                        "call_id": "call-write",
+                        "tool": "write_file",
+                        "path": "foo.txt",
+                        "phase": "start",
+                        "added": 1,
+                        "deleted": 0,
+                        "approximate": True,
+                        "status": "editing",
+                    },
+                ],
+            },
+            {
+                "event": "message",
+                "chat_id": "t-file",
+                "text": "",
+                "kind": "progress",
+                "tool_events": [
+                    {
+                        "phase": "end",
+                        "call_id": "call-write",
+                        "name": "write_file",
+                        "arguments": {"path": "foo.txt", "content": "hello\n"},
+                        "result": "ok",
+                    },
+                ],
+            },
+        ]
+    )
 
     assert len(msgs) == 1
     assert msgs[0]["kind"] == "trace"
@@ -779,21 +843,23 @@ def test_replay_file_edit_absorbs_matching_write_tool_event() -> None:
 
 
 def test_replay_keeps_interrupted_pre_tool_text_in_activity() -> None:
-    msgs = replay_transcript_to_ui_messages([
-        {"event": "delta", "chat_id": "t-stream", "text": "I will inspect first."},
-        {"event": "stream_end", "chat_id": "t-stream"},
-        {
-            "event": "message",
-            "chat_id": "t-stream",
-            "text": 'exec({"cmd":"ls"})',
-            "kind": "tool_hint",
-        },
-        {
-            "event": "stream_end",
-            "chat_id": "t-stream",
-            "text": "Done. Open index.html to play.",
-        },
-    ])
+    msgs = replay_transcript_to_ui_messages(
+        [
+            {"event": "delta", "chat_id": "t-stream", "text": "I will inspect first."},
+            {"event": "stream_end", "chat_id": "t-stream"},
+            {
+                "event": "message",
+                "chat_id": "t-stream",
+                "text": 'exec({"cmd":"ls"})',
+                "kind": "tool_hint",
+            },
+            {
+                "event": "stream_end",
+                "chat_id": "t-stream",
+                "text": "Done. Open index.html to play.",
+            },
+        ]
+    )
 
     assert len(msgs) == 3
     assert msgs[0]["role"] == "assistant"
@@ -807,44 +873,46 @@ def test_replay_keeps_interrupted_pre_tool_text_in_activity() -> None:
 
 
 def test_replay_tool_events_dedupes_finish_after_start() -> None:
-    msgs = replay_transcript_to_ui_messages([
-        {
-            "event": "message",
-            "chat_id": "t-tool",
-            "text": 'exec({"cmd":"ls"})',
-            "kind": "tool_hint",
-            "tool_events": [
-                {
-                    "phase": "start",
-                    "call_id": "call-exec",
-                    "name": "exec",
-                    "arguments": {"cmd": "ls"},
-                },
-            ],
-        },
-        {
-            "event": "message",
-            "chat_id": "t-tool",
-            "text": "",
-            "kind": "progress",
-            "tool_events": [
-                {
-                    "phase": "end",
-                    "call_id": "call-exec",
-                    "name": "exec",
-                    "arguments": {"cmd": "ls"},
-                    "result": "ok",
-                },
-                {
-                    "phase": "end",
-                    "call_id": "call-read",
-                    "name": "read_file",
-                    "arguments": {"path": "notes.md"},
-                    "result": "done",
-                },
-            ],
-        },
-    ])
+    msgs = replay_transcript_to_ui_messages(
+        [
+            {
+                "event": "message",
+                "chat_id": "t-tool",
+                "text": 'exec({"cmd":"ls"})',
+                "kind": "tool_hint",
+                "tool_events": [
+                    {
+                        "phase": "start",
+                        "call_id": "call-exec",
+                        "name": "exec",
+                        "arguments": {"cmd": "ls"},
+                    },
+                ],
+            },
+            {
+                "event": "message",
+                "chat_id": "t-tool",
+                "text": "",
+                "kind": "progress",
+                "tool_events": [
+                    {
+                        "phase": "end",
+                        "call_id": "call-exec",
+                        "name": "exec",
+                        "arguments": {"cmd": "ls"},
+                        "result": "ok",
+                    },
+                    {
+                        "phase": "end",
+                        "call_id": "call-read",
+                        "name": "read_file",
+                        "arguments": {"path": "notes.md"},
+                        "result": "done",
+                    },
+                ],
+            },
+        ]
+    )
 
     assert len(msgs) == 1
     assert msgs[0]["traces"] == [
@@ -857,37 +925,39 @@ def test_replay_tool_events_dedupes_finish_after_start() -> None:
 
 def test_replay_tool_events_keeps_phase_update_when_trace_is_deduped() -> None:
     args = {"name": "github", "args": ["repo", "view"], "json": "true"}
-    msgs = replay_transcript_to_ui_messages([
-        {
-            "event": "message",
-            "chat_id": "t-tool",
-            "text": "",
-            "kind": "tool_hint",
-            "tool_events": [
-                {
-                    "phase": "start",
-                    "call_id": "call-cli",
-                    "name": "run_cli_app",
-                    "arguments": args,
-                },
-            ],
-        },
-        {
-            "event": "message",
-            "chat_id": "t-tool",
-            "text": "",
-            "kind": "progress",
-            "tool_events": [
-                {
-                    "phase": "error",
-                    "call_id": "call-cli",
-                    "name": "run_cli_app",
-                    "arguments": args,
-                    "error": "Error: CLI app 'github' not found",
-                },
-            ],
-        },
-    ])
+    msgs = replay_transcript_to_ui_messages(
+        [
+            {
+                "event": "message",
+                "chat_id": "t-tool",
+                "text": "",
+                "kind": "tool_hint",
+                "tool_events": [
+                    {
+                        "phase": "start",
+                        "call_id": "call-cli",
+                        "name": "run_cli_app",
+                        "arguments": args,
+                    },
+                ],
+            },
+            {
+                "event": "message",
+                "chat_id": "t-tool",
+                "text": "",
+                "kind": "progress",
+                "tool_events": [
+                    {
+                        "phase": "error",
+                        "call_id": "call-cli",
+                        "name": "run_cli_app",
+                        "arguments": args,
+                        "error": "Error: CLI app 'github' not found",
+                    },
+                ],
+            },
+        ]
+    )
 
     assert len(msgs) == 1
     assert msgs[0]["traces"] == [
@@ -897,7 +967,9 @@ def test_replay_tool_events_keeps_phase_update_when_trace_is_deduped() -> None:
     assert msgs[0]["toolEvents"][0]["error"] == "Error: CLI app 'github' not found"
 
 
-def test_replay_file_edit_progress_merges_after_interleaved_activity(tmp_path, monkeypatch) -> None:
+def test_replay_file_edit_progress_merges_after_interleaved_activity(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-file-progress"
     for ev in (
@@ -970,7 +1042,9 @@ def test_replay_file_edit_progress_merges_after_interleaved_activity(tmp_path, m
     ]
 
 
-def test_replay_file_edit_pending_placeholder_upgrades_to_path(tmp_path, monkeypatch) -> None:
+def test_replay_file_edit_pending_placeholder_upgrades_to_path(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-file-pending"
     for ev in (
@@ -1032,7 +1106,9 @@ def test_replay_file_edit_pending_placeholder_upgrades_to_path(tmp_path, monkeyp
     ]
 
 
-def test_replay_keeps_new_file_edit_after_reasoning_in_order(tmp_path, monkeypatch) -> None:
+def test_replay_keeps_new_file_edit_after_reasoning_in_order(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     key = "websocket:t-file-order"
     for ev in (
@@ -1078,15 +1154,20 @@ def test_replay_keeps_new_file_edit_after_reasoning_in_order(tmp_path, monkeypat
 
     msgs = replay_transcript_to_ui_messages(read_transcript_lines(key))
 
-    assert [msg.get("fileEdits", [{}])[0].get("path") if msg.get("fileEdits") else msg.get("reasoning") for msg in msgs[1:]] == [
+    assert [
+        (
+            msg.get("fileEdits", [{}])[0].get("path")
+            if msg.get("fileEdits")
+            else msg.get("reasoning")
+        )
+        for msg in msgs[1:]
+    ] == [
         "one.txt",
         "Check next.",
         "two.txt",
     ]
     file_edit_segments = [
-        msg.get("activitySegmentId")
-        for msg in msgs
-        if msg.get("fileEdits")
+        msg.get("activitySegmentId") for msg in msgs if msg.get("fileEdits")
     ]
     assert len(file_edit_segments) == 2
     assert file_edit_segments[0] != file_edit_segments[1]

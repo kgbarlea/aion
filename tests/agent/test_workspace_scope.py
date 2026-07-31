@@ -95,7 +95,9 @@ def test_workspace_scope_metadata_falls_back_for_stale_session(tmp_path: Path) -
 
 
 @pytest.mark.asyncio
-async def test_filesystem_tool_uses_current_restricted_workspace_scope(tmp_path: Path) -> None:
+async def test_filesystem_tool_uses_current_restricted_workspace_scope(
+    tmp_path: Path,
+) -> None:
     project = tmp_path / "project"
     project.mkdir()
     outside = tmp_path / "outside.txt"
@@ -137,7 +139,9 @@ async def test_exec_tool_uses_scope_project_as_default_cwd(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
-async def test_exec_full_scope_allows_explicit_cwd_outside_project(tmp_path: Path) -> None:
+async def test_exec_full_scope_allows_explicit_cwd_outside_project(
+    tmp_path: Path,
+) -> None:
     project = tmp_path / "project"
     outside = tmp_path / "outside"
     project.mkdir()
@@ -150,7 +154,9 @@ async def test_exec_full_scope_allows_explicit_cwd_outside_project(tmp_path: Pat
     )
     token = bind_workspace_scope(scope)
     try:
-        result = await tool.execute(command="printf ok > outside-marker.txt", working_dir=str(outside))
+        result = await tool.execute(
+            command="printf ok > outside-marker.txt", working_dir=str(outside)
+        )
     finally:
         reset_workspace_scope(token)
 
@@ -158,7 +164,9 @@ async def test_exec_full_scope_allows_explicit_cwd_outside_project(tmp_path: Pat
     assert (outside / "outside-marker.txt").read_text() == "ok"
 
 
-def test_image_reference_scope_restricted_blocks_outside_and_full_allows(tmp_path: Path) -> None:
+def test_image_reference_scope_restricted_blocks_outside_and_full_allows(
+    tmp_path: Path,
+) -> None:
     project = tmp_path / "project"
     outside = tmp_path / "outside"
     project.mkdir()
@@ -195,7 +203,9 @@ def test_image_reference_scope_restricted_blocks_outside_and_full_allows(tmp_pat
         reset_workspace_scope(token)
 
 
-def test_message_media_scope_restricted_blocks_outside_and_full_allows(tmp_path: Path) -> None:
+def test_message_media_scope_restricted_blocks_outside_and_full_allows(
+    tmp_path: Path,
+) -> None:
     project = tmp_path / "project"
     outside = tmp_path / "outside"
     project.mkdir()
@@ -268,7 +278,9 @@ async def test_cli_app_scope_controls_working_dir(
     CliAppManager(workspace=project, data_dir=data_dir)._save_installed(
         {"demo": {"entry_point": "demo-cli"}}
     )
-    monkeypatch.setattr("aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir)
+    monkeypatch.setattr(
+        "aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir
+    )
     monkeypatch.setattr(
         "aion.apps.cli.service.shutil.which",
         lambda entry: "/usr/bin/demo-cli" if entry == "demo-cli" else None,

@@ -9,12 +9,15 @@ import pytest
 # Check optional dingtalk dependencies before running tests
 try:
     from aion.channels import dingtalk
+
     DINGTALK_AVAILABLE = getattr(dingtalk, "DINGTALK_AVAILABLE", False)
 except ImportError:
     DINGTALK_AVAILABLE = False
 
 if not DINGTALK_AVAILABLE:
-    pytest.skip("DingTalk dependencies not installed (dingtalk-stream)", allow_module_level=True)
+    pytest.skip(
+        "DingTalk dependencies not installed (dingtalk-stream)", allow_module_level=True
+    )
 
 import aion.channels.dingtalk as dingtalk_module
 from aion.bus.queue import MessageBus
@@ -54,7 +57,13 @@ class _FakeHttp:
 
     async def post(self, url: str, json=None, headers=None, **kwargs):
         self.calls.append(
-            {"method": "POST", "url": url, "json": json, "headers": headers, "kwargs": kwargs}
+            {
+                "method": "POST",
+                "url": url,
+                "json": json,
+                "headers": headers,
+                "kwargs": kwargs,
+            }
         )
         return self._next_response()
 
@@ -70,7 +79,9 @@ class _NetworkErrorHttp:
         self.calls: list[dict] = []
 
     async def post(self, url: str, json=None, headers=None, **kwargs):
-        self.calls.append({"method": "POST", "url": url, "json": json, "headers": headers})
+        self.calls.append(
+            {"method": "POST", "url": url, "json": json, "headers": headers}
+        )
         raise httpx.ConnectError("Connection refused")
 
     async def get(self, url: str, **kwargs):
@@ -80,7 +91,9 @@ class _NetworkErrorHttp:
 
 @pytest.mark.asyncio
 async def test_group_message_keeps_sender_id_and_routes_chat_id() -> None:
-    config = DingTalkConfig(client_id="app", client_secret="secret", allow_from=["user1"])
+    config = DingTalkConfig(
+        client_id="app", client_secret="secret", allow_from=["user1"]
+    )
     bus = MessageBus()
     channel = DingTalkChannel(config, bus)
 
@@ -102,7 +115,10 @@ async def test_group_message_keeps_sender_id_and_routes_chat_id() -> None:
 async def test_group_user_isolation_false_uses_shared_session() -> None:
     """By default group messages share the same session_key."""
     config = DingTalkConfig(
-        client_id="app", client_secret="secret", allow_from=["*"], group_user_isolation=False
+        client_id="app",
+        client_secret="secret",
+        allow_from=["*"],
+        group_user_isolation=False,
     )
     bus = MessageBus()
     channel = DingTalkChannel(config, bus)
@@ -126,7 +142,10 @@ async def test_group_user_isolation_false_uses_shared_session() -> None:
 async def test_group_user_isolation_true_separates_sessions() -> None:
     """When group_user_isolation is True, each user gets their own session_key."""
     config = DingTalkConfig(
-        client_id="app", client_secret="secret", allow_from=["*"], group_user_isolation=True
+        client_id="app",
+        client_secret="secret",
+        allow_from=["*"],
+        group_user_isolation=True,
     )
     bus = MessageBus()
     channel = DingTalkChannel(config, bus)
@@ -168,7 +187,9 @@ async def test_group_send_uses_group_messages_api() -> None:
 
 
 @pytest.mark.asyncio
-async def test_handler_uses_voice_recognition_text_when_text_is_empty(monkeypatch) -> None:
+async def test_handler_uses_voice_recognition_text_when_text_is_empty(
+    monkeypatch,
+) -> None:
     bus = MessageBus()
     channel = DingTalkChannel(
         DingTalkConfig(client_id="app", client_secret="secret", allow_from=["user1"]),
@@ -275,10 +296,12 @@ async def test_download_dingtalk_file(tmp_path, monkeypatch) -> None:
 
     # Mock HTTP: first POST returns downloadUrl, then GET returns file bytes
     file_content = b"fake file content"
-    channel._http = _FakeHttp(responses=[
-        _FakeResponse(200, {"downloadUrl": "https://example.com/tmpfile"}),
-        _FakeResponse(200),
-    ])
+    channel._http = _FakeHttp(
+        responses=[
+            _FakeResponse(200, {"downloadUrl": "https://example.com/tmpfile"}),
+            _FakeResponse(200),
+        ]
+    )
     channel._http._responses[1].content = file_content
 
     # Redirect media dir to tmp_path
@@ -318,7 +341,9 @@ async def test_read_media_bytes_rejects_private_http_target_before_fetch() -> No
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("http://127.0.0.1/admin.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "http://127.0.0.1/admin.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
     assert channel._http.calls == []
@@ -342,7 +367,9 @@ async def test_read_media_bytes_rejects_private_redirect_result() -> None:
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/safe.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/safe.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
     assert len(channel._http.calls) == 1
@@ -351,7 +378,9 @@ async def test_read_media_bytes_rejects_private_redirect_result() -> None:
 @pytest.mark.asyncio
 async def test_read_media_bytes_rejects_oversized_remote_response(monkeypatch) -> None:
     """DingTalk media downloads should enforce a byte cap before upload."""
-    monkeypatch.setattr(dingtalk_module, "DINGTALK_MAX_REMOTE_MEDIA_BYTES", 8, raising=False)
+    monkeypatch.setattr(
+        dingtalk_module, "DINGTALK_MAX_REMOTE_MEDIA_BYTES", 8, raising=False
+    )
     channel = DingTalkChannel(
         DingTalkConfig(client_id="app", client_secret="secret", allow_from=["*"]),
         MessageBus(),
@@ -367,7 +396,9 @@ async def test_read_media_bytes_rejects_oversized_remote_response(monkeypatch) -
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/large.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/large.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
 
@@ -389,7 +420,9 @@ async def test_read_media_bytes_does_not_follow_remote_redirects_by_default() ->
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/redirect.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/redirect.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
     assert channel._http.calls[0]["kwargs"]["follow_redirects"] is False
@@ -423,14 +456,22 @@ async def test_read_media_bytes_follows_safe_redirect_when_explicitly_enabled() 
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/redirect.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/redirect.txt"
+    )
 
-    assert (data, filename, content_type) == (b"redirected media", "redirect.txt", "text/plain")
+    assert (data, filename, content_type) == (
+        b"redirected media",
+        "redirect.txt",
+        "text/plain",
+    )
     assert [call["url"] for call in channel._http.calls] == [
         "https://example.com/redirect.txt",
         "https://example.com/final.txt",
     ]
-    assert all(call["kwargs"]["follow_redirects"] is False for call in channel._http.calls)
+    assert all(
+        call["kwargs"]["follow_redirects"] is False for call in channel._http.calls
+    )
 
 
 @pytest.mark.asyncio
@@ -461,10 +502,14 @@ async def test_read_media_bytes_blocks_cross_host_redirect_without_allowlist() -
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/redirect.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/redirect.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
-    assert [call["url"] for call in channel._http.calls] == ["https://example.com/redirect.txt"]
+    assert [call["url"] for call in channel._http.calls] == [
+        "https://example.com/redirect.txt"
+    ]
 
 
 @pytest.mark.asyncio
@@ -496,9 +541,15 @@ async def test_read_media_bytes_allows_cross_host_redirect_when_allowlisted() ->
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/redirect.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/redirect.txt"
+    )
 
-    assert (data, filename, content_type) == (b"cross-host media", "redirect.txt", "text/plain")
+    assert (data, filename, content_type) == (
+        b"cross-host media",
+        "redirect.txt",
+        "text/plain",
+    )
     assert [call["url"] for call in channel._http.calls] == [
         "https://example.com/redirect.txt",
         "https://example.org/final.txt",
@@ -506,7 +557,9 @@ async def test_read_media_bytes_allows_cross_host_redirect_when_allowlisted() ->
 
 
 @pytest.mark.asyncio
-async def test_read_media_bytes_blocks_private_redirect_even_when_redirects_enabled() -> None:
+async def test_read_media_bytes_blocks_private_redirect_even_when_redirects_enabled() -> (
+    None
+):
     """Redirect opt-in must still validate each hop before fetching it."""
     channel = DingTalkChannel(
         DingTalkConfig(
@@ -533,10 +586,14 @@ async def test_read_media_bytes_blocks_private_redirect_even_when_redirects_enab
         ]
     )
 
-    data, filename, content_type = await channel._read_media_bytes("https://example.com/redirect.txt")
+    data, filename, content_type = await channel._read_media_bytes(
+        "https://example.com/redirect.txt"
+    )
 
     assert (data, filename, content_type) == (None, None, None)
-    assert [call["url"] for call in channel._http.calls] == ["https://example.com/redirect.txt"]
+    assert [call["url"] for call in channel._http.calls] == [
+        "https://example.com/redirect.txt"
+    ]
 
 
 def test_normalize_upload_payload_zips_html_attachment() -> None:
@@ -675,7 +732,9 @@ async def test_send_media_ref_short_circuits_on_transport_error() -> None:
 
     # An image URL triggers the sampleImageMsg path first
     with pytest.raises(httpx.ConnectError, match="Connection refused"):
-        await channel._send_media_ref("token", "user123", "https://example.com/photo.jpg")
+        await channel._send_media_ref(
+            "token", "user123", "https://example.com/photo.jpg"
+        )
 
     # Only one POST should have been attempted — no download/upload/fallback
     assert len(channel._http.calls) == 1
@@ -707,7 +766,9 @@ async def test_send_media_ref_short_circuits_on_download_transport_error() -> No
     channel._http = _MixedHttp()
 
     with pytest.raises(httpx.ConnectError, match="Connection refused"):
-        await channel._send_media_ref("token", "user123", "https://example.com/photo.jpg")
+        await channel._send_media_ref(
+            "token", "user123", "https://example.com/photo.jpg"
+        )
 
     # Should have attempted POST (image URL) and GET (download), but NOT upload
     assert len(channel._http.calls) == 2
@@ -745,7 +806,9 @@ async def test_send_media_ref_short_circuits_on_upload_transport_error() -> None
     channel._http = _UploadFailsHttp()
 
     with pytest.raises(httpx.ConnectError, match="Connection refused"):
-        await channel._send_media_ref("token", "user123", "https://example.com/photo.jpg")
+        await channel._send_media_ref(
+            "token", "user123", "https://example.com/photo.jpg"
+        )
 
     # POST (image URL), GET (download), POST (upload) attempted — no further sends
     methods = [c["method"] for c in channel._http.calls]

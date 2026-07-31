@@ -23,7 +23,7 @@ def _write_skill(
     lines = ["---"]
     if metadata_json is not None:
         payload = json.dumps({"aion": metadata_json}, separators=(",", ":"))
-        lines.append(f'metadata: {payload}')
+        lines.append(f"metadata: {payload}")
     lines.extend(["---", "", body])
     path = skill_dir / "SKILL.md"
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -105,7 +105,9 @@ def test_list_skills_merges_workspace_and_builtin(tmp_path: Path) -> None:
     bi_path = _write_skill(builtin, "bi_only", body="# B")
 
     loader = SkillsLoader(workspace, builtin_skills_dir=builtin)
-    entries = sorted(loader.list_skills(filter_unavailable=False), key=lambda item: item["name"])
+    entries = sorted(
+        loader.list_skills(filter_unavailable=False), key=lambda item: item["name"]
+    )
     assert entries == [
         {"name": "bi_only", "path": str(bi_path), "source": "builtin"},
         {"name": "ws_only", "path": str(ws_path), "source": "workspace"},
@@ -229,7 +231,9 @@ def test_list_skills_openclaw_metadata_parsed_for_requirements(
     skill_dir = skills_root / "openclaw_skill"
     skill_dir.mkdir(parents=True)
     skill_path = skill_dir / "SKILL.md"
-    oc_payload = json.dumps({"openclaw": {"requires": {"bins": ["aion_oc_bin"]}}}, separators=(",", ":"))
+    oc_payload = json.dumps(
+        {"openclaw": {"requires": {"bins": ["aion_oc_bin"]}}}, separators=(",", ":")
+    )
     skill_path.write_text(
         "\n".join(["---", f"metadata: {oc_payload}", "---", "", "# OC"]),
         encoding="utf-8",
@@ -261,7 +265,9 @@ def test_disabled_skills_excluded_from_list(tmp_path: Path) -> None:
     builtin = tmp_path / "builtin"
     builtin.mkdir()
 
-    loader = SkillsLoader(workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"})
+    loader = SkillsLoader(
+        workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"}
+    )
     entries = loader.list_skills(filter_unavailable=False)
     assert len(entries) == 1
     assert entries[0]["name"] == "beta"
@@ -291,7 +297,9 @@ def test_disabled_skills_excluded_from_build_skills_summary(tmp_path: Path) -> N
     builtin = tmp_path / "builtin"
     builtin.mkdir()
 
-    loader = SkillsLoader(workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"})
+    loader = SkillsLoader(
+        workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"}
+    )
     summary = loader.build_skills_summary()
     assert "alpha" not in summary
     assert "beta" in summary
@@ -306,7 +314,9 @@ def test_disabled_skills_excluded_from_get_always_skills(tmp_path: Path) -> None
     builtin = tmp_path / "builtin"
     builtin.mkdir()
 
-    loader = SkillsLoader(workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"})
+    loader = SkillsLoader(
+        workspace, builtin_skills_dir=builtin, disabled_skills={"alpha"}
+    )
     always = loader.get_always_skills()
     assert "alpha" not in always
     assert "beta" in always
@@ -328,7 +338,7 @@ def test_build_skills_summary_folded_description(tmp_path: Path) -> None:
         "name: pdf\n"
         "description: >\n"
         "  Use this skill when visual quality and design identity matter for a PDF.\n"
-        "  CREATE (generate from scratch): \"make a PDF\".\n"
+        '  CREATE (generate from scratch): "make a PDF".\n'
         "---\n\n# PDF Skill\n",
         encoding="utf-8",
     )
@@ -377,7 +387,9 @@ def test_get_skill_metadata_handles_yaml_types(tmp_path: Path) -> None:
     ws_skills.mkdir(parents=True)
     skill_dir = ws_skills / "typed"
     skill_dir.mkdir(parents=True)
-    payload = json.dumps({"aion": {"requires": {"bins": ["gh"]}, "always": True}}, separators=(",", ":"))
+    payload = json.dumps(
+        {"aion": {"requires": {"bins": ["gh"]}, "always": True}}, separators=(",", ":")
+    )
     skill_path = skill_dir / "SKILL.md"
     skill_path.write_text(
         "---\n"

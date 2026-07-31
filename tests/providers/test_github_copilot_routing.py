@@ -29,7 +29,9 @@ def _make_copilot_provider() -> OpenAICompatProvider:
 def test_should_use_responses_api_allows_github_copilot_non_openai_base():
     """github_copilot bypasses the direct-OpenAI base check and still opts in for GPT-5."""
     provider = _make_copilot_provider()
-    assert provider._should_use_responses_api("github_copilot/gpt-5.4-mini", None) is True
+    assert (
+        provider._should_use_responses_api("github_copilot/gpt-5.4-mini", None) is True
+    )
     assert provider._should_use_responses_api("github_copilot/o3", None) is True
 
 
@@ -58,13 +60,16 @@ async def test_github_copilot_does_not_fall_back_from_responses_error():
 
     class _CompatError(Exception):
         """Looks like a fallback-eligible error on other providers."""
+
         status_code = 400
         body = "Unsupported parameter responses api"
 
     mock_client.responses.create = AsyncMock(side_effect=_CompatError("boom"))
     mock_client.chat.completions.create = AsyncMock()
 
-    with patch("aion.providers.openai_compat_provider.AsyncOpenAI", return_value=mock_client):
+    with patch(
+        "aion.providers.openai_compat_provider.AsyncOpenAI", return_value=mock_client
+    ):
         provider = GitHubCopilotProvider(default_model="github_copilot/gpt-5.4-mini")
         await provider._ensure_client()
     provider._get_copilot_access_token = AsyncMock(return_value="copilot-access-token")

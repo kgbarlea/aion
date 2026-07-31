@@ -99,7 +99,9 @@ class TestAbbreviatePathURLs:
 
     def test_url_negative_budget_consistent_format(self):
         """I3: Negative budget should still produce domain/…/basename format."""
-        url = "https://a.co/very/deep/path/with/lots/of/segments/and/a/long/basename.txt"
+        url = (
+            "https://a.co/very/deep/path/with/lots/of/segments/and/a/long/basename.txt"
+        )
         result = abbreviate_path(url, max_len=20)
         assert "a.co" in result
         assert "/\u2026/" in result

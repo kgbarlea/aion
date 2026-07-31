@@ -93,7 +93,9 @@ class TestLineAges:
 
         lines = (tmp_path / "MEMORY.md").read_text(encoding="utf-8").splitlines()
         assert len(ages) == len(lines)
-        age_by_line = {line: age.age_days for line, age in zip(lines, ages, strict=True)}
+        age_by_line = {
+            line: age.age_days for line, age in zip(lines, ages, strict=True)
+        }
         assert age_by_line["- new"] == 0
         assert age_by_line["- keep"] == 30
 
@@ -207,7 +209,16 @@ class TestNestedRepoProtection:
 
         worktree = tmp_path / "worktree"
         subprocess.run(
-            ["git", "-C", str(repo), "worktree", "add", "-q", str(worktree), "wt-branch"],
+            [
+                "git",
+                "-C",
+                str(repo),
+                "worktree",
+                "add",
+                "-q",
+                str(worktree),
+                "wt-branch",
+            ],
             check=True,
         )
         assert (worktree / ".git").is_file()

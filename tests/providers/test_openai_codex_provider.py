@@ -51,7 +51,9 @@ def test_codex_blank_timeout_root_cause_reproduction() -> None:
 
     assert str(exc) == ""
     assert legacy_content == "Error calling Codex: "
-    legacy_response = provider_base.LLMResponse(content=legacy_content, finish_reason="error")
+    legacy_response = provider_base.LLMResponse(
+        content=legacy_content, finish_reason="error"
+    )
     assert legacy_response.error_kind is None
     assert legacy_response.error_should_retry is None
 
@@ -73,7 +75,9 @@ async def test_codex_request_non_200_populates_http_metadata(monkeypatch) -> Non
         return httpx.Response(
             429,
             headers={"retry-after": "2"},
-            json={"error": {"type": "rate_limit_exceeded", "code": "rate_limit_exceeded"}},
+            json={
+                "error": {"type": "rate_limit_exceeded", "code": "rate_limit_exceeded"}
+            },
             request=request,
         )
 
@@ -82,13 +86,20 @@ async def test_codex_request_non_200_populates_http_metadata(monkeypatch) -> Non
         assert verify is True
         return original_client(transport=httpx.MockTransport(handler), timeout=timeout)
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider.httpx.AsyncClient", fake_client)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider.httpx.AsyncClient", fake_client
+    )
 
     with pytest.raises(_CodexHTTPError) as caught:
-        await _request_codex("https://codex.example/responses", {}, {"input": []}, verify=True)
+        await _request_codex(
+            "https://codex.example/responses", {}, {"input": []}, verify=True
+        )
 
     error = caught.value
-    assert str(error) == "ChatGPT usage quota exceeded or rate limit triggered. Please try again later."
+    assert (
+        str(error)
+        == "ChatGPT usage quota exceeded or rate limit triggered. Please try again later."
+    )
     assert error.status_code == 429
     assert error.retry_after == 2.0
     assert error.error_type == "rate_limit_exceeded"
@@ -110,15 +121,21 @@ async def test_codex_request_honors_stream_idle_timeout_env(monkeypatch) -> None
         seen["timeout"] = timeout
         return original_client(transport=httpx.MockTransport(handler), timeout=timeout)
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider.httpx.AsyncClient", fake_client)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider.httpx.AsyncClient", fake_client
+    )
 
-    await _request_codex("https://codex.example/responses", {}, {"input": []}, verify=True)
+    await _request_codex(
+        "https://codex.example/responses", {}, {"input": []}, verify=True
+    )
 
     assert seen["timeout"] == 5
 
 
 @pytest.mark.asyncio
-async def test_codex_prompt_cache_key_uses_stable_conversation_prefix(monkeypatch) -> None:
+async def test_codex_prompt_cache_key_uses_stable_conversation_prefix(
+    monkeypatch,
+) -> None:
     bodies: list[dict] = []
 
     _mock_codex_token(monkeypatch)
@@ -136,7 +153,9 @@ async def test_codex_prompt_cache_key_uses_stable_conversation_prefix(monkeypatc
         bodies.append(body)
         return "ok", [], "stop", {}, None
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     await provider.chat(
@@ -173,7 +192,9 @@ async def test_codex_timeout_error_is_typed_and_retryable(monkeypatch) -> None:
     async def fake_request(*args, **kwargs):
         raise httpx.ReadTimeout("")
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     response = await provider.chat([{"role": "user", "content": "hello"}])
@@ -194,7 +215,9 @@ async def test_codex_timeout_error_writes_diagnostic_log(monkeypatch) -> None:
     async def fake_request(*args: Any, **kwargs: Any):
         raise httpx.ReadTimeout("")
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     response = await provider.chat([{"role": "user", "content": "hello"}])
@@ -231,7 +254,9 @@ async def test_codex_diagnostic_log_omits_prompt_content(monkeypatch) -> None:
         async def fake_request(*args: Any, **kwargs: Any):
             raise httpx.ReadTimeout("")
 
-        monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+        monkeypatch.setattr(
+            "aion.providers.openai_codex_provider._request_codex", fake_request
+        )
 
         provider = OpenAICodexProvider()
         response = await provider.chat(
@@ -264,11 +289,15 @@ async def test_codex_retry_uses_structured_timeout_metadata(monkeypatch) -> None
     async def fake_sleep(delay: float) -> None:
         delays.append(delay)
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
     monkeypatch.setattr(provider_base.asyncio, "sleep", fake_sleep)
 
     provider = OpenAICodexProvider()
-    response = await provider.chat_with_retry(messages=[{"role": "user", "content": "hello"}])
+    response = await provider.chat_with_retry(
+        messages=[{"role": "user", "content": "hello"}]
+    )
 
     assert response.content == "ok"
     assert calls == 2
@@ -288,13 +317,18 @@ async def test_codex_http_error_preserves_status_and_retry_after(monkeypatch) ->
             error_code="overloaded",
         )
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     response = await provider.chat([{"role": "user", "content": "hello"}])
 
     assert response.finish_reason == "error"
-    assert response.content == "Error calling Codex (CodexHTTPError): HTTP 503: backend unavailable"
+    assert (
+        response.content
+        == "Error calling Codex (CodexHTTPError): HTTP 503: backend unavailable"
+    )
     assert response.error_status_code == 503
     assert response.error_kind == "http"
     assert response.error_type == "server_error"
@@ -310,18 +344,25 @@ async def test_codex_http_diagnostic_log_omits_raw_body(monkeypatch) -> None:
 
     async def fake_request(*args: Any, **kwargs: Any):
         raise _CodexHTTPError(
-            _friendly_error(500, "raw upstream body with PRIVATE PROMPT MUST NOT APPEAR"),
+            _friendly_error(
+                500, "raw upstream body with PRIVATE PROMPT MUST NOT APPEAR"
+            ),
             status_code=500,
             error_type="server_error",
             error_code="overloaded",
         )
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     response = await provider.chat([{"role": "user", "content": "hello"}])
 
-    assert response.content == "Error calling Codex (CodexHTTPError): HTTP 500: Codex API request failed"
+    assert (
+        response.content
+        == "Error calling Codex (CodexHTTPError): HTTP 500: Codex API request failed"
+    )
     assert log_capture.calls == [
         (
             "Codex API request failed: type={} kind={} retryable={} status={} "
@@ -365,7 +406,9 @@ async def test_codex_429_preserves_retry_semantics(
             should_retry=expected_retry,
         )
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     response = await provider.chat([{"role": "user", "content": "hello"}])
@@ -429,9 +472,17 @@ async def test_codex_stream_surfaces_reasoning_summary(monkeypatch) -> None:
             await on_content_delta("answer")
         if on_thinking_delta:
             await on_thinking_delta("summary")
-        return "answer", [], "stop", {"prompt_tokens": 10, "completion_tokens": 5}, "summary"
+        return (
+            "answer",
+            [],
+            "stop",
+            {"prompt_tokens": 10, "completion_tokens": 5},
+            "summary",
+        )
 
-    monkeypatch.setattr("aion.providers.openai_codex_provider._request_codex", fake_request)
+    monkeypatch.setattr(
+        "aion.providers.openai_codex_provider._request_codex", fake_request
+    )
 
     provider = OpenAICodexProvider()
     content_deltas: list[str] = []

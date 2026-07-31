@@ -20,12 +20,15 @@ def _make_loop(tmp_path):
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"
 
-    with patch("aion.agent.loop.ContextBuilder"), \
-         patch("aion.agent.loop.SessionManager"), \
-         patch("aion.agent.loop.SubagentManager") as MockSubMgr:
+    with (
+        patch("aion.agent.loop.ContextBuilder"),
+        patch("aion.agent.loop.SessionManager"),
+        patch("aion.agent.loop.SubagentManager") as MockSubMgr,
+    ):
         MockSubMgr.return_value.cancel_by_session = AsyncMock(return_value=0)
         loop = AgentLoop(bus=bus, provider=provider, workspace=tmp_path)
     return loop
+
 
 async def test_runner_uses_raw_messages_when_context_governance_fails():
     from aion.agent.runner import AgentRunSpec, AgentRunner
@@ -47,16 +50,20 @@ async def test_runner_uses_raw_messages_when_context_governance_fails():
 
     runner = AgentRunner(provider)
     runner._snip_history = MagicMock(side_effect=RuntimeError("boom"))  # type: ignore[method-assign]
-    result = await runner.run(AgentRunSpec(
-        initial_messages=initial_messages,
-        tools=tools,
-        model="test-model",
-        max_iterations=1,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=initial_messages,
+            tools=tools,
+            model="test-model",
+            max_iterations=1,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     assert result.final_content == "done"
     assert captured_messages == initial_messages
+
+
 def test_snip_history_drops_orphaned_tool_results_from_trimmed_slice(monkeypatch):
     from aion.agent.runner import AgentRunSpec, AgentRunner
 
@@ -70,7 +77,13 @@ def test_snip_history_drops_orphaned_tool_results_from_trimmed_slice(monkeypatch
         {
             "role": "assistant",
             "content": "tool call",
-            "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "ls", "arguments": "{}"}}],
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "ls", "arguments": "{}"},
+                }
+            ],
         },
         {"role": "tool", "tool_call_id": "call_1", "content": "tool output"},
         {"role": "assistant", "content": "after tool"},
@@ -85,7 +98,10 @@ def test_snip_history_drops_orphaned_tool_results_from_trimmed_slice(monkeypatch
         context_block_limit=100,
     )
 
-    monkeypatch.setattr("aion.agent.runner.estimate_prompt_tokens_chain", lambda *_args, **_kwargs: (500, None))
+    monkeypatch.setattr(
+        "aion.agent.runner.estimate_prompt_tokens_chain",
+        lambda *_args, **_kwargs: (500, None),
+    )
     token_sizes = {
         "old user": 120,
         "tool call": 120,
@@ -104,7 +120,9 @@ def test_snip_history_drops_orphaned_tool_results_from_trimmed_slice(monkeypatch
     # for providers that require system → user (e.g. GLM error 1214).
     assert trimmed[0]["role"] == "system"
     non_system = [m for m in trimmed if m["role"] != "system"]
-    assert non_system[0]["role"] == "user", f"Expected user after system, got {non_system[0]['role']}"
+    assert (
+        non_system[0]["role"] == "user"
+    ), f"Expected user after system, got {non_system[0]['role']}"
 
 
 def test_snip_history_reserves_budget_for_tool_definitions(monkeypatch):
@@ -112,7 +130,9 @@ def test_snip_history_reserves_budget_for_tool_definitions(monkeypatch):
 
     provider = MagicMock()
     tools = MagicMock()
-    tools.get_definitions.return_value = [{"type": "function", "function": {"name": "large_tool"}}]
+    tools.get_definitions.return_value = [
+        {"type": "function", "function": {"name": "large_tool"}}
+    ]
     runner = AgentRunner(provider)
     messages = [
         {"role": "system", "content": "system"},
@@ -169,8 +189,16 @@ async def test_backfill_missing_tool_results_inserts_error():
             "role": "assistant",
             "content": "",
             "tool_calls": [
-                {"id": "call_a", "type": "function", "function": {"name": "exec", "arguments": "{}"}},
-                {"id": "call_b", "type": "function", "function": {"name": "read_file", "arguments": "{}"}},
+                {
+                    "id": "call_a",
+                    "type": "function",
+                    "function": {"name": "exec", "arguments": "{}"},
+                },
+                {
+                    "id": "call_b",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": "{}"},
+                },
             ],
         },
         {"role": "tool", "tool_call_id": "call_a", "name": "exec", "content": "ok"},
@@ -194,11 +222,25 @@ def test_drop_orphan_tool_results_removes_unmatched_tool_messages():
             "role": "assistant",
             "content": "",
             "tool_calls": [
-                {"id": "call_ok", "type": "function", "function": {"name": "read_file", "arguments": "{}"}},
+                {
+                    "id": "call_ok",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": "{}"},
+                },
             ],
         },
-        {"role": "tool", "tool_call_id": "call_ok", "name": "read_file", "content": "ok"},
-        {"role": "tool", "tool_call_id": "call_orphan", "name": "exec", "content": "stale"},
+        {
+            "role": "tool",
+            "tool_call_id": "call_ok",
+            "name": "read_file",
+            "content": "ok",
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "call_orphan",
+            "name": "exec",
+            "content": "stale",
+        },
         {"role": "assistant", "content": "after tool"},
     ]
 
@@ -211,10 +253,19 @@ def test_drop_orphan_tool_results_removes_unmatched_tool_messages():
             "role": "assistant",
             "content": "",
             "tool_calls": [
-                {"id": "call_ok", "type": "function", "function": {"name": "read_file", "arguments": "{}"}},
+                {
+                    "id": "call_ok",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": "{}"},
+                },
             ],
         },
-        {"role": "tool", "tool_call_id": "call_ok", "name": "read_file", "content": "ok"},
+        {
+            "role": "tool",
+            "tool_call_id": "call_ok",
+            "name": "read_file",
+            "content": "ok",
+        },
         {"role": "assistant", "content": "after tool"},
     ]
 
@@ -230,7 +281,11 @@ async def test_backfill_noop_when_complete():
             "role": "assistant",
             "content": "",
             "tool_calls": [
-                {"id": "call_x", "type": "function", "function": {"name": "exec", "arguments": "{}"}},
+                {
+                    "id": "call_x",
+                    "type": "function",
+                    "function": {"name": "exec", "arguments": "{}"},
+                },
             ],
         },
         {"role": "tool", "tool_call_id": "call_x", "name": "exec", "content": "done"},
@@ -256,19 +311,26 @@ async def test_runner_drops_orphan_tool_results_before_model_request():
     tools.get_definitions.return_value = []
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[
-            {"role": "system", "content": "system"},
-            {"role": "user", "content": "old user"},
-            {"role": "tool", "tool_call_id": "call_orphan", "name": "exec", "content": "stale"},
-            {"role": "assistant", "content": "after orphan"},
-            {"role": "user", "content": "new prompt"},
-        ],
-        tools=tools,
-        model="test-model",
-        max_iterations=1,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[
+                {"role": "system", "content": "system"},
+                {"role": "user", "content": "old user"},
+                {
+                    "role": "tool",
+                    "tool_call_id": "call_orphan",
+                    "name": "exec",
+                    "content": "stale",
+                },
+                {"role": "assistant", "content": "after orphan"},
+                {"role": "user", "content": "new prompt"},
+            ],
+            tools=tools,
+            model="test-model",
+            max_iterations=1,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     assert all(
         message.get("tool_call_id") != "call_orphan"
@@ -280,7 +342,9 @@ async def test_runner_drops_orphan_tool_results_before_model_request():
 
 
 @pytest.mark.asyncio
-async def test_backfill_repairs_model_context_without_shifting_save_turn_boundary(tmp_path):
+async def test_backfill_repairs_model_context_without_shifting_save_turn_boundary(
+    tmp_path,
+):
     """Historical backfill should not duplicate old tail messages on persist."""
     from aion.agent.loop import AgentLoop
     from aion.agent.runner import _BACKFILL_CONTENT
@@ -317,12 +381,18 @@ async def test_backfill_repairs_model_context_without_shifting_save_turn_boundar
             ],
             "timestamp": "2026-01-01T00:00:01",
         },
-        {"role": "assistant", "content": "old tail", "timestamp": "2026-01-01T00:00:02"},
+        {
+            "role": "assistant",
+            "content": "old tail",
+            "timestamp": "2026-01-01T00:00:02",
+        },
     ]
     loop.sessions.save(session)
 
     result = await loop._process_message(
-        InboundMessage(channel="cli", sender_id="user", chat_id="test", content="new prompt")
+        InboundMessage(
+            channel="cli", sender_id="user", chat_id="test", content="new prompt"
+        )
     )
 
     assert result is not None
@@ -332,7 +402,8 @@ async def test_backfill_repairs_model_context_without_shifting_save_turn_boundar
     synthetic = [
         message
         for message in request_messages
-        if message.get("role") == "tool" and message.get("tool_call_id") == "call_missing"
+        if message.get("role") == "tool"
+        and message.get("tool_call_id") == "call_missing"
     ]
     assert len(synthetic) == 1
     assert synthetic[0]["content"] == _BACKFILL_CONTENT
@@ -399,18 +470,21 @@ async def test_runner_backfill_only_mutates_model_context_not_returned_messages(
     ]
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=initial_messages,
-        tools=tools,
-        model="test-model",
-        max_iterations=3,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=initial_messages,
+            tools=tools,
+            model="test-model",
+            max_iterations=3,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     synthetic = [
         message
         for message in captured_messages
-        if message.get("role") == "tool" and message.get("tool_call_id") == "call_missing"
+        if message.get("role") == "tool"
+        and message.get("tool_call_id") == "call_missing"
     ]
     assert len(synthetic) == 1
     assert synthetic[0]["content"] == _BACKFILL_CONTENT
@@ -456,20 +530,34 @@ async def test_microcompact_replaces_old_tool_results():
     long_content = "x" * 600
     messages: list[dict] = [{"role": "system", "content": "sys"}]
     for i in range(total):
-        messages.append({
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": "read_file", "arguments": "{}"}}],
-        })
-        messages.append({
-            "role": "tool", "tool_call_id": f"c{i}", "name": "read_file",
-            "content": long_content,
-        })
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": f"c{i}",
+                        "type": "function",
+                        "function": {"name": "read_file", "arguments": "{}"},
+                    }
+                ],
+            }
+        )
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": f"c{i}",
+                "name": "read_file",
+                "content": long_content,
+            }
+        )
 
     result = AgentRunner._microcompact(messages)
     tool_msgs = [m for m in result if m.get("role") == "tool"]
     stale_count = total - _MICROCOMPACT_KEEP_RECENT
-    compacted = [m for m in tool_msgs if "omitted from context" in str(m.get("content", ""))]
+    compacted = [
+        m for m in tool_msgs if "omitted from context" in str(m.get("content", ""))
+    ]
     preserved = [m for m in tool_msgs if m.get("content") == long_content]
     assert len(compacted) == stale_count
     assert len(preserved) == _MICROCOMPACT_KEEP_RECENT
@@ -483,15 +571,27 @@ async def test_microcompact_preserves_short_results():
     total = _MICROCOMPACT_KEEP_RECENT + 5
     messages: list[dict] = []
     for i in range(total):
-        messages.append({
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": "exec", "arguments": "{}"}}],
-        })
-        messages.append({
-            "role": "tool", "tool_call_id": f"c{i}", "name": "exec",
-            "content": "short",
-        })
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": f"c{i}",
+                        "type": "function",
+                        "function": {"name": "exec", "arguments": "{}"},
+                    }
+                ],
+            }
+        )
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": f"c{i}",
+                "name": "exec",
+                "content": "short",
+            }
+        )
 
     result = AgentRunner._microcompact(messages)
     assert result is messages  # no copy needed — all stale results are short
@@ -506,15 +606,27 @@ async def test_microcompact_skips_non_compactable_tools():
     long_content = "y" * 1000
     messages: list[dict] = []
     for i in range(total):
-        messages.append({
-            "role": "assistant",
-            "content": "",
-            "tool_calls": [{"id": f"c{i}", "type": "function", "function": {"name": "message", "arguments": "{}"}}],
-        })
-        messages.append({
-            "role": "tool", "tool_call_id": f"c{i}", "name": "message",
-            "content": long_content,
-        })
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": f"c{i}",
+                        "type": "function",
+                        "function": {"name": "message", "arguments": "{}"},
+                    }
+                ],
+            }
+        )
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": f"c{i}",
+                "name": "message",
+                "content": long_content,
+            }
+        )
 
     result = AgentRunner._microcompact(messages)
     assert result is messages  # no compactable tools found
@@ -528,11 +640,23 @@ def test_governance_repairs_orphans_after_snip():
     messages = [
         {"role": "system", "content": "system"},
         {"role": "user", "content": "old msg"},
-        {"role": "assistant", "content": None,
-         "tool_calls": [{"id": "tc_old", "type": "function",
-                         "function": {"name": "search", "arguments": "{}"}}]},
-        {"role": "tool", "tool_call_id": "tc_old", "name": "search",
-         "content": "old result"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "tc_old",
+                    "type": "function",
+                    "function": {"name": "search", "arguments": "{}"},
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "tc_old",
+            "name": "search",
+            "content": "old result",
+        },
         {"role": "assistant", "content": "old answer"},
         {"role": "user", "content": "new msg"},
     ]
@@ -541,8 +665,12 @@ def test_governance_repairs_orphans_after_snip():
     # tool_calls but keep its tool result (orphan).
     snipped = [
         {"role": "system", "content": "system"},
-        {"role": "tool", "tool_call_id": "tc_old", "name": "search",
-         "content": "old result"},
+        {
+            "role": "tool",
+            "tool_call_id": "tc_old",
+            "name": "search",
+            "content": "old result",
+        },
         {"role": "assistant", "content": "old answer"},
         {"role": "user", "content": "new msg"},
     ]
@@ -550,8 +678,7 @@ def test_governance_repairs_orphans_after_snip():
     cleaned = AgentRunner._drop_orphan_tool_results(snipped)
     # The orphan tool result should be removed.
     assert not any(
-        m.get("role") == "tool" and m.get("tool_call_id") == "tc_old"
-        for m in cleaned
+        m.get("role") == "tool" and m.get("tool_call_id") == "tc_old" for m in cleaned
     )
 
 
@@ -563,8 +690,12 @@ def test_governance_fallback_still_repairs_orphans():
     # Messages with an orphan tool result (no matching assistant tool_call).
     messages = [
         {"role": "user", "content": "hello"},
-        {"role": "tool", "tool_call_id": "orphan_tc", "name": "read",
-         "content": "stale"},
+        {
+            "role": "tool",
+            "tool_call_id": "orphan_tc",
+            "name": "read",
+            "content": "stale",
+        },
         {"role": "assistant", "content": "hi"},
     ]
 
@@ -572,6 +703,8 @@ def test_governance_fallback_still_repairs_orphans():
     repaired = AgentRunner._backfill_missing_tool_results(repaired)
     # Orphan tool result should be gone.
     assert not any(m.get("tool_call_id") == "orphan_tc" for m in repaired)
+
+
 def test_snip_history_preserves_user_message_after_truncation(monkeypatch):
     """When _snip_history truncates messages and the only user message ends up
     outside the kept window, the method must recover the nearest user message
@@ -599,13 +732,25 @@ def test_snip_history_preserves_user_message_after_truncation(monkeypatch):
         {
             "role": "assistant",
             "content": None,
-            "tool_calls": [{"id": "tc_1", "type": "function", "function": {"name": "exec", "arguments": "{}"}}],
+            "tool_calls": [
+                {
+                    "id": "tc_1",
+                    "type": "function",
+                    "function": {"name": "exec", "arguments": "{}"},
+                }
+            ],
         },
         {"role": "tool", "tool_call_id": "tc_1", "content": "tool output 1"},
         {
             "role": "assistant",
             "content": None,
-            "tool_calls": [{"id": "tc_2", "type": "function", "function": {"name": "exec", "arguments": "{}"}}],
+            "tool_calls": [
+                {
+                    "id": "tc_2",
+                    "type": "function",
+                    "function": {"name": "exec", "arguments": "{}"},
+                }
+            ],
         },
         {"role": "tool", "tool_call_id": "tc_2", "content": "tool output 2"},
     ]
@@ -621,7 +766,9 @@ def test_snip_history_preserves_user_message_after_truncation(monkeypatch):
     )
 
     # Make estimate_prompt_tokens_chain report above budget so _snip_history activates.
-    monkeypatch.setattr("aion.agent.runner.estimate_prompt_tokens_chain", lambda *_a, **_kw: (500, None))
+    monkeypatch.setattr(
+        "aion.agent.runner.estimate_prompt_tokens_chain", lambda *_a, **_kw: (500, None)
+    )
     # Make kept window small: only the last 2 messages fit the budget.
     token_sizes = {
         "system": 0,
@@ -674,7 +821,9 @@ def test_snip_history_no_user_at_all_falls_back_gracefully(monkeypatch):
         context_block_limit=100,
     )
 
-    monkeypatch.setattr("aion.agent.runner.estimate_prompt_tokens_chain", lambda *_a, **_kw: (500, None))
+    monkeypatch.setattr(
+        "aion.agent.runner.estimate_prompt_tokens_chain", lambda *_a, **_kw: (500, None)
+    )
     monkeypatch.setattr(
         "aion.agent.runner.estimate_message_tokens",
         lambda msg: 100,
@@ -689,9 +838,11 @@ def test_snip_history_no_user_at_all_falls_back_gracefully(monkeypatch):
     # The _enforce_role_alternation safety net must be able to fix whatever
     # _snip_history returns here — verify it produces a valid sequence.
     from aion.providers.base import LLMProvider
+
     fixed = LLMProvider._enforce_role_alternation(trimmed)
     non_system = [m for m in fixed if m["role"] != "system"]
     if non_system:
-        assert non_system[0]["role"] in ("user", "tool"), (
-            f"Safety net should ensure first non-system is user/tool, got {non_system[0]['role']}"
-        )
+        assert non_system[0]["role"] in (
+            "user",
+            "tool",
+        ), f"Safety net should ensure first non-system is user/tool, got {non_system[0]['role']}"

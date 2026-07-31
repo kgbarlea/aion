@@ -27,10 +27,10 @@ from aion.command.router import CommandContext, CommandRouter
 from aion.config.schema import AgentDefaults, Config
 from aion.session.manager import Session, SessionManager
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_loop(tmp_path: Path, unified_session: bool = False) -> AgentLoop:
     """Create a minimal AgentLoop for dispatch-level tests."""
@@ -38,8 +38,10 @@ def _make_loop(tmp_path: Path, unified_session: bool = False) -> AgentLoop:
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"
 
-    with patch("aion.agent.loop.SessionManager"), \
-         patch("aion.agent.loop.SubagentManager") as MockSubMgr:
+    with (
+        patch("aion.agent.loop.SessionManager"),
+        patch("aion.agent.loop.SubagentManager") as MockSubMgr,
+    ):
         MockSubMgr.return_value.cancel_by_session = AsyncMock(return_value=0)
         loop = AgentLoop(
             bus=bus,
@@ -50,8 +52,11 @@ def _make_loop(tmp_path: Path, unified_session: bool = False) -> AgentLoop:
     return loop
 
 
-def _make_msg(channel: str = "telegram", chat_id: str = "111",
-              session_key_override: str | None = None) -> InboundMessage:
+def _make_msg(
+    channel: str = "telegram",
+    chat_id: str = "111",
+    session_key_override: str | None = None,
+) -> InboundMessage:
     return InboundMessage(
         channel=channel,
         chat_id=chat_id,
@@ -65,11 +70,14 @@ def _make_msg(channel: str = "telegram", chat_id: str = "111",
 # TestUnifiedSessionDispatch — core behaviour
 # ---------------------------------------------------------------------------
 
+
 class TestUnifiedSessionDispatch:
     """AgentLoop._dispatch() session key rewriting logic."""
 
     @pytest.mark.asyncio
-    async def test_unified_session_rewrites_key_to_unified_default(self, tmp_path: Path):
+    async def test_unified_session_rewrites_key_to_unified_default(
+        self, tmp_path: Path
+    ):
         """When unified_session=True, all messages use 'unified:default' as session key."""
         loop = _make_loop(tmp_path, unified_session=True)
 
@@ -87,7 +95,9 @@ class TestUnifiedSessionDispatch:
         assert captured == ["unified:default"]
 
     @pytest.mark.asyncio
-    async def test_unified_session_different_channels_share_same_key(self, tmp_path: Path):
+    async def test_unified_session_different_channels_share_same_key(
+        self, tmp_path: Path
+    ):
         """Messages from different channels all resolve to the same session key."""
         loop = _make_loop(tmp_path, unified_session=True)
 
@@ -106,7 +116,9 @@ class TestUnifiedSessionDispatch:
         assert captured == ["unified:default", "unified:default", "unified:default"]
 
     @pytest.mark.asyncio
-    async def test_unified_session_disabled_preserves_original_key(self, tmp_path: Path):
+    async def test_unified_session_disabled_preserves_original_key(
+        self, tmp_path: Path
+    ):
         """When unified_session=False (default), session key is channel:chat_id as usual."""
         loop = _make_loop(tmp_path, unified_session=False)
 
@@ -136,7 +148,9 @@ class TestUnifiedSessionDispatch:
 
         loop._process_message = fake_process  # type: ignore[method-assign]
 
-        msg = _make_msg(channel="telegram", chat_id="111", session_key_override="telegram:thread:42")
+        msg = _make_msg(
+            channel="telegram", chat_id="111", session_key_override="telegram:thread:42"
+        )
         await loop._dispatch(msg)
 
         assert captured == ["telegram:thread:42"]
@@ -150,6 +164,7 @@ class TestUnifiedSessionDispatch:
 # ---------------------------------------------------------------------------
 # TestUnifiedSessionConfig — schema & serialisation
 # ---------------------------------------------------------------------------
+
 
 class TestUnifiedSessionConfig:
     """Config schema and onboard serialisation for unified_session."""
@@ -196,15 +211,16 @@ class TestUnifiedSessionConfig:
             data = json.load(f)
 
         agents_defaults = data["agents"]["defaults"]
-        assert "unifiedSession" in agents_defaults, (
-            "onboard-generated config.json must contain 'unifiedSession' key"
-        )
+        assert (
+            "unifiedSession" in agents_defaults
+        ), "onboard-generated config.json must contain 'unifiedSession' key"
         assert agents_defaults["unifiedSession"] is False
 
 
 # ---------------------------------------------------------------------------
 # TestCmdNewUnifiedSession — /new command behaviour in unified mode
 # ---------------------------------------------------------------------------
+
 
 class TestCmdNewUnifiedSession:
     """/new command routing and session-clear behaviour in unified mode."""
@@ -245,10 +261,15 @@ class TestCmdNewUnifiedSession:
         loop._schedule_background = lambda coro: asyncio.ensure_future(coro)
 
         msg = InboundMessage(
-            channel="telegram", sender_id="user1", chat_id="111", content="/new",
+            channel="telegram",
+            sender_id="user1",
+            chat_id="111",
+            content="/new",
             session_key_override="unified:default",  # as _dispatch() would set it
         )
-        ctx = CommandContext(msg=msg, session=None, key="unified:default", raw="/new", loop=loop)
+        ctx = CommandContext(
+            msg=msg, session=None, key="unified:default", raw="/new", loop=loop
+        )
 
         result = await cmd_new(ctx)
 
@@ -259,7 +280,9 @@ class TestCmdNewUnifiedSession:
         assert reloaded.messages == []
 
     @pytest.mark.asyncio
-    async def test_cmd_new_in_unified_mode_does_not_affect_other_sessions(self, tmp_path: Path):
+    async def test_cmd_new_in_unified_mode_does_not_affect_other_sessions(
+        self, tmp_path: Path
+    ):
         """Clearing unified:default must not touch other sessions on disk."""
         sessions = SessionManager(tmp_path)
 
@@ -279,10 +302,15 @@ class TestCmdNewUnifiedSession:
         loop._schedule_background = lambda coro: asyncio.ensure_future(coro)
 
         msg = InboundMessage(
-            channel="telegram", sender_id="user1", chat_id="111", content="/new",
+            channel="telegram",
+            sender_id="user1",
+            chat_id="111",
+            content="/new",
             session_key_override="unified:default",
         )
-        ctx = CommandContext(msg=msg, session=None, key="unified:default", raw="/new", loop=loop)
+        ctx = CommandContext(
+            msg=msg, session=None, key="unified:default", raw="/new", loop=loop
+        )
         await cmd_new(ctx)
 
         sessions.invalidate("unified:default")
@@ -295,6 +323,7 @@ class TestCmdNewUnifiedSession:
 # TestConsolidationUnaffectedByUnifiedSession — consolidation is key-agnostic
 # ---------------------------------------------------------------------------
 
+
 class TestConsolidationUnaffectedByUnifiedSession:
     """maybe_consolidate_by_tokens() behaviour is identical regardless of session key."""
 
@@ -305,7 +334,9 @@ class TestConsolidationUnaffectedByUnifiedSession:
 
         store = MagicMock(spec=MemoryStore)
         mock_provider = MagicMock()
-        mock_provider.chat_with_retry = AsyncMock(return_value=MagicMock(content="summary"))
+        mock_provider.chat_with_retry = AsyncMock(
+            return_value=MagicMock(content="summary")
+        )
         # Use spec= so MagicMock doesn't auto-generate AsyncMock for non-async methods,
         # which would leave unawaited coroutines and trigger RuntimeWarning.
         sessions = MagicMock(spec=SessionManager)
@@ -340,7 +371,9 @@ class TestConsolidationUnaffectedByUnifiedSession:
         for key in ("telegram:123", "unified:default"):
             store = MagicMock(spec=MemoryStore)
             mock_provider = MagicMock()
-            mock_provider.chat_with_retry = AsyncMock(return_value=MagicMock(content="summary"))
+            mock_provider.chat_with_retry = AsyncMock(
+                return_value=MagicMock(content="summary")
+            )
             sessions = MagicMock(spec=SessionManager)
 
             consolidator = Consolidator(
@@ -389,7 +422,9 @@ class TestConsolidationUnaffectedByUnifiedSession:
         sessions.get_or_create.return_value = session
 
         # Simulate over-budget: estimated > budget
-        consolidator.estimate_session_prompt_tokens = MagicMock(return_value=(950, "tiktoken"))
+        consolidator.estimate_session_prompt_tokens = MagicMock(
+            return_value=(950, "tiktoken")
+        )
         # No valid boundary found → returns gracefully without archiving
         consolidator.pick_consolidation_boundary = MagicMock(return_value=None)
         consolidator.archive = AsyncMock()
@@ -418,7 +453,7 @@ class TestStopCommandWithUnifiedSession:
         from aion.agent.loop import UNIFIED_SESSION_KEY
 
         loop = _make_loop(tmp_path, unified_session=True)
-        
+
         # Create a message from telegram channel
         msg = _make_msg(channel="telegram", chat_id="123456")
 
@@ -429,7 +464,11 @@ class TestStopCommandWithUnifiedSession:
         loop._dispatch = fake_dispatch  # type: ignore[method-assign]
 
         # Simulate the task creation flow (from _run loop)
-        effective_key = UNIFIED_SESSION_KEY if loop._unified_session and not msg.session_key_override else msg.session_key
+        effective_key = (
+            UNIFIED_SESSION_KEY
+            if loop._unified_session and not msg.session_key_override
+            else msg.session_key
+        )
         task = asyncio.create_task(loop._dispatch(msg))
         loop._active_tasks.setdefault(effective_key, []).append(task)
 
@@ -464,7 +503,9 @@ class TestStopCommandWithUnifiedSession:
             session_key_override=UNIFIED_SESSION_KEY,  # Simulate post-dispatch state
         )
 
-        ctx = CommandContext(msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop)
+        ctx = CommandContext(
+            msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop
+        )
 
         # Execute /stop
         result = await cmd_stop(ctx)
@@ -474,7 +515,9 @@ class TestStopCommandWithUnifiedSession:
         assert "Stopped 1 task" in result.content
 
     @pytest.mark.asyncio
-    async def test_stop_command_uses_effective_key_without_session_override(self, tmp_path: Path):
+    async def test_stop_command_uses_effective_key_without_session_override(
+        self, tmp_path: Path
+    ):
         """Priority /stop must cancel the unified session even before dispatch rewrites the message."""
         from aion.agent.loop import UNIFIED_SESSION_KEY
         from aion.command.builtin import cmd_stop
@@ -492,7 +535,9 @@ class TestStopCommandWithUnifiedSession:
             sender_id="user1",
             content="/stop",
         )
-        ctx = CommandContext(msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop)
+        ctx = CommandContext(
+            msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop
+        )
 
         result = await cmd_stop(ctx)
 
@@ -524,7 +569,9 @@ class TestStopCommandWithUnifiedSession:
             session_key_override=UNIFIED_SESSION_KEY,
         )
 
-        ctx = CommandContext(msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop)
+        ctx = CommandContext(
+            msg=msg, session=None, key=UNIFIED_SESSION_KEY, raw="/stop", loop=loop
+        )
 
         result = await cmd_stop(ctx)
 

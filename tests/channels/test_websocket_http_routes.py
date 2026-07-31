@@ -67,7 +67,8 @@ def _ch(
     }
     cfg.update(extra)
     gateway = _make_handler(
-        cfg, bus,
+        cfg,
+        bus,
         session_manager=session_manager,
         static_dist_path=static_dist_path,
         workspace_path=workspace_path,
@@ -84,9 +85,7 @@ def bus() -> MagicMock:
     return b
 
 
-async def _http_get(
-    url: str, headers: dict[str, str] | None = None
-) -> httpx.Response:
+async def _http_get(url: str, headers: dict[str, str] | None = None) -> httpx.Response:
     return await asyncio.to_thread(
         functools.partial(httpx.get, url, headers=headers or {}, timeout=5.0)
     )
@@ -243,20 +242,22 @@ async def test_webui_skills_route_requires_token_and_hides_paths(
     unavailable_skill = tmp_path / "skills" / "zz-unavailable-skill"
     unavailable_skill.mkdir(parents=True)
     (unavailable_skill / "SKILL.md").write_text(
-        "\n".join([
-            "---",
-            "name: zz-unavailable-skill",
-            "description: Missing CLI skill.",
-            "metadata:",
-            "  aion:",
-            "    requires:",
-            "      bins:",
-            "        - definitely-missing-aion-skill-cli",
-            "      env:",
-            "        - DEFINITELY_MISSING_aion_SKILL_ENV",
-            "---",
-            "Use the missing CLI and env var.",
-        ]),
+        "\n".join(
+            [
+                "---",
+                "name: zz-unavailable-skill",
+                "description: Missing CLI skill.",
+                "metadata:",
+                "  aion:",
+                "    requires:",
+                "      bins:",
+                "        - definitely-missing-aion-skill-cli",
+                "      env:",
+                "        - DEFINITELY_MISSING_aion_SKILL_ENV",
+                "---",
+                "Use the missing CLI and env var.",
+            ]
+        ),
         encoding="utf-8",
     )
     channel = _ch(
@@ -270,7 +271,9 @@ async def test_webui_skills_route_requires_token_and_hides_paths(
     try:
         deny = await _http_get("http://127.0.0.1:29920/api/webui/skills")
         assert deny.status_code == 401
-        deny_detail = await _http_get("http://127.0.0.1:29920/api/webui/skills/workspace-skill")
+        deny_detail = await _http_get(
+            "http://127.0.0.1:29920/api/webui/skills/workspace-skill"
+        )
         assert deny_detail.status_code == 401
 
         boot = await _http_get("http://127.0.0.1:29920/webui/bootstrap")
@@ -294,7 +297,9 @@ async def test_webui_skills_route_requires_token_and_hides_paths(
             "available": True,
             "unavailable_reason": "",
         }
-        unavailable = next(skill for skill in body["skills"] if skill["name"] == "zz-unavailable-skill")
+        unavailable = next(
+            skill for skill in body["skills"] if skill["name"] == "zz-unavailable-skill"
+        )
         assert unavailable["available"] is False
         assert unavailable["unavailable_reason"] == (
             "CLI: definitely-missing-aion-skill-cli, "
@@ -456,7 +461,11 @@ async def test_mcp_presets_routes_require_token_and_return_payload(
     )
 
     async def _hot_reload(_bus):
-        return {"ok": True, "message": "MCP config reloaded.", "requires_restart": False}
+        return {
+            "ok": True,
+            "message": "MCP config reloaded.",
+            "requires_restart": False,
+        }
 
     monkeypatch.setattr(
         "aion.webui.settings_routes.request_mcp_reload",
@@ -493,7 +502,9 @@ async def test_mcp_presets_routes_require_token_and_return_payload(
         assert preset_queries[-1][1]["browserbase_api_key"] == ["bb_live_secret"]
         body = enabled.json()
         assert "bb_live_secret" not in enabled.text
-        assert body["last_action"]["message"] == "enable:browserbase MCP config reloaded."
+        assert (
+            body["last_action"]["message"] == "enable:browserbase MCP config reloaded."
+        )
         assert body["hot_reload"]["ok"] is True
         assert body["restart_required_sections"] == []
 
@@ -507,33 +518,37 @@ async def test_mcp_presets_routes_require_token_and_return_payload(
             "http://127.0.0.1:29913/api/settings/mcp-presets/custom",
             headers={
                 **auth,
-                "X-aion-MCP-Values": json.dumps(
-                    {"name": "docs", "command": "npx"}
-                ),
+                "X-aion-MCP-Values": json.dumps({"name": "docs", "command": "npx"}),
             },
         )
         assert custom.status_code == 200
         assert custom_queries[-1][1]["command"] == ["npx"]
-        assert custom.json()["last_action"]["message"] == "custom:docs MCP config reloaded."
+        assert (
+            custom.json()["last_action"]["message"]
+            == "custom:docs MCP config reloaded."
+        )
 
         imported = await _http_get(
             "http://127.0.0.1:29913/api/settings/mcp-presets/import",
             headers={**auth, "X-aion-MCP-Values": json.dumps({"config": "{}"})},
         )
         assert imported.status_code == 200
-        assert imported.json()["last_action"]["message"] == "import:config MCP config reloaded."
+        assert (
+            imported.json()["last_action"]["message"]
+            == "import:config MCP config reloaded."
+        )
 
         tools = await _http_get(
             "http://127.0.0.1:29913/api/settings/mcp-presets/tools",
             headers={
                 **auth,
-                "X-aion-MCP-Values": json.dumps(
-                    {"name": "docs", "enabled_tools": []}
-                ),
+                "X-aion-MCP-Values": json.dumps({"name": "docs", "enabled_tools": []}),
             },
         )
         assert tools.status_code == 200
-        assert tools.json()["last_action"]["message"] == "tools:docs MCP config reloaded."
+        assert (
+            tools.json()["last_action"]["message"] == "tools:docs MCP config reloaded."
+        )
     finally:
         await channel.stop()
         await server_task
@@ -563,9 +578,7 @@ async def test_sessions_list_only_returns_websocket_sessions_by_default(
         token = boot.json()["token"]
         auth = {"Authorization": f"Bearer {token}"}
 
-        listing = await _http_get(
-            "http://127.0.0.1:29906/api/sessions", headers=auth
-        )
+        listing = await _http_get("http://127.0.0.1:29906/api/sessions", headers=auth)
         assert listing.status_code == 200
         keys = {s["key"] for s in listing.json()["sessions"]}
         # Only websocket-channel sessions are part of the webui surface; CLI /
@@ -633,7 +646,9 @@ async def test_session_delete_removes_file(
     sm = _seed_session(tmp_path, key="websocket:doomed")
     from aion.webui.transcript import append_transcript_object
 
-    append_transcript_object("websocket:doomed", {"event": "user", "chat_id": "doomed", "text": "x"})
+    append_transcript_object(
+        "websocket:doomed", {"event": "user", "chat_id": "doomed", "text": "x"}
+    )
     channel = _ch(bus, session_manager=sm, port=29903)
     server_task = asyncio.create_task(channel.start())
     await asyncio.sleep(0.3)
@@ -644,7 +659,9 @@ async def test_session_delete_removes_file(
 
         path = sm._get_session_path("websocket:doomed")
         assert path.exists()
-        webui_path = tmp_path / "webui" / f"{SessionManager.safe_key('websocket:doomed')}.jsonl"
+        webui_path = (
+            tmp_path / "webui" / f"{SessionManager.safe_key('websocket:doomed')}.jsonl"
+        )
         assert webui_path.is_file()
         resp = await _http_get(
             "http://127.0.0.1:29903/api/sessions/websocket:doomed/delete",
@@ -722,7 +739,9 @@ async def test_webui_thread_resigns_assistant_media_urls(
             "chat_id": "video-replay",
             "text": "video ready",
             "media": [str(external)],
-            "media_urls": [{"url": "/api/media/old-sig/old-payload", "name": "clip.mp4"}],
+            "media_urls": [
+                {"url": "/api/media/old-sig/old-payload", "name": "clip.mp4"}
+            ],
         },
     )
 
@@ -850,9 +869,7 @@ async def test_static_serves_index_when_dist_present(
 
 
 @pytest.mark.asyncio
-async def test_static_rejects_path_traversal(
-    bus: MagicMock, tmp_path: Path
-) -> None:
+async def test_static_rejects_path_traversal(bus: MagicMock, tmp_path: Path) -> None:
     dist = tmp_path / "dist"
     dist.mkdir()
     (dist / "index.html").write_text("ok")
@@ -889,6 +906,7 @@ async def test_api_token_pool_purges_expired(bus: MagicMock, tmp_path: Path) -> 
     channel = _ch(bus, session_manager=sm, port=29908)
     # Don't start a server — directly inject and validate.
     import time as _time
+
     channel.gateway.tokens.api_tokens["expired"] = _time.monotonic() - 1
     channel.gateway.tokens.api_tokens["live"] = _time.monotonic() + 60
 
@@ -991,7 +1009,9 @@ def test_localhost_without_auth_is_valid(bus: MagicMock) -> None:
     assert resp.status_code == 200
 
 
-def test_bootstrap_prefers_runtime_model_name(bus: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bootstrap_prefers_runtime_model_name(
+    bus: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "aion.webui.ws_http._default_model_name_from_config",
         lambda: "from-disk",
@@ -1003,7 +1023,9 @@ def test_bootstrap_prefers_runtime_model_name(bus: MagicMock, monkeypatch: pytes
     assert body["model_name"] == "live/model"
 
 
-def test_bootstrap_falls_back_when_runtime_returns_empty(bus: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bootstrap_falls_back_when_runtime_returns_empty(
+    bus: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "aion.webui.ws_http._default_model_name_from_config",
         lambda: "from-disk",
@@ -1015,7 +1037,9 @@ def test_bootstrap_falls_back_when_runtime_returns_empty(bus: MagicMock, monkeyp
     assert body["model_name"] == "from-disk"
 
 
-def test_bootstrap_falls_back_when_runtime_raises(bus: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bootstrap_falls_back_when_runtime_raises(
+    bus: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "aion.webui.ws_http._default_model_name_from_config",
         lambda: "from-disk",

@@ -46,16 +46,24 @@ class _FakeGit:
         return self._revert_result
 
 
-def _make_ctx(raw: str, git: _FakeGit, *, args: str = "", last_dream_cursor: int = 1) -> CommandContext:
+def _make_ctx(
+    raw: str, git: _FakeGit, *, args: str = "", last_dream_cursor: int = 1
+) -> CommandContext:
     msg = InboundMessage(channel="cli", sender_id="u1", chat_id="direct", content=raw)
     store = _FakeStore(git, last_dream_cursor=last_dream_cursor)
     loop = SimpleNamespace(consolidator=SimpleNamespace(store=store))
-    return CommandContext(msg=msg, session=None, key=msg.session_key, raw=raw, args=args, loop=loop)
+    return CommandContext(
+        msg=msg, session=None, key=msg.session_key, raw=raw, args=args, loop=loop
+    )
 
 
 @pytest.mark.asyncio
 async def test_dream_log_latest_is_more_user_friendly() -> None:
-    commit = CommitInfo(sha="abcd1234", message="dream: 2026-04-04, 2 change(s)", timestamp="2026-04-04 12:00")
+    commit = CommitInfo(
+        sha="abcd1234",
+        message="dream: 2026-04-04, 2 change(s)",
+        timestamp="2026-04-04 12:00",
+    )
     diff = (
         "diff --git a/SOUL.md b/SOUL.md\n"
         "--- a/SOUL.md\n"
@@ -99,8 +107,12 @@ async def test_dream_log_before_first_run_is_clear() -> None:
 @pytest.mark.asyncio
 async def test_dream_restore_lists_versions_with_next_steps() -> None:
     commits = [
-        CommitInfo(sha="abcd1234", message="dream: latest", timestamp="2026-04-04 12:00"),
-        CommitInfo(sha="bbbb2222", message="dream: older", timestamp="2026-04-04 08:00"),
+        CommitInfo(
+            sha="abcd1234", message="dream: latest", timestamp="2026-04-04 12:00"
+        ),
+        CommitInfo(
+            sha="bbbb2222", message="dream: older", timestamp="2026-04-04 08:00"
+        ),
     ]
     git = _FakeGit(commits=commits)
 
@@ -115,7 +127,9 @@ async def test_dream_restore_lists_versions_with_next_steps() -> None:
 
 @pytest.mark.asyncio
 async def test_dream_restore_success_mentions_files_and_followup() -> None:
-    commit = CommitInfo(sha="abcd1234", message="dream: latest", timestamp="2026-04-04 12:00")
+    commit = CommitInfo(
+        sha="abcd1234", message="dream: latest", timestamp="2026-04-04 12:00"
+    )
     diff = (
         "diff --git a/SOUL.md b/SOUL.md\n"
         "--- a/SOUL.md\n"
@@ -135,7 +149,9 @@ async def test_dream_restore_success_mentions_files_and_followup() -> None:
         revert_result="eeee9999",
     )
 
-    out = await cmd_dream_restore(_make_ctx("/dream-restore abcd1234", git, args="abcd1234"))
+    out = await cmd_dream_restore(
+        _make_ctx("/dream-restore abcd1234", git, args="abcd1234")
+    )
 
     assert "Restored Dream memory to the state before `abcd1234`." in out.content
     assert "- New safety commit: `eeee9999`" in out.content

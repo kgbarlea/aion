@@ -174,7 +174,9 @@ def test_update_context_window_rejects_unknown_values(
     save_config(Config(), config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
 
-    with pytest.raises(WebUISettingsError, match="context_window_tokens must be 65536 or 262144"):
+    with pytest.raises(
+        WebUISettingsError, match="context_window_tokens must be 65536 or 262144"
+    ):
         update_agent_settings({"context_window_tokens": ["128000"]})
 
 
@@ -213,7 +215,9 @@ def test_settings_payload_includes_oauth_provider_status(
             "login_supported": True,
         }
 
-    monkeypatch.setattr("aion.webui.settings_api._oauth_provider_status", fake_oauth_status)
+    monkeypatch.setattr(
+        "aion.webui.settings_api._oauth_provider_status", fake_oauth_status
+    )
 
     payload = settings_payload()
     providers = {row["name"]: row for row in payload["providers"]}
@@ -233,7 +237,9 @@ def test_settings_payload_includes_network_safety_fields(
     config.tools.ssrf_whitelist = ["100.64.0.0/10"]
     save_config(config, config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     payload = settings_payload()
 
@@ -254,7 +260,9 @@ def test_settings_payload_includes_exec_path_flags(
     config.tools.exec.path_append = "/usr/sbin"
     save_config(config, config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     payload = settings_payload()
 
@@ -295,7 +303,9 @@ def test_settings_payload_exposes_openrouter_transcription_provider(
 
     payload = settings_payload()
 
-    providers = {provider["name"]: provider for provider in payload["transcription"]["providers"]}
+    providers = {
+        provider["name"]: provider for provider in payload["transcription"]["providers"]
+    }
     assert providers["openrouter"]["label"] == "OpenRouter"
     assert providers["openrouter"]["configured"] is True
 
@@ -312,10 +322,14 @@ def test_settings_payload_exposes_siliconflow_transcription_provider(
 
     payload = settings_payload()
 
-    providers = {provider["name"]: provider for provider in payload["transcription"]["providers"]}
+    providers = {
+        provider["name"]: provider for provider in payload["transcription"]["providers"]
+    }
     assert providers["siliconflow"]["label"] == "SiliconFlow"
     assert providers["siliconflow"]["configured"] is True
-    assert providers["siliconflow"]["default_api_base"] == "https://api.siliconflow.cn/v1"
+    assert (
+        providers["siliconflow"]["default_api_base"] == "https://api.siliconflow.cn/v1"
+    )
 
 
 def test_settings_payload_exposes_xiaomi_mimo_transcription_provider(
@@ -330,7 +344,9 @@ def test_settings_payload_exposes_xiaomi_mimo_transcription_provider(
 
     payload = settings_payload()
 
-    providers = {provider["name"]: provider for provider in payload["transcription"]["providers"]}
+    providers = {
+        provider["name"]: provider for provider in payload["transcription"]["providers"]
+    }
     assert providers["xiaomi_mimo"]["label"] == "Xiaomi MIMO"
     assert providers["xiaomi_mimo"]["configured"] is True
 
@@ -350,10 +366,14 @@ def test_settings_payload_exposes_assemblyai_transcription_provider(
 
     assert payload["transcription"]["provider"] == "assemblyai"
     assert payload["transcription"]["provider_configured"] is True
-    providers = {provider["name"]: provider for provider in payload["transcription"]["providers"]}
+    providers = {
+        provider["name"]: provider for provider in payload["transcription"]["providers"]
+    }
     assert providers["assemblyai"]["label"] == "AssemblyAI"
     assert providers["assemblyai"]["configured"] is True
-    assert providers["assemblyai"]["default_api_base"] == "https://api.assemblyai.com/v2"
+    assert (
+        providers["assemblyai"]["default_api_base"] == "https://api.assemblyai.com/v2"
+    )
     provider_rows = {provider["name"]: provider for provider in payload["providers"]}
     assert provider_rows["assemblyai"]["configured"] is True
     assert provider_rows["assemblyai"]["model_selectable"] is False
@@ -509,7 +529,9 @@ def test_settings_payload_includes_token_usage_summary(
     config = Config()
     save_config(config, config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.token_usage.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.token_usage.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     from aion.webui.token_usage import record_token_usage
 
@@ -534,7 +556,9 @@ def test_settings_usage_payload_returns_lightweight_token_usage(
     config = Config()
     save_config(config, config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.token_usage.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.token_usage.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     from aion.webui.token_usage import record_token_usage
 
@@ -554,7 +578,9 @@ def test_update_network_safety_settings_writes_local_service_flag(
     config_path = tmp_path / "config.json"
     save_config(Config(), config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     payload = update_network_safety_settings(
         {
@@ -580,9 +606,13 @@ def test_update_network_safety_settings_accepts_legacy_restricted_default_access
     config_path = tmp_path / "config.json"
     save_config(Config(), config_path)
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
-    payload = update_network_safety_settings({"webui_default_access_mode": ["restricted"]})
+    payload = update_network_safety_settings(
+        {"webui_default_access_mode": ["restricted"]}
+    )
 
     assert payload["advanced"]["webui_default_access_mode"] == "default"
 
@@ -595,7 +625,9 @@ def test_update_network_safety_settings_default_access_is_webui_only(
     save_config(Config(), config_path)
     before = config_path.read_text(encoding="utf-8")
     monkeypatch.setattr("aion.config.loader._current_config_path", config_path)
-    monkeypatch.setattr("aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui")
+    monkeypatch.setattr(
+        "aion.webui.workspaces.get_webui_dir", lambda: tmp_path / "webui"
+    )
 
     payload = update_network_safety_settings({"webui_default_access_mode": ["full"]})
 
@@ -681,8 +713,14 @@ def test_provider_models_payload_fetches_openai_compatible_models(
 @pytest.mark.parametrize(
     ("api_base", "expected_url"),
     [
-        ("https://api.minimaxi.com/anthropic", "https://api.minimaxi.com/anthropic/v1/models"),
-        ("https://api.minimaxi.com/anthropic/v1", "https://api.minimaxi.com/anthropic/v1/models"),
+        (
+            "https://api.minimaxi.com/anthropic",
+            "https://api.minimaxi.com/anthropic/v1/models",
+        ),
+        (
+            "https://api.minimaxi.com/anthropic/v1",
+            "https://api.minimaxi.com/anthropic/v1/models",
+        ),
     ],
 )
 def test_provider_models_payload_fetches_minimax_anthropic_models(

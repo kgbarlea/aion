@@ -72,11 +72,15 @@ class _FakeAsyncClient:
         self.download_content_type: str = "application/octet-stream"
         self.download_filename: str | None = None
         self.upload_response: object | None = None
-        self.content_repository_config_response: object = SimpleNamespace(upload_size=None)
+        self.content_repository_config_response: object = SimpleNamespace(
+            upload_size=None
+        )
         self.raise_on_send = False
         self.raise_on_typing = False
         self.raise_on_upload = False
-        self.room_send_response: RoomSendResponse | None = RoomSendResponse(event_id="", room_id="")
+        self.room_send_response: RoomSendResponse | None = RoomSendResponse(
+            event_id="", room_id=""
+        )
 
     def add_event_callback(self, callback, event_type) -> None:
         self.callbacks.append((callback, event_type))
@@ -251,7 +255,9 @@ class _FakeKeyVerificationMac:
 
 
 def _patch_key_verification_events(monkeypatch) -> None:
-    monkeypatch.setattr(matrix_module, "KeyVerificationStart", _FakeKeyVerificationStart)
+    monkeypatch.setattr(
+        matrix_module, "KeyVerificationStart", _FakeKeyVerificationStart
+    )
     monkeypatch.setattr(matrix_module, "KeyVerificationKey", _FakeKeyVerificationKey)
     monkeypatch.setattr(matrix_module, "KeyVerificationMac", _FakeKeyVerificationMac)
 
@@ -288,9 +294,7 @@ async def test_start_skips_load_store_when_device_id_missing(
         lambda **kwargs: SimpleNamespace(**kwargs),
     )
     monkeypatch.setattr("aion.channels.matrix.AsyncClient", _fake_client)
-    monkeypatch.setattr(
-        "aion.channels.matrix.asyncio.create_task", _fake_create_task
-    )
+    monkeypatch.setattr("aion.channels.matrix.asyncio.create_task", _fake_create_task)
 
     channel = MatrixChannel(_make_config(device_id=""), MessageBus())
     await channel.start()
@@ -434,13 +438,13 @@ async def test_sas_verification_mac_does_not_resend_mac(monkeypatch) -> None:
 
 
 def test_media_event_filter_does_not_match_text_events() -> None:
-    assert not issubclass(matrix_module.RoomMessageText, matrix_module.MATRIX_MEDIA_EVENT_FILTER)
+    assert not issubclass(
+        matrix_module.RoomMessageText, matrix_module.MATRIX_MEDIA_EVENT_FILTER
+    )
 
 
 @pytest.mark.asyncio
-async def test_start_disables_e2ee_when_configured(
-    monkeypatch, tmp_path
-) -> None:
+async def test_start_disables_e2ee_when_configured(monkeypatch, tmp_path) -> None:
     clients: list[_FakeAsyncClient] = []
 
     def _fake_client(*args, **kwargs) -> _FakeAsyncClient:
@@ -458,11 +462,11 @@ async def test_start_disables_e2ee_when_configured(
         lambda **kwargs: SimpleNamespace(**kwargs),
     )
     monkeypatch.setattr("aion.channels.matrix.AsyncClient", _fake_client)
-    monkeypatch.setattr(
-        "aion.channels.matrix.asyncio.create_task", _fake_create_task
-    )
+    monkeypatch.setattr("aion.channels.matrix.asyncio.create_task", _fake_create_task)
 
-    channel = MatrixChannel(_make_config(device_id="", e2ee_enabled=False), MessageBus())
+    channel = MatrixChannel(
+        _make_config(device_id="", e2ee_enabled=False), MessageBus()
+    )
     await channel.start()
 
     assert len(clients) == 1
@@ -478,7 +482,9 @@ async def test_on_sync_error_stops_loop_on_unknown_token() -> None:
     channel.client = client
     channel._running = True
 
-    await channel._on_sync_error(SyncError(message="bad", status_code="M_UNKNOWN_TOKEN"))
+    await channel._on_sync_error(
+        SyncError(message="bad", status_code="M_UNKNOWN_TOKEN")
+    )
 
     assert channel._running is False
     assert client.stop_sync_forever_called is True
@@ -491,7 +497,9 @@ async def test_on_sync_error_keeps_running_on_transient_error() -> None:
     channel.client = client
     channel._running = True
 
-    await channel._on_sync_error(SyncError(message="oops", status_code="M_LIMIT_EXCEEDED"))
+    await channel._on_sync_error(
+        SyncError(message="oops", status_code="M_LIMIT_EXCEEDED")
+    )
 
     assert channel._running is True
     assert client.stop_sync_forever_called is False
@@ -559,7 +567,9 @@ async def test_room_invite_ignores_when_allow_list_is_empty() -> None:
 
 @pytest.mark.asyncio
 async def test_room_invite_joins_when_sender_allowed() -> None:
-    channel = MatrixChannel(_make_config(allow_from=["@alice:matrix.org"]), MessageBus())
+    channel = MatrixChannel(
+        _make_config(allow_from=["@alice:matrix.org"]), MessageBus()
+    )
     client = _FakeAsyncClient("", "", "", None)
     channel.client = client
 
@@ -569,6 +579,7 @@ async def test_room_invite_joins_when_sender_allowed() -> None:
     await channel._on_room_invite(room, event)
 
     assert client.join_calls == ["!room:matrix.org"]
+
 
 @pytest.mark.asyncio
 async def test_room_invite_respects_allow_list_when_configured() -> None:
@@ -623,7 +634,11 @@ async def test_typing_keepalive_refreshes_periodically(monkeypatch) -> None:
 
     true_updates = [call for call in client.typing_calls if call[1] is True]
     assert len(true_updates) >= 2
-    assert client.typing_calls[-1] == ("!room:matrix.org", False, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        False,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
 
 
 @pytest.mark.asyncio
@@ -731,8 +746,12 @@ async def test_on_message_mention_policy_requires_mx_mentions() -> None:
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=3)
-    event = SimpleNamespace(sender="@alice:matrix.org", body="Hello", source={"content": {}})
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=3
+    )
+    event = SimpleNamespace(
+        sender="@alice:matrix.org", body="Hello", source={"content": {}}
+    )
 
     await channel._on_message(room, event)
 
@@ -753,7 +772,9 @@ async def test_on_message_mention_policy_accepts_bot_user_mentions() -> None:
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=3)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=3
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="Hello",
@@ -780,7 +801,9 @@ async def test_on_message_mention_policy_allows_direct_room_without_mentions() -
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
     room = SimpleNamespace(room_id="!dm:matrix.org", display_name="DM", member_count=2)
-    event = SimpleNamespace(sender="@alice:matrix.org", body="Hello", source={"content": {}})
+    event = SimpleNamespace(
+        sender="@alice:matrix.org", body="Hello", source={"content": {}}
+    )
 
     await channel._on_message(room, event)
 
@@ -791,7 +814,9 @@ async def test_on_message_mention_policy_allows_direct_room_without_mentions() -
 @pytest.mark.asyncio
 async def test_on_message_allowlist_policy_requires_room_id() -> None:
     channel = MatrixChannel(
-        _make_config(group_policy="allowlist", group_allow_from=["!allowed:matrix.org"]),
+        _make_config(
+            group_policy="allowlist", group_allow_from=["!allowed:matrix.org"]
+        ),
         MessageBus(),
     )
     client = _FakeAsyncClient("", "", "", None)
@@ -804,8 +829,12 @@ async def test_on_message_allowlist_policy_requires_room_id() -> None:
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    denied_room = SimpleNamespace(room_id="!denied:matrix.org", display_name="Denied", member_count=3)
-    event = SimpleNamespace(sender="@alice:matrix.org", body="Hello", source={"content": {}})
+    denied_room = SimpleNamespace(
+        room_id="!denied:matrix.org", display_name="Denied", member_count=3
+    )
+    event = SimpleNamespace(
+        sender="@alice:matrix.org", body="Hello", source={"content": {}}
+    )
     await channel._on_message(denied_room, event)
 
     allowed_room = SimpleNamespace(
@@ -816,7 +845,9 @@ async def test_on_message_allowlist_policy_requires_room_id() -> None:
     await channel._on_message(allowed_room, event)
 
     assert handled == ["!allowed:matrix.org"]
-    assert client.typing_calls == [("!allowed:matrix.org", True, TYPING_NOTICE_TIMEOUT_MS)]
+    assert client.typing_calls == [
+        ("!allowed:matrix.org", True, TYPING_NOTICE_TIMEOUT_MS)
+    ]
 
 
 @pytest.mark.asyncio
@@ -832,7 +863,9 @@ async def test_on_message_room_mention_requires_opt_in() -> None:
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=3)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=3
+    )
     room_mention_event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="Hello everyone",
@@ -863,7 +896,9 @@ async def test_on_message_sets_thread_metadata_when_threaded_event() -> None:
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=3)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=3
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="Hello",
@@ -912,7 +947,9 @@ async def test_on_media_message_downloads_attachment_and_sets_metadata(
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="photo.png",
@@ -965,7 +1002,9 @@ async def test_on_media_message_sets_thread_metadata_when_threaded_event(
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="photo.png",
@@ -1009,7 +1048,9 @@ async def test_on_media_message_respects_declared_size_limit(
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="large.bin",
@@ -1045,7 +1086,9 @@ async def test_on_media_message_uses_server_limit_when_smaller_than_local_limit(
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="large.bin",
@@ -1084,7 +1127,9 @@ async def test_on_media_message_handles_download_error(monkeypatch, tmp_path) ->
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="photo.png",
@@ -1130,7 +1175,9 @@ async def test_on_media_message_decrypts_encrypted_media(monkeypatch, tmp_path) 
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="secret.txt",
@@ -1180,7 +1227,9 @@ async def test_on_media_message_handles_decrypt_error(monkeypatch, tmp_path) -> 
 
     channel._handle_message = _fake_handle_message  # type: ignore[method-assign]
 
-    room = SimpleNamespace(room_id="!room:matrix.org", display_name="Test room", member_count=2)
+    room = SimpleNamespace(
+        room_id="!room:matrix.org", display_name="Test room", member_count=2
+    )
     event = SimpleNamespace(
         sender="@alice:matrix.org",
         body="secret.txt",
@@ -1217,7 +1266,11 @@ async def test_send_clears_typing_after_send() -> None:
         "m.mentions": {},
     }
     assert client.room_send_calls[0]["ignore_unverified_devices"] is True
-    assert client.typing_calls[-1] == ("!room:matrix.org", False, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        False,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
 
 
 @pytest.mark.asyncio
@@ -1324,7 +1377,9 @@ async def test_send_does_not_parse_attachment_marker_without_media(tmp_path) -> 
 
     assert client.upload_calls == []
     assert len(client.room_send_calls) == 1
-    assert client.room_send_calls[0]["content"]["body"] == f"[attachment: {missing_path}]"
+    assert (
+        client.room_send_calls[0]["content"]["body"] == f"[attachment: {missing_path}]"
+    )
 
 
 @pytest.mark.asyncio
@@ -1347,7 +1402,9 @@ async def test_send_passes_thread_relates_to_to_attachment_upload(monkeypatch) -
         captured["relates_to"] = relates_to
         return None
 
-    monkeypatch.setattr(channel, "_upload_and_send_attachment", _fake_upload_and_send_attachment)
+    monkeypatch.setattr(
+        channel, "_upload_and_send_attachment", _fake_upload_and_send_attachment
+    )
 
     metadata = {
         "thread_root_event_id": "$root1",
@@ -1398,7 +1455,10 @@ async def test_send_workspace_restriction_blocks_external_attachment(tmp_path) -
 
     assert client.upload_calls == []
     assert len(client.room_send_calls) == 1
-    assert client.room_send_calls[0]["content"]["body"] == "[attachment: external.txt - upload failed]"
+    assert (
+        client.room_send_calls[0]["content"]["body"]
+        == "[attachment: external.txt - upload failed]"
+    )
 
 
 @pytest.mark.asyncio
@@ -1429,7 +1489,9 @@ async def test_send_handles_upload_exception_and_reports_failure(tmp_path) -> No
 
 
 @pytest.mark.asyncio
-async def test_send_uses_server_upload_limit_when_smaller_than_local_limit(tmp_path) -> None:
+async def test_send_uses_server_upload_limit_when_smaller_than_local_limit(
+    tmp_path,
+) -> None:
     channel = MatrixChannel(_make_config(max_media_bytes=10), MessageBus())
     client = _FakeAsyncClient("", "", "", None)
     client.content_repository_config_response = SimpleNamespace(upload_size=3)
@@ -1449,7 +1511,10 @@ async def test_send_uses_server_upload_limit_when_smaller_than_local_limit(tmp_p
 
     assert client.upload_calls == []
     assert len(client.room_send_calls) == 1
-    assert client.room_send_calls[0]["content"]["body"] == "[attachment: tiny.txt - too large]"
+    assert (
+        client.room_send_calls[0]["content"]["body"]
+        == "[attachment: tiny.txt - too large]"
+    )
 
 
 @pytest.mark.asyncio
@@ -1472,7 +1537,10 @@ async def test_send_blocks_all_outbound_media_when_limit_is_zero(tmp_path) -> No
 
     assert client.upload_calls == []
     assert len(client.room_send_calls) == 1
-    assert client.room_send_calls[0]["content"]["body"] == "[attachment: empty.txt - too large]"
+    assert (
+        client.room_send_calls[0]["content"]["body"]
+        == "[attachment: empty.txt - too large]"
+    )
 
 
 @pytest.mark.asyncio
@@ -1504,7 +1572,11 @@ async def test_send_stops_typing_keepalive_task() -> None:
     )
 
     assert "!room:matrix.org" not in channel._typing_tasks
-    assert client.typing_calls[-1] == ("!room:matrix.org", False, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        False,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
 
 
 @pytest.mark.asyncio
@@ -1527,7 +1599,11 @@ async def test_send_progress_keeps_typing_keepalive_running() -> None:
     )
 
     assert "!room:matrix.org" in channel._typing_tasks
-    assert client.typing_calls[-1] == ("!room:matrix.org", True, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        True,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
 
     await channel.stop()
 
@@ -1582,7 +1658,11 @@ async def test_send_clears_typing_when_send_fails() -> None:
             OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content="Hi")
         )
 
-    assert client.typing_calls[-1] == ("!room:matrix.org", False, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        False,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
 
 
 @pytest.mark.asyncio
@@ -1593,7 +1673,9 @@ async def test_send_adds_formatted_body_for_markdown() -> None:
 
     markdown_text = "# Headline\n\n- [x] done\n\n| A | B |\n| - | - |\n| 1 | 2 |"
     await channel.send(
-        OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content=markdown_text)
+        OutboundMessage(
+            channel="matrix", chat_id="!room:matrix.org", content=markdown_text
+        )
     )
 
     content = client.room_send_calls[0]["content"]
@@ -1614,7 +1696,9 @@ async def test_send_adds_formatted_body_for_inline_url_superscript_subscript() -
 
     markdown_text = "Visit https://example.com and x^2^ plus H~2~O."
     await channel.send(
-        OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content=markdown_text)
+        OutboundMessage(
+            channel="matrix", chat_id="!room:matrix.org", content=markdown_text
+        )
     )
 
     content = client.room_send_calls[0]["content"]
@@ -1637,7 +1721,9 @@ async def test_send_sanitizes_disallowed_link_scheme() -> None:
 
     markdown_text = "[click](javascript:alert(1))"
     await channel.send(
-        OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content=markdown_text)
+        OutboundMessage(
+            channel="matrix", chat_id="!room:matrix.org", content=markdown_text
+        )
     )
 
     formatted_body = str(client.room_send_calls[0]["content"]["formatted_body"])
@@ -1647,7 +1733,9 @@ async def test_send_sanitizes_disallowed_link_scheme() -> None:
 
 
 def test_matrix_html_cleaner_strips_event_handlers_and_script_tags() -> None:
-    dirty_html = '<a href="https://example.com" onclick="evil()">x</a><script>alert(1)</script>'
+    dirty_html = (
+        '<a href="https://example.com" onclick="evil()">x</a><script>alert(1)</script>'
+    )
     cleaned_html = matrix_module.MATRIX_HTML_CLEANER.clean(dirty_html)
 
     assert "<script" not in cleaned_html
@@ -1663,7 +1751,9 @@ async def test_send_keeps_only_mxc_image_sources() -> None:
 
     markdown_text = "![ok](mxc://example.org/mediaid) ![no](https://example.com/a.png)"
     await channel.send(
-        OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content=markdown_text)
+        OutboundMessage(
+            channel="matrix", chat_id="!room:matrix.org", content=markdown_text
+        )
     )
 
     formatted_body = str(client.room_send_calls[0]["content"]["formatted_body"])
@@ -1672,7 +1762,9 @@ async def test_send_keeps_only_mxc_image_sources() -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_falls_back_to_plaintext_when_markdown_render_fails(monkeypatch) -> None:
+async def test_send_falls_back_to_plaintext_when_markdown_render_fails(
+    monkeypatch,
+) -> None:
     channel = MatrixChannel(_make_config(), MessageBus())
     client = _FakeAsyncClient("", "", "", None)
     channel.client = client
@@ -1683,7 +1775,9 @@ async def test_send_falls_back_to_plaintext_when_markdown_render_fails(monkeypat
     monkeypatch.setattr(matrix_module, "MATRIX_MARKDOWN", _raise)
     markdown_text = "# Headline"
     await channel.send(
-        OutboundMessage(channel="matrix", chat_id="!room:matrix.org", content=markdown_text)
+        OutboundMessage(
+            channel="matrix", chat_id="!room:matrix.org", content=markdown_text
+        )
     )
 
     content = client.room_send_calls[0]["content"]
@@ -1711,11 +1805,7 @@ async def test_send_keeps_plaintext_only_for_plain_text() -> None:
 def test_build_matrix_text_content_basic_text() -> None:
     """Test basic text content without HTML formatting."""
     result = _build_matrix_text_content("Hello, World!")
-    expected = {
-        "msgtype": "m.text",
-        "body": "Hello, World!",
-        "m.mentions": {}
-    }
+    expected = {"msgtype": "m.text", "body": "Hello, World!", "m.mentions": {}}
     assert expected == result
 
 
@@ -1820,7 +1910,9 @@ async def test_send_delta_creates_stream_buffer_and_sends_initial_message() -> N
 
 
 @pytest.mark.asyncio
-async def test_send_delta_appends_without_sending_before_edit_interval(monkeypatch) -> None:
+async def test_send_delta_appends_without_sending_before_edit_interval(
+    monkeypatch,
+) -> None:
     channel = MatrixChannel(_make_config(), MessageBus())
     client = _FakeAsyncClient("", "", "", None)
     channel.client = client
@@ -1886,7 +1978,11 @@ async def test_send_delta_stream_end_replaces_existing_message() -> None:
     await channel.send_delta("!room:matrix.org", "", {"_stream_end": True})
 
     assert "!room:matrix.org" not in channel._stream_bufs
-    assert client.typing_calls[-1] == ("!room:matrix.org", False, TYPING_NOTICE_TIMEOUT_MS)
+    assert client.typing_calls[-1] == (
+        "!room:matrix.org",
+        False,
+        TYPING_NOTICE_TIMEOUT_MS,
+    )
     assert len(client.room_send_calls) == 1
     assert client.room_send_calls[0]["content"]["body"] == "Final text"
     assert client.room_send_calls[0]["content"]["m.relates_to"] == {
@@ -1917,7 +2013,9 @@ async def test_send_delta_starts_threaded_stream_inside_thread() -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_delta_threaded_edit_keeps_replace_and_thread_relation(monkeypatch) -> None:
+async def test_send_delta_threaded_edit_keeps_replace_and_thread_relation(
+    monkeypatch,
+) -> None:
     channel = MatrixChannel(_make_config(), MessageBus())
     client = _FakeAsyncClient("", "", "", None)
     channel.client = client
@@ -1982,7 +2080,9 @@ async def test_send_delta_on_error_stops_typing(monkeypatch) -> None:
     now = 100.0
     monkeypatch.setattr(channel, "monotonic_time", lambda: now)
 
-    await channel.send_delta("!room:matrix.org", "Hello", {"room_id": "!room:matrix.org"})
+    await channel.send_delta(
+        "!room:matrix.org", "Hello", {"room_id": "!room:matrix.org"}
+    )
 
     assert "!room:matrix.org" in channel._stream_bufs
     assert channel._stream_bufs["!room:matrix.org"].text == "Hello"
@@ -2063,7 +2163,9 @@ async def test_fetch_media_rejects_bool_declared_size(monkeypatch, tmp_path) -> 
 
 
 @pytest.mark.asyncio
-async def test_fetch_media_rejects_declared_oversized_before_download(monkeypatch, tmp_path) -> None:
+async def test_fetch_media_rejects_declared_oversized_before_download(
+    monkeypatch, tmp_path
+) -> None:
     channel = MatrixChannel(_make_config(max_media_bytes=8), MessageBus())
     client = _FakeAsyncClient("https://matrix.org", "", "", None)
     channel.client = client
@@ -2091,7 +2193,9 @@ async def test_fetch_media_rejects_declared_oversized_before_download(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_fetch_media_maps_streaming_cap_to_too_large(monkeypatch, tmp_path) -> None:
+async def test_fetch_media_maps_streaming_cap_to_too_large(
+    monkeypatch, tmp_path
+) -> None:
     channel = MatrixChannel(_make_config(max_media_bytes=8), MessageBus())
     client = _FakeAsyncClient("https://matrix.org", "", "", None)
     channel.client = client

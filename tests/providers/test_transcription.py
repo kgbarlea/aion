@@ -191,13 +191,19 @@ def test_resolver_accepts_legacy_xiaomi_transcription_alias() -> None:
 def test_transcription_registry_lists_providers_and_aliases() -> None:
     siliconflow = get_transcription_provider("siliconflow")
     assert siliconflow is not None
-    assert siliconflow.adapter == "aion.providers.transcription:OpenAITranscriptionProvider"
+    assert (
+        siliconflow.adapter
+        == "aion.providers.transcription:OpenAITranscriptionProvider"
+    )
     assert siliconflow.load_adapter() is OpenAITranscriptionProvider
     assert siliconflow.default_model == "FunAudioLLM/SenseVoiceSmall"
     assert resolve_transcription_provider("silicon").name == "siliconflow"
 
     assert "assemblyai" in transcription_provider_names()
-    assert get_transcription_provider("assemblyai").default_model == "universal-3-pro,universal-2"
+    assert (
+        get_transcription_provider("assemblyai").default_model
+        == "universal-3-pro,universal-2"
+    )
     assert resolve_transcription_provider("mimo").name == "xiaomi_mimo"
 
 
@@ -219,7 +225,9 @@ def test_resolver_supports_assemblyai_provider_config() -> None:
 
 
 @pytest.mark.asyncio
-async def test_transcribe_audio_file_routes_openrouter_provider(audio_file: Path) -> None:
+async def test_transcribe_audio_file_routes_openrouter_provider(
+    audio_file: Path,
+) -> None:
     captured: dict[str, object] = {}
 
     class StubOpenRouter:
@@ -241,7 +249,9 @@ async def test_transcribe_audio_file_routes_openrouter_provider(audio_file: Path
         max_upload_mb=25,
     )
 
-    with patch("aion.providers.transcription.OpenRouterTranscriptionProvider", StubOpenRouter):
+    with patch(
+        "aion.providers.transcription.OpenRouterTranscriptionProvider", StubOpenRouter
+    ):
         result = await transcribe_audio_file(audio_file, config)
 
     assert result == "openrouter ok"
@@ -255,7 +265,9 @@ async def test_transcribe_audio_file_routes_openrouter_provider(audio_file: Path
 
 
 @pytest.mark.asyncio
-async def test_transcribe_audio_file_routes_xiaomi_mimo_provider(audio_file: Path) -> None:
+async def test_transcribe_audio_file_routes_xiaomi_mimo_provider(
+    audio_file: Path,
+) -> None:
     captured: dict[str, object] = {}
 
     class StubXiaomiMiMo:
@@ -277,7 +289,9 @@ async def test_transcribe_audio_file_routes_xiaomi_mimo_provider(audio_file: Pat
         max_upload_mb=25,
     )
 
-    with patch("aion.providers.transcription.XiaomiMiMoTranscriptionProvider", StubXiaomiMiMo):
+    with patch(
+        "aion.providers.transcription.XiaomiMiMoTranscriptionProvider", StubXiaomiMiMo
+    ):
         result = await transcribe_audio_file(audio_file, config)
 
     assert result == "mimo ok"
@@ -291,7 +305,9 @@ async def test_transcribe_audio_file_routes_xiaomi_mimo_provider(audio_file: Pat
 
 
 @pytest.mark.asyncio
-async def test_transcribe_audio_file_routes_assemblyai_provider(audio_file: Path) -> None:
+async def test_transcribe_audio_file_routes_assemblyai_provider(
+    audio_file: Path,
+) -> None:
     captured: dict[str, object] = {}
 
     class StubAssemblyAI:
@@ -313,7 +329,9 @@ async def test_transcribe_audio_file_routes_assemblyai_provider(audio_file: Path
         max_upload_mb=25,
     )
 
-    with patch("aion.providers.transcription.AssemblyAITranscriptionProvider", StubAssemblyAI):
+    with patch(
+        "aion.providers.transcription.AssemblyAITranscriptionProvider", StubAssemblyAI
+    ):
         result = await transcribe_audio_file(audio_file, config)
 
     assert result == "assembly ok"
@@ -379,7 +397,9 @@ async def test_openai_retries_on_429_then_succeeds(audio_file: Path) -> None:
 async def test_openai_retries_on_connect_error(audio_file: Path) -> None:
     """Network-level transient errors are retried."""
     provider = OpenAITranscriptionProvider(api_key="sk-test")
-    post = AsyncMock(side_effect=[httpx.ConnectError("boom"), _response(200, {"text": "ok"})])
+    post = AsyncMock(
+        side_effect=[httpx.ConnectError("boom"), _response(200, {"text": "ok"})]
+    )
     with patch("httpx.AsyncClient.post", post), patch("asyncio.sleep", AsyncMock()):
         result = await provider.transcribe(audio_file)
     assert result == "ok"
@@ -478,8 +498,9 @@ async def test_returns_empty_when_file_unreadable(audio_file: Path) -> None:
     """Existing file that cannot be read (PermissionError/OSError): "" with no HTTP attempt."""
     provider = OpenAITranscriptionProvider(api_key="sk-test")
     post = AsyncMock()
-    with patch("pathlib.Path.read_bytes", side_effect=PermissionError("denied")), patch(
-        "httpx.AsyncClient.post", post
+    with (
+        patch("pathlib.Path.read_bytes", side_effect=PermissionError("denied")),
+        patch("httpx.AsyncClient.post", post),
     ):
         result = await provider.transcribe(audio_file)
     assert result == ""
@@ -561,7 +582,9 @@ async def test_provider_forwards_file_mime_type(tmp_path: Path) -> None:
 async def test_language_survives_retry(audio_file: Path) -> None:
     """Regression: language must be present on every retry attempt, not just the first."""
     provider = OpenAITranscriptionProvider(api_key="sk-test", language="ja")
-    post = AsyncMock(side_effect=[_response(503), _response(200, {"text": "konnichiwa"})])
+    post = AsyncMock(
+        side_effect=[_response(503), _response(200, {"text": "konnichiwa"})]
+    )
     with patch("httpx.AsyncClient.post", post), patch("asyncio.sleep", AsyncMock()):
         result = await provider.transcribe(audio_file)
     assert result == "konnichiwa"
@@ -609,7 +632,10 @@ async def test_returns_empty_on_non_dict_json_body(audio_file: Path) -> None:
 
 @pytest.mark.parametrize(
     "provider_cls,default_model",
-    [(OpenAITranscriptionProvider, "whisper-1"), (GroqTranscriptionProvider, "whisper-large-v3")],
+    [
+        (OpenAITranscriptionProvider, "whisper-1"),
+        (GroqTranscriptionProvider, "whisper-large-v3"),
+    ],
     ids=["openai", "groq"],
 )
 def test_multipart_provider_model_defaults_and_override(provider_cls, default_model):
@@ -623,7 +649,9 @@ def test_multipart_provider_model_defaults_and_override(provider_cls, default_mo
     ids=["openai", "groq"],
 )
 @pytest.mark.asyncio
-async def test_multipart_provider_sends_configured_model(audio_file: Path, provider_cls) -> None:
+async def test_multipart_provider_sends_configured_model(
+    audio_file: Path, provider_cls
+) -> None:
     provider = provider_cls(api_key="k", model="my-stt-model")
     post = AsyncMock(return_value=_response(200, {"text": "ok"}))
     with patch("httpx.AsyncClient.post", post), patch("asyncio.sleep", AsyncMock()):
@@ -650,7 +678,9 @@ def test_openrouter_defaults_and_chat_base_normalization() -> None:
     assert default.model == "openai/whisper-1"
 
     # A chat-style base (what users copy from provider config) gets the path appended.
-    chat_base = OpenRouterTranscriptionProvider(api_key="k", api_base="https://openrouter.ai/api/v1")
+    chat_base = OpenRouterTranscriptionProvider(
+        api_key="k", api_base="https://openrouter.ai/api/v1"
+    )
     assert chat_base.api_url == "https://openrouter.ai/api/v1/audio/transcriptions"
 
 
@@ -685,7 +715,9 @@ async def test_openrouter_omits_language_when_unset(audio_file: Path) -> None:
 async def test_openrouter_shares_retry_contract(audio_file: Path) -> None:
     """OpenRouter goes through the same retry helper: 503 retried, then 200."""
     provider = OpenRouterTranscriptionProvider(api_key="k", model="openai/whisper-1")
-    post = AsyncMock(side_effect=[_response(503), _response(200, {"text": "recovered"})])
+    post = AsyncMock(
+        side_effect=[_response(503), _response(200, {"text": "recovered"})]
+    )
     with patch("httpx.AsyncClient.post", post), patch("asyncio.sleep", AsyncMock()):
         assert await provider.transcribe(audio_file) == "recovered"
     assert post.await_count == 2
@@ -698,7 +730,9 @@ def test_resolve_chat_completions_url_appends_path_to_base() -> None:
         _resolve_chat_completions_url("https://api.xiaomimimo.com/v1", default)
         == "https://api.xiaomimimo.com/v1/chat/completions"
     )
-    assert _resolve_chat_completions_url(default, "https://x/chat/completions") == default
+    assert (
+        _resolve_chat_completions_url(default, "https://x/chat/completions") == default
+    )
 
 
 def test_xiaomi_mimo_defaults_and_base_normalization() -> None:
@@ -716,7 +750,9 @@ def test_xiaomi_mimo_defaults_and_base_normalization() -> None:
 
 
 @pytest.mark.asyncio
-async def test_xiaomi_mimo_sends_chat_completion_audio_payload(audio_file: Path) -> None:
+async def test_xiaomi_mimo_sends_chat_completion_audio_payload(
+    audio_file: Path,
+) -> None:
     provider = XiaomiMiMoTranscriptionProvider(api_key="k", language="zh")
     post = AsyncMock(
         return_value=_response(
@@ -780,7 +816,11 @@ async def test_assemblyai_uploads_creates_and_polls(audio_file: Path) -> None:
     )
     post = AsyncMock(
         side_effect=[
-            _json_response(200, {"upload_url": "https://cdn.example/audio"}, url=provider.upload_url),
+            _json_response(
+                200,
+                {"upload_url": "https://cdn.example/audio"},
+                url=provider.upload_url,
+            ),
             _json_response(200, {"id": "tr_123"}, url=provider.transcript_url),
         ]
     )
@@ -793,8 +833,10 @@ async def test_assemblyai_uploads_creates_and_polls(audio_file: Path) -> None:
         )
     )
 
-    with patch("httpx.AsyncClient.post", post), patch("httpx.AsyncClient.get", get), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.post", post),
+        patch("httpx.AsyncClient.get", get),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         result = await provider.transcribe(audio_file)
 
@@ -820,7 +862,11 @@ async def test_assemblyai_polls_until_completed(audio_file: Path) -> None:
     provider = AssemblyAITranscriptionProvider(api_key="aai-test")
     post = AsyncMock(
         side_effect=[
-            _json_response(200, {"upload_url": "https://cdn.example/audio"}, url=provider.upload_url),
+            _json_response(
+                200,
+                {"upload_url": "https://cdn.example/audio"},
+                url=provider.upload_url,
+            ),
             _json_response(200, {"id": "tr_123"}, url=provider.transcript_url),
         ]
     )
@@ -832,8 +878,10 @@ async def test_assemblyai_polls_until_completed(audio_file: Path) -> None:
     )
     sleep = AsyncMock()
 
-    with patch("httpx.AsyncClient.post", post), patch("httpx.AsyncClient.get", get), patch(
-        "asyncio.sleep", sleep
+    with (
+        patch("httpx.AsyncClient.post", post),
+        patch("httpx.AsyncClient.get", get),
+        patch("asyncio.sleep", sleep),
     ):
         assert await provider.transcribe(audio_file) == "done"
 
@@ -846,7 +894,11 @@ async def test_assemblyai_returns_empty_on_failed_transcript(audio_file: Path) -
     provider = AssemblyAITranscriptionProvider(api_key="aai-test")
     post = AsyncMock(
         side_effect=[
-            _json_response(200, {"upload_url": "https://cdn.example/audio"}, url=provider.upload_url),
+            _json_response(
+                200,
+                {"upload_url": "https://cdn.example/audio"},
+                url=provider.upload_url,
+            ),
             _json_response(200, {"id": "tr_123"}, url=provider.transcript_url),
         ]
     )
@@ -858,8 +910,10 @@ async def test_assemblyai_returns_empty_on_failed_transcript(audio_file: Path) -
         )
     )
 
-    with patch("httpx.AsyncClient.post", post), patch("httpx.AsyncClient.get", get), patch(
-        "asyncio.sleep", AsyncMock()
+    with (
+        patch("httpx.AsyncClient.post", post),
+        patch("httpx.AsyncClient.get", get),
+        patch("asyncio.sleep", AsyncMock()),
     ):
         assert await provider.transcribe(audio_file) == ""
 
@@ -923,12 +977,16 @@ def test_resolve_transcription_url_falls_back_to_default() -> None:
 
 def test_resolve_transcription_url_appends_path_to_chat_style_base() -> None:
     assert (
-        _resolve_transcription_url("https://api.groq.com/openai/v1", "https://x/audio/transcriptions")
+        _resolve_transcription_url(
+            "https://api.groq.com/openai/v1", "https://x/audio/transcriptions"
+        )
         == "https://api.groq.com/openai/v1/audio/transcriptions"
     )
     # Trailing slash must not produce a doubled separator.
     assert (
-        _resolve_transcription_url("https://api.groq.com/openai/v1/", "https://x/audio/transcriptions")
+        _resolve_transcription_url(
+            "https://api.groq.com/openai/v1/", "https://x/audio/transcriptions"
+        )
         == "https://api.groq.com/openai/v1/audio/transcriptions"
     )
 
@@ -940,5 +998,7 @@ def test_resolve_transcription_url_keeps_full_endpoint() -> None:
 
 def test_groq_provider_normalizes_chat_style_api_base() -> None:
     """Regression for #3637: apiBase set to the v1 base resolves to the audio endpoint."""
-    provider = GroqTranscriptionProvider(api_key="gsk-test", api_base="https://api.groq.com/openai/v1")
+    provider = GroqTranscriptionProvider(
+        api_key="gsk-test", api_base="https://api.groq.com/openai/v1"
+    )
     assert provider.api_url == "https://api.groq.com/openai/v1/audio/transcriptions"

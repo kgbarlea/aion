@@ -18,7 +18,9 @@ def test_resolve_allowed_path_accepts_workspace_relative_path(tmp_path: Path) ->
     target.parent.mkdir()
     target.write_text("print('ok')", encoding="utf-8")
 
-    resolved = resolve_allowed_path("src/main.py", workspace=workspace, allowed_root=workspace)
+    resolved = resolve_allowed_path(
+        "src/main.py", workspace=workspace, allowed_root=workspace
+    )
 
     assert resolved == target.resolve()
 
@@ -30,7 +32,9 @@ def test_resolve_allowed_path_blocks_parent_traversal(tmp_path: Path) -> None:
     outside.write_text("secret", encoding="utf-8")
 
     with pytest.raises(WorkspaceBoundaryError, match="outside allowed directory"):
-        resolve_allowed_path("../secret.txt", workspace=workspace, allowed_root=workspace)
+        resolve_allowed_path(
+            "../secret.txt", workspace=workspace, allowed_root=workspace
+        )
 
 
 def test_resolve_allowed_path_blocks_symlink_escape(tmp_path: Path) -> None:
@@ -48,7 +52,9 @@ def test_resolve_allowed_path_blocks_symlink_escape(tmp_path: Path) -> None:
 
     assert not is_path_within(link, workspace)
     with pytest.raises(WorkspaceBoundaryError):
-        resolve_allowed_path("linked-secret.txt", workspace=workspace, allowed_root=workspace)
+        resolve_allowed_path(
+            "linked-secret.txt", workspace=workspace, allowed_root=workspace
+        )
 
 
 def test_resolve_allowed_path_allows_extra_root(tmp_path: Path) -> None:

@@ -39,9 +39,7 @@ class TestIsDeliverable:
         )
 
     def test_leaked_judgment_call_blocked(self):
-        assert not HeartbeatService._is_deliverable(
-            "Best judgment call: stay quiet."
-        )
+        assert not HeartbeatService._is_deliverable("Best judgment call: stay quiet.")
 
     def test_leaked_decision_logic_blocked(self):
         assert not HeartbeatService._is_deliverable(
@@ -64,9 +62,7 @@ class TestIsDeliverable:
         )
 
     def test_case_insensitive(self):
-        assert not HeartbeatService._is_deliverable(
-            "HEARTBEAT.MD has tasks listed."
-        )
+        assert not HeartbeatService._is_deliverable("HEARTBEAT.MD has tasks listed.")
 
     def test_empty_string_is_deliverable(self):
         """Empty string won't reach _is_deliverable in practice (caught earlier),
@@ -92,7 +88,8 @@ async def test_tick_suppresses_finalization_fallback(tmp_path, monkeypatch) -> N
                 content="",
                 tool_calls=[
                     ToolCallRequest(
-                        id="hb_1", name="heartbeat",
+                        id="hb_1",
+                        name="heartbeat",
                         arguments={"action": "run", "tasks": "check inbox"},
                     )
                 ],
@@ -131,7 +128,9 @@ async def test_tick_suppresses_finalization_fallback(tmp_path, monkeypatch) -> N
     await service._tick()
 
     assert notified == [], "Finalization fallback should not reach the user"
-    assert not evaluator_called, "Evaluator should not be called for non-deliverable responses"
+    assert (
+        not evaluator_called
+    ), "Evaluator should not be called for non-deliverable responses"
 
 
 @pytest.mark.asyncio
@@ -147,7 +146,8 @@ async def test_tick_suppresses_leaked_reasoning(tmp_path, monkeypatch) -> None:
                 content="",
                 tool_calls=[
                     ToolCallRequest(
-                        id="hb_1", name="heartbeat",
+                        id="hb_1",
+                        name="heartbeat",
                         arguments={"action": "run", "tasks": "check status"},
                     )
                 ],
@@ -195,7 +195,8 @@ async def test_tick_delivers_normal_report(tmp_path, monkeypatch) -> None:
                 content="",
                 tool_calls=[
                     ToolCallRequest(
-                        id="hb_1", name="heartbeat",
+                        id="hb_1",
+                        name="heartbeat",
                         arguments={"action": "run", "tasks": "check inbox"},
                     )
                 ],
@@ -227,4 +228,6 @@ async def test_tick_delivers_normal_report(tmp_path, monkeypatch) -> None:
 
     await service._tick()
 
-    assert notified == ["3 new emails — client proposal from Zain, invoice, meeting reminder."]
+    assert notified == [
+        "3 new emails — client proposal from Zain, invoice, meeting reminder."
+    ]

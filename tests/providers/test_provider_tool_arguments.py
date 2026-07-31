@@ -17,7 +17,9 @@ def test_parse_tool_arguments_preserves_non_object_executable_arguments() -> Non
     assert parse_tool_arguments("null") == "null"
 
 
-def test_tool_arguments_object_for_replay_repairs_object_like_history_arguments() -> None:
+def test_tool_arguments_object_for_replay_repairs_object_like_history_arguments() -> (
+    None
+):
     assert tool_arguments_object_for_replay('{path:"foo.txt"}') == {"path": "foo.txt"}
 
 

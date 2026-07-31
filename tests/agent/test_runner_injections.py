@@ -16,11 +16,13 @@ _MAX_TOOL_RESULT_CHARS = AgentDefaults().max_tool_result_chars
 
 def _make_injection_callback(queue: asyncio.Queue):
     """Return an async callback that drains *queue* into a list of dicts."""
+
     async def inject_cb():
         items = []
         while not queue.empty():
             items.append(await queue.get())
         return items
+
     return inject_cb
 
 
@@ -32,12 +34,15 @@ def _make_loop(tmp_path):
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"
 
-    with patch("aion.agent.loop.ContextBuilder"), \
-         patch("aion.agent.loop.SessionManager"), \
-         patch("aion.agent.loop.SubagentManager") as mock_sub_mgr:
+    with (
+        patch("aion.agent.loop.ContextBuilder"),
+        patch("aion.agent.loop.SessionManager"),
+        patch("aion.agent.loop.SubagentManager") as mock_sub_mgr,
+    ):
         mock_sub_mgr.return_value.cancel_by_session = AsyncMock(return_value=0)
         loop = AgentLoop(bus=bus, provider=provider, workspace=tmp_path)
     return loop
+
 
 @pytest.mark.asyncio
 async def test_drain_injections_returns_empty_when_no_callback():
@@ -49,8 +54,11 @@ async def test_drain_injections_returns_empty_when_no_callback():
     tools = MagicMock()
     tools.get_definitions.return_value = []
     spec = AgentRunSpec(
-        initial_messages=[], tools=tools, model="m",
-        max_iterations=1, max_tool_result_chars=1000,
+        initial_messages=[],
+        tools=tools,
+        model="m",
+        max_iterations=1,
+        max_tool_result_chars=1000,
         injection_callback=None,
     )
     result = await runner._drain_injections(spec)
@@ -77,8 +85,11 @@ async def test_drain_injections_extracts_content_from_inbound_messages():
         return msgs
 
     spec = AgentRunSpec(
-        initial_messages=[], tools=tools, model="m",
-        max_iterations=1, max_tool_result_chars=1000,
+        initial_messages=[],
+        tools=tools,
+        model="m",
+        max_iterations=1,
+        max_tool_result_chars=1000,
         injection_callback=cb,
     )
     result = await runner._drain_injections(spec)
@@ -110,8 +121,11 @@ async def test_drain_injections_passes_limit_to_callback_when_supported():
         return msgs[:limit]
 
     spec = AgentRunSpec(
-        initial_messages=[], tools=tools, model="m",
-        max_iterations=1, max_tool_result_chars=1000,
+        initial_messages=[],
+        tools=tools,
+        model="m",
+        max_iterations=1,
+        max_tool_result_chars=1000,
         injection_callback=cb,
     )
     result = await runner._drain_injections(spec)
@@ -144,8 +158,11 @@ async def test_drain_injections_skips_empty_content():
         return msgs
 
     spec = AgentRunSpec(
-        initial_messages=[], tools=tools, model="m",
-        max_iterations=1, max_tool_result_chars=1000,
+        initial_messages=[],
+        tools=tools,
+        model="m",
+        max_iterations=1,
+        max_tool_result_chars=1000,
         injection_callback=cb,
     )
     result = await runner._drain_injections(spec)
@@ -166,8 +183,11 @@ async def test_drain_injections_handles_callback_exception():
         raise RuntimeError("boom")
 
     spec = AgentRunSpec(
-        initial_messages=[], tools=tools, model="m",
-        max_iterations=1, max_tool_result_chars=1000,
+        initial_messages=[],
+        tools=tools,
+        model="m",
+        max_iterations=1,
+        max_tool_result_chars=1000,
         injection_callback=cb,
     )
     result = await runner._drain_injections(spec)
@@ -190,7 +210,9 @@ async def test_checkpoint1_injects_after_tool_execution():
         if call_count["n"] == 1:
             return LLMResponse(
                 content="using tool",
-                tool_calls=[ToolCallRequest(id="c1", name="read_file", arguments={"path": "x"})],
+                tool_calls=[
+                    ToolCallRequest(id="c1", name="read_file", arguments={"path": "x"})
+                ],
                 usage={},
             )
         return LLMResponse(content="final answer", tool_calls=[], usage={})
@@ -205,25 +227,33 @@ async def test_checkpoint1_injects_after_tool_execution():
 
     # Put a follow-up message in the queue before the run starts
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up question")
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="follow-up question"
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     assert result.final_content == "final answer"
     # The second call should have the injected user message
     assert call_count["n"] == 2
     last_messages = captured_messages[-1]
-    injected = [m for m in last_messages if m.get("role") == "user" and m.get("content") == "follow-up question"]
+    injected = [
+        m
+        for m in last_messages
+        if m.get("role") == "user" and m.get("content") == "follow-up question"
+    ]
     assert len(injected) == 1
 
 
@@ -242,10 +272,14 @@ async def test_checkpoint2_injects_after_final_response_with_resuming_stream():
         def wants_streaming(self) -> bool:
             return True
 
-        async def on_stream_end(self, context: AgentHookContext, *, resuming: bool) -> None:
+        async def on_stream_end(
+            self, context: AgentHookContext, *, resuming: bool
+        ) -> None:
             stream_end_calls.append(resuming)
 
-        def finalize_content(self, context: AgentHookContext, content: str | None) -> str | None:
+        def finalize_content(
+            self, context: AgentHookContext, content: str | None
+        ) -> str | None:
             return content
 
     async def chat_stream_with_retry(*, messages, on_content_delta=None, **kwargs):
@@ -263,19 +297,23 @@ async def test_checkpoint2_injects_after_final_response_with_resuming_stream():
 
     # Inject a follow-up that arrives during the first response
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="quick follow-up")
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="quick follow-up"
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        hook=TrackingHook(),
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            hook=TrackingHook(),
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     assert result.final_content == "second answer"
@@ -311,18 +349,22 @@ async def test_checkpoint2_preserves_final_response_in_history_before_followup()
     inject_cb = _make_injection_callback(injection_queue)
 
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up question")
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="follow-up question"
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.final_content == "second answer"
     assert call_count["n"] == 2
@@ -349,9 +391,11 @@ async def test_loop_injected_followup_preserves_image_media(tmp_path):
     from aion.bus.queue import MessageBus
 
     image_path = tmp_path / "followup.png"
-    image_path.write_bytes(base64.b64decode(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yF9kAAAAASUVORK5CYII="
-    ))
+    image_path.write_bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yF9kAAAAASUVORK5CYII="
+        )
+    )
 
     bus = MessageBus()
     provider = MagicMock()
@@ -371,13 +415,15 @@ async def test_loop_injected_followup_preserves_image_media(tmp_path):
     loop.tools.get_definitions = MagicMock(return_value=[])
 
     pending_queue = asyncio.Queue()
-    await pending_queue.put(InboundMessage(
-        channel="cli",
-        sender_id="u",
-        chat_id="c",
-        content="",
-        media=[str(image_path)],
-    ))
+    await pending_queue.put(
+        InboundMessage(
+            channel="cli",
+            sender_id="u",
+            chat_id="c",
+            content="",
+            media=[str(image_path)],
+        )
+    )
 
     final_content, _, _, _, had_injections = await loop._run_agent_loop(
         [{"role": "user", "content": "hello"}],
@@ -390,7 +436,8 @@ async def test_loop_injected_followup_preserves_image_media(tmp_path):
     assert had_injections is True
     assert call_count["n"] == 2
     injected_user_messages = [
-        message for message in captured_messages[-1]
+        message
+        for message in captured_messages[-1]
         if message.get("role") == "user" and isinstance(message.get("content"), list)
     ]
     assert injected_user_messages
@@ -427,7 +474,10 @@ async def test_runner_merges_multiple_injected_user_messages_without_losing_medi
                 {
                     "role": "user",
                     "content": [
-                        {"type": "image_url", "image_url": {"url": "data:image/png;base64,abc"}},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": "data:image/png;base64,abc"},
+                        },
                         {"type": "text", "text": "look at this"},
                     ],
                 },
@@ -436,19 +486,23 @@ async def test_runner_merges_multiple_injected_user_messages_without_losing_medi
         return []
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.final_content == "second answer"
     assert call_count["n"] == 2
     second_call = captured_messages[-1]
-    user_messages = [message for message in second_call if message.get("role") == "user"]
+    user_messages = [
+        message for message in second_call if message.get("role") == "user"
+    ]
     assert len(user_messages) == 2
     injected = user_messages[-1]
     assert isinstance(injected["content"], list)
@@ -487,18 +541,27 @@ async def test_injection_cycles_capped_at_max():
         drain_count["n"] += 1
         # Only inject for the first _MAX_INJECTION_CYCLES drains
         if drain_count["n"] <= _MAX_INJECTION_CYCLES:
-            return [InboundMessage(channel="cli", sender_id="u", chat_id="c", content=f"msg-{drain_count['n']}")]
+            return [
+                InboundMessage(
+                    channel="cli",
+                    sender_id="u",
+                    chat_id="c",
+                    content=f"msg-{drain_count['n']}",
+                )
+            ]
         return []
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "start"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=20,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "start"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=20,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     # Should be capped: _MAX_INJECTION_CYCLES injection rounds + 1 final round
@@ -520,13 +583,15 @@ async def test_no_injections_flag_is_false_by_default():
     tools.get_definitions.return_value = []
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hi"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=1,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hi"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=1,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     assert result.had_injections is False
 
@@ -576,7 +641,9 @@ async def test_waiting_dispatch_does_not_replace_active_pending_queue(tmp_path):
     with patch.object(asyncio.Lock, "acquire", _patched_acquire):
         waiting = asyncio.create_task(
             loop._dispatch(
-                InboundMessage(channel="cli", sender_id="u", chat_id="c", content="queued")
+                InboundMessage(
+                    channel="cli", sender_id="u", chat_id="c", content="queued"
+                )
             )
         )
         await asyncio.wait_for(waiting_at_lock.wait(), timeout=2.0)
@@ -603,7 +670,9 @@ async def test_followup_routed_to_pending_queue(tmp_path):
     loop._pending_queues[UNIFIED_SESSION_KEY] = pending
 
     run_task = asyncio.create_task(loop.run())
-    msg = InboundMessage(channel="discord", sender_id="u", chat_id="c", content="follow-up")
+    msg = InboundMessage(
+        channel="discord", sender_id="u", chat_id="c", content="follow-up"
+    )
     await loop.bus.publish_inbound(msg)
 
     queued_msg = await asyncio.wait_for(pending.get(), timeout=2)
@@ -642,12 +711,14 @@ async def test_pending_queue_preserves_overflow_for_next_injection_cycle(tmp_pat
     pending_queue = asyncio.Queue()
     total_followups = _MAX_INJECTIONS_PER_TURN + 2
     for idx in range(total_followups):
-        await pending_queue.put(InboundMessage(
-            channel="cli",
-            sender_id="u",
-            chat_id="c",
-            content=f"follow-up-{idx}",
-        ))
+        await pending_queue.put(
+            InboundMessage(
+                channel="cli",
+                sender_id="u",
+                chat_id="c",
+                content=f"follow-up-{idx}",
+            )
+        )
 
     final_content, _, _, _, had_injections = await loop._run_agent_loop(
         [{"role": "user", "content": "hello"}],
@@ -683,7 +754,11 @@ async def test_pending_queue_full_falls_back_to_queued_task(tmp_path):
     loop._dispatch = AsyncMock(side_effect=_dispatch)  # type: ignore[method-assign]
 
     pending = asyncio.Queue(maxsize=1)
-    pending.put_nowait(InboundMessage(channel="cli", sender_id="u", chat_id="c", content="already queued"))
+    pending.put_nowait(
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="already queued"
+        )
+    )
     loop._pending_queues["cli:c"] = pending
 
     run_task = asyncio.create_task(loop.run())
@@ -719,8 +794,12 @@ async def test_dispatch_republishes_leftover_queue_messages(tmp_path):
     pending = asyncio.Queue(maxsize=20)
     session_key = "cli:c"
     loop._pending_queues[session_key] = pending
-    pending.put_nowait(InboundMessage(channel="cli", sender_id="u", chat_id="c", content="leftover-1"))
-    pending.put_nowait(InboundMessage(channel="cli", sender_id="u", chat_id="c", content="leftover-2"))
+    pending.put_nowait(
+        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="leftover-1")
+    )
+    pending.put_nowait(
+        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="leftover-2")
+    )
 
     # Execute the cleanup logic from the finally block
     queue = loop._pending_queues.pop(session_key, None)
@@ -759,7 +838,9 @@ async def test_drain_injections_on_fatal_tool_error():
         if call_count["n"] == 1:
             return LLMResponse(
                 content="",
-                tool_calls=[ToolCallRequest(id="c1", name="exec", arguments={"cmd": "bad"})],
+                tool_calls=[
+                    ToolCallRequest(id="c1", name="exec", arguments={"cmd": "bad"})
+                ],
                 usage={},
             )
         # Second call: respond normally to the injected follow-up
@@ -774,25 +855,30 @@ async def test_drain_injections_on_fatal_tool_error():
     inject_cb = _make_injection_callback(injection_queue)
 
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up after error")
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="follow-up after error"
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        fail_on_tool_error=True,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            fail_on_tool_error=True,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     assert result.final_content == "reply to follow-up"
     # The injection should be in the messages history
     injected = [
-        m for m in result.messages
+        m
+        for m in result.messages
         if m.get("role") == "user" and m.get("content") == "follow-up after error"
     ]
     assert len(injected) == 1
@@ -827,28 +913,37 @@ async def test_drain_injections_on_llm_error():
     inject_cb = _make_injection_callback(injection_queue)
 
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up after LLM error")
+        InboundMessage(
+            channel="cli",
+            sender_id="u",
+            chat_id="c",
+            content="follow-up after LLM error",
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[
-            {"role": "user", "content": "hello"},
-            {"role": "assistant", "content": "previous response"},
-            {"role": "user", "content": "trigger error"},
-        ],
-        tools=tools,
-        model="test-model",
-        max_iterations=5,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "previous response"},
+                {"role": "user", "content": "trigger error"},
+            ],
+            tools=tools,
+            model="test-model",
+            max_iterations=5,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     assert result.final_content == "recovered answer"
     injected = [
-        m for m in result.messages
-        if m.get("role") == "user" and "follow-up after LLM error" in str(m.get("content", ""))
+        m
+        for m in result.messages
+        if m.get("role") == "user"
+        and "follow-up after LLM error" in str(m.get("content", ""))
     ]
     assert len(injected) == 1
 
@@ -877,28 +972,34 @@ async def test_drain_injections_on_empty_final_response():
     inject_cb = _make_injection_callback(injection_queue)
 
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up after empty")
+        InboundMessage(
+            channel="cli", sender_id="u", chat_id="c", content="follow-up after empty"
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[
-            {"role": "user", "content": "hello"},
-            {"role": "assistant", "content": "previous response"},
-            {"role": "user", "content": "trigger empty"},
-        ],
-        tools=tools,
-        model="test-model",
-        max_iterations=10,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "previous response"},
+                {"role": "user", "content": "trigger empty"},
+            ],
+            tools=tools,
+            model="test-model",
+            max_iterations=10,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     assert result.final_content == "answer after empty"
     injected = [
-        m for m in result.messages
-        if m.get("role") == "user" and "follow-up after empty" in str(m.get("content", ""))
+        m
+        for m in result.messages
+        if m.get("role") == "user"
+        and "follow-up after empty" in str(m.get("content", ""))
     ]
     assert len(injected) == 1
 
@@ -921,7 +1022,11 @@ async def test_drain_injections_on_max_iterations():
         call_count["n"] += 1
         return LLMResponse(
             content="",
-            tool_calls=[ToolCallRequest(id=f"c{call_count['n']}", name="read_file", arguments={"path": "x"})],
+            tool_calls=[
+                ToolCallRequest(
+                    id=f"c{call_count['n']}", name="read_file", arguments={"path": "x"}
+                )
+            ],
             usage={},
         )
 
@@ -934,18 +1039,25 @@ async def test_drain_injections_on_max_iterations():
     inject_cb = _make_injection_callback(injection_queue)
 
     await injection_queue.put(
-        InboundMessage(channel="cli", sender_id="u", chat_id="c", content="follow-up after max iters")
+        InboundMessage(
+            channel="cli",
+            sender_id="u",
+            chat_id="c",
+            content="follow-up after max iters",
+        )
     )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.stop_reason == "max_iterations"
     assert result.had_injections is True
@@ -953,7 +1065,8 @@ async def test_drain_injections_on_max_iterations():
     assert injection_queue.empty()
     # The injection message is appended to conversation history
     injected = [
-        m for m in result.messages
+        m
+        for m in result.messages
         if m.get("role") == "user" and m.get("content") == "follow-up after max iters"
     ]
     assert len(injected) == 1
@@ -973,7 +1086,11 @@ async def test_drain_injections_set_flag_when_followup_arrives_after_last_iterat
         call_count["n"] += 1
         return LLMResponse(
             content="",
-            tool_calls=[ToolCallRequest(id=f"c{call_count['n']}", name="read_file", arguments={"path": "x"})],
+            tool_calls=[
+                ToolCallRequest(
+                    id=f"c{call_count['n']}", name="read_file", arguments={"path": "x"}
+                )
+            ],
             usage={},
         )
 
@@ -1002,22 +1119,26 @@ async def test_drain_injections_set_flag_when_followup_arrives_after_last_iterat
                 )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "hello"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-        hook=InjectOnLastAfterIterationHook(),
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "hello"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+            hook=InjectOnLastAfterIterationHook(),
+        )
+    )
 
     assert result.stop_reason == "max_iterations"
     assert result.had_injections is True
     assert injection_queue.empty()
     injected = [
-        m for m in result.messages
-        if m.get("role") == "user" and m.get("content") == "late follow-up after max iters"
+        m
+        for m in result.messages
+        if m.get("role") == "user"
+        and m.get("content") == "late follow-up after max iters"
     ]
     assert len(injected) == 1
 
@@ -1049,24 +1170,32 @@ async def test_injection_cycle_cap_on_error_path():
     async def inject_cb():
         drain_count["n"] += 1
         if drain_count["n"] <= _MAX_INJECTION_CYCLES:
-            return [InboundMessage(channel="cli", sender_id="u", chat_id="c", content=f"msg-{drain_count['n']}")]
+            return [
+                InboundMessage(
+                    channel="cli",
+                    sender_id="u",
+                    chat_id="c",
+                    content=f"msg-{drain_count['n']}",
+                )
+            ]
         return []
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[
-            {"role": "user", "content": "hello"},
-            {"role": "assistant", "content": "previous"},
-            {"role": "user", "content": "trigger error"},
-        ],
-        tools=tools,
-        model="test-model",
-        max_iterations=20,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        injection_callback=inject_cb,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "previous"},
+                {"role": "user", "content": "trigger error"},
+            ],
+            tools=tools,
+            model="test-model",
+            max_iterations=20,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            injection_callback=inject_cb,
+        )
+    )
 
     assert result.had_injections is True
     # Should cap: _MAX_INJECTION_CYCLES drained rounds + 1 final round that breaks
     assert call_count["n"] == _MAX_INJECTION_CYCLES + 1
-

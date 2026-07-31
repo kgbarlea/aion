@@ -42,7 +42,9 @@ class _FakeHTTPClient:
     def __init__(self, *, default_response: dict | None = None) -> None:
         self.posts: list[dict] = []
         self.gets: list[str] = []
-        self._response = _FakeResponse(body=default_response or {"result": {"timestamp": 123}})
+        self._response = _FakeResponse(
+            body=default_response or {"result": {"timestamp": 123}}
+        )
         self.closed = False
 
     async def get(self, path: str) -> _FakeResponse:
@@ -223,7 +225,9 @@ class TestPrimarySenderId:
         assert SignalChannel._primary_sender_id(["+1234", "uuid-abc"]) == "+1234"
 
     def test_accepts_digit_only(self):
-        assert SignalChannel._primary_sender_id(["1234567890", "uuid-abc"]) == "1234567890"
+        assert (
+            SignalChannel._primary_sender_id(["1234567890", "uuid-abc"]) == "1234567890"
+        )
 
     def test_falls_back_to_first_part(self):
         assert SignalChannel._primary_sender_id(["uuid-abc", "other"]) == "uuid-abc"
@@ -242,7 +246,9 @@ class TestExtractGroupId:
         assert gid == "xyz=="
 
     def test_prefers_group_info_over_v2(self):
-        gid = SignalChannel._extract_group_id({"groupId": "first"}, {"groupId": "second"})
+        gid = SignalChannel._extract_group_id(
+            {"groupId": "first"}, {"groupId": "second"}
+        )
         assert gid == "first"
 
     def test_returns_none_when_both_none(self):
@@ -264,7 +270,10 @@ class TestIsGroupChatId:
         assert SignalChannel._is_group_chat_id("+12345678901") is False
 
     def test_uuid_with_dashes_is_not_group(self):
-        assert SignalChannel._is_group_chat_id("550e8400-e29b-41d4-a716-446655440000") is False
+        assert (
+            SignalChannel._is_group_chat_id("550e8400-e29b-41d4-a716-446655440000")
+            is False
+        )
 
 
 class TestRecipientParams:
@@ -729,18 +738,28 @@ class TestCheckInboundPolicy:
         assert chat_id == "g1"
 
     def test_group_open_without_mention_blocks(self):
-        ch = _make_channel(group_enabled=True, group_policy="open", require_mention=True)
-        allowed, _ = self._call(ch, is_group_message=True, group_id="g1", message_text="plain talk")
+        ch = _make_channel(
+            group_enabled=True, group_policy="open", require_mention=True
+        )
+        allowed, _ = self._call(
+            ch, is_group_message=True, group_id="g1", message_text="plain talk"
+        )
         assert allowed is False
 
     def test_group_command_bypasses_mention_requirement(self):
-        ch = _make_channel(group_enabled=True, group_policy="open", require_mention=True)
-        allowed, _ = self._call(ch, is_group_message=True, group_id="g1", message_text="/help")
+        ch = _make_channel(
+            group_enabled=True, group_policy="open", require_mention=True
+        )
+        allowed, _ = self._call(
+            ch, is_group_message=True, group_id="g1", message_text="/help"
+        )
         assert allowed is True
 
     def test_allowed_group_appends_to_buffer(self):
         """Side effect: when a group message is allowed, it lands in the buffer."""
-        ch = _make_channel(group_enabled=True, group_policy="open", require_mention=False)
+        ch = _make_channel(
+            group_enabled=True, group_policy="open", require_mention=False
+        )
         self._call(ch, is_group_message=True, group_id="g1", message_text="first")
         self._call(ch, is_group_message=True, group_id="g1", message_text="second")
         assert len(ch._group_buffers["g1"]) == 2
@@ -768,7 +787,9 @@ class TestAttachmentsDir:
 
 
 class TestHandleDataMessageDM:
-    def _make_dm_channel(self, policy="open", allow_from=None) -> tuple[SignalChannel, list]:
+    def _make_dm_channel(
+        self, policy="open", allow_from=None
+    ) -> tuple[SignalChannel, list]:
         return _make_channel_with_capture(
             dm_enabled=True, dm_policy=policy, dm_allow_from=allow_from or []
         )
@@ -784,7 +805,9 @@ class TestHandleDataMessageDM:
 
     @pytest.mark.asyncio
     async def test_dm_allowlist_accepted(self):
-        ch, handled = self._make_dm_channel(policy="allowlist", allow_from=["+19995550001"])
+        ch, handled = self._make_dm_channel(
+            policy="allowlist", allow_from=["+19995550001"]
+        )
         params = _dm_envelope(source_number="+19995550001")
         await ch._handle_receive_notification(params)
         assert len(handled) == 1
@@ -793,7 +816,9 @@ class TestHandleDataMessageDM:
     async def test_dm_allowlist_rejected_triggers_pairing(self):
         # Denied DM senders go through super()._handle_message which checks
         # is_allowed → sends pairing code via self.send().
-        ch, handled = self._make_dm_channel(policy="allowlist", allow_from=["+10000000001"])
+        ch, handled = self._make_dm_channel(
+            policy="allowlist", allow_from=["+10000000001"]
+        )
         ch._http = _FakeHTTPClient()  # type: ignore[attr-defined]
         params = _dm_envelope(source_number="+19995550002")
         await ch._handle_receive_notification(params)
@@ -823,7 +848,9 @@ class TestHandleDataMessageDM:
     @pytest.mark.asyncio
     async def test_dm_allowlist_matches_without_plus_prefix(self):
         """An allowlist entry without '+' must match a sender that carries '+'."""
-        ch, handled = self._make_dm_channel(policy="allowlist", allow_from=["19995550001"])
+        ch, handled = self._make_dm_channel(
+            policy="allowlist", allow_from=["19995550001"]
+        )
         params = _dm_envelope(source_number="+19995550001")
         await ch._handle_receive_notification(params)
         assert len(handled) == 1
@@ -831,7 +858,9 @@ class TestHandleDataMessageDM:
     @pytest.mark.asyncio
     async def test_dm_allowlist_matches_with_plus_prefix(self):
         """An allowlist entry with '+' must match a sender without '+'."""
-        ch, handled = self._make_dm_channel(policy="allowlist", allow_from=["+19995550001"])
+        ch, handled = self._make_dm_channel(
+            policy="allowlist", allow_from=["+19995550001"]
+        )
         params = _dm_envelope(source_number="+19995550001", source_uuid=None)
         # Replace envelope's sourceNumber with the non-prefixed form by editing
         # the constructed dict directly so _collect_sender_id_parts sees it.
@@ -843,7 +872,9 @@ class TestHandleDataMessageDM:
     async def test_dm_allowlist_matches_uuid_case_insensitive(self):
         """UUID matching must be case-insensitive."""
         uuid = "ABCDEF12-3456-7890-ABCD-EF1234567890"
-        ch, handled = self._make_dm_channel(policy="allowlist", allow_from=[uuid.lower()])
+        ch, handled = self._make_dm_channel(
+            policy="allowlist", allow_from=[uuid.lower()]
+        )
         params = _dm_envelope(source_number="+19995550001", source_uuid=uuid)
         await ch._handle_receive_notification(params)
         assert len(handled) == 1
@@ -929,7 +960,9 @@ class TestHandleDataMessageDM:
     @pytest.mark.asyncio
     async def test_metadata_passed_to_handle(self):
         ch, handled = self._make_dm_channel()
-        params = _dm_envelope(source_number="+19995550001", source_name="Alice", timestamp=9999)
+        params = _dm_envelope(
+            source_number="+19995550001", source_name="Alice", timestamp=9999
+        )
         await ch._handle_receive_notification(params)
         meta = handled[0]["metadata"]
         assert meta["sender_name"] == "Alice"
@@ -1026,7 +1059,9 @@ class TestHandleDataMessageGroup:
 
     @pytest.mark.asyncio
     async def test_group_allowlist_rejected(self):
-        ch, handled = self._make_group_channel(policy="allowlist", allow_from=["other=="])
+        ch, handled = self._make_group_channel(
+            policy="allowlist", allow_from=["other=="]
+        )
         params = _group_envelope(group_id="grp==", message="hi")
         await ch._handle_receive_notification(params)
         assert handled == []
@@ -1214,7 +1249,9 @@ class TestCommandHandling:
         ch, forwarded = _make_channel_with_capture(
             group_enabled=True, group_policy="open", require_mention=True
         )
-        params = _group_envelope(source_number="+19995550001", group_id="grp==", message="/reset")
+        params = _group_envelope(
+            source_number="+19995550001", group_id="grp==", message="/reset"
+        )
         await ch._handle_receive_notification(params)
         assert len(forwarded) == 1
         assert "/reset" in forwarded[0]["content"]
@@ -1253,7 +1290,9 @@ class TestSend:
     @pytest.mark.asyncio
     async def test_send_with_markdown_includes_text_styles(self):
         ch, client = self._make_send_channel()
-        msg = OutboundMessage(channel="signal", chat_id="+19995550001", content="**bold**")
+        msg = OutboundMessage(
+            channel="signal", chat_id="+19995550001", content="**bold**"
+        )
         await ch.send(msg)
         params = client.posts[0]["json"]["params"]
         assert "textStyle" in params
@@ -1493,8 +1532,12 @@ def test_config_allow_from_aggregates_dm_and_group() -> None:
     config = SignalConfig(
         enabled=True,
         phone_number="+10000000000",
-        dm=SignalDMConfig(enabled=True, policy="allowlist", allow_from=["+1111", "+2222"]),
-        group=SignalGroupConfig(enabled=True, policy="allowlist", allow_from=["+3333", "+1111"]),
+        dm=SignalDMConfig(
+            enabled=True, policy="allowlist", allow_from=["+1111", "+2222"]
+        ),
+        group=SignalGroupConfig(
+            enabled=True, policy="allowlist", allow_from=["+3333", "+1111"]
+        ),
     )
     combined = config.allow_from
     assert "+1111" in combined

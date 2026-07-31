@@ -47,7 +47,9 @@ class FakeResponse:
         self.status_code = status_code
         self.text = str(payload)
         self.content = content
-        self.request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+        self.request = httpx.Request(
+            "POST", "https://openrouter.ai/api/v1/chat/completions"
+        )
         self._sse_lines = sse_lines
 
     def json(self) -> dict[str, Any]:
@@ -55,8 +57,12 @@ class FakeResponse:
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
-            response = httpx.Response(self.status_code, request=self.request, text=self.text)
-            raise httpx.HTTPStatusError("failed", request=self.request, response=response)
+            response = httpx.Response(
+                self.status_code, request=self.request, text=self.text
+            )
+            raise httpx.HTTPStatusError(
+                "failed", request=self.request, response=response
+            )
 
     async def aiter_lines(self):
         if self._sse_lines is not None:
@@ -128,13 +134,20 @@ async def test_openrouter_image_generation_payload_and_response(tmp_path: Path) 
     body = call["json"]
     assert body["modalities"] == ["image", "text"]
     assert body["image_config"] == {"aspect_ratio": "16:9", "image_size": "2K"}
-    assert body["messages"][0]["content"][0] == {"type": "text", "text": "make this blue"}
-    assert body["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert body["messages"][0]["content"][0] == {
+        "type": "text",
+        "text": "make this blue",
+    }
+    assert body["messages"][0]["content"][1]["image_url"]["url"].startswith(
+        "data:image/png;base64,"
+    )
 
 
 @pytest.mark.asyncio
 async def test_openrouter_image_generation_requires_images() -> None:
-    fake = FakeClient(FakeResponse({"choices": [{"message": {"content": "text only"}}]}))
+    fake = FakeClient(
+        FakeResponse({"choices": [{"message": {"content": "text only"}}]})
+    )
     client = OpenRouterImageGenerationClient(api_key="sk-or-test", client=fake)  # type: ignore[arg-type]
 
     with pytest.raises(ImageGenerationError, match="returned no images"):
@@ -200,7 +213,9 @@ async def test_ollama_image_generation_rejects_reference_images() -> None:
 @pytest.mark.asyncio
 async def test_aihubmix_image_generation_payload_and_response() -> None:
     raw_b64 = PNG_DATA_URL.removeprefix("data:image/png;base64,")
-    fake = FakeClient(FakeResponse({"output": {"b64_json": [{"bytesBase64": raw_b64}]}}))
+    fake = FakeClient(
+        FakeResponse({"output": {"b64_json": [{"bytesBase64": raw_b64}]}})
+    )
     client = AIHubMixImageGenerationClient(
         api_key="sk-ahm-test",
         api_base="https://aihubmix.com/v1/",
@@ -218,7 +233,10 @@ async def test_aihubmix_image_generation_payload_and_response() -> None:
 
     assert response.images == [PNG_DATA_URL]
     call = fake.calls[0]
-    assert call["url"] == "https://aihubmix.com/v1/models/openai/gpt-image-2-free/predictions"
+    assert (
+        call["url"]
+        == "https://aihubmix.com/v1/models/openai/gpt-image-2-free/predictions"
+    )
     assert call["headers"]["Authorization"] == "Bearer sk-ahm-test"
     assert call["headers"]["APP-Code"] == "aion"
     assert call["json"] == {
@@ -232,7 +250,9 @@ async def test_aihubmix_image_generation_payload_and_response() -> None:
 
 
 @pytest.mark.asyncio
-async def test_aihubmix_image_edit_payload_uses_reference_images(tmp_path: Path) -> None:
+async def test_aihubmix_image_edit_payload_uses_reference_images(
+    tmp_path: Path,
+) -> None:
     raw_b64 = PNG_DATA_URL.removeprefix("data:image/png;base64,")
     fake = FakeClient(FakeResponse({"output": [{"b64_json": raw_b64}]}))
     ref = tmp_path / "ref.png"
@@ -251,7 +271,10 @@ async def test_aihubmix_image_edit_payload_uses_reference_images(tmp_path: Path)
 
     assert response.images == [PNG_DATA_URL]
     call = fake.calls[0]
-    assert call["url"] == "https://aihubmix.com/v1/models/openai/gpt-image-2-free/predictions"
+    assert (
+        call["url"]
+        == "https://aihubmix.com/v1/models/openai/gpt-image-2-free/predictions"
+    )
     assert call["json"]["input"]["prompt"] == "edit this"
     assert call["json"]["input"]["n"] == 1
     assert call["json"]["input"]["size"] == "1024x1024"
@@ -260,7 +283,9 @@ async def test_aihubmix_image_edit_payload_uses_reference_images(tmp_path: Path)
 
 @pytest.mark.asyncio
 async def test_aihubmix_image_generation_downloads_url_response() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = AIHubMixImageGenerationClient(
         api_key="sk-ahm-test",
@@ -293,7 +318,9 @@ RAW_B64 = PNG_DATA_URL.removeprefix("data:image/png;base64,")
 @pytest.mark.asyncio
 async def test_gemini_imagen_payload_and_response() -> None:
     fake = FakeClient(
-        FakeResponse({"predictions": [{"bytesBase64Encoded": RAW_B64, "mimeType": "image/png"}]})
+        FakeResponse(
+            {"predictions": [{"bytesBase64Encoded": RAW_B64, "mimeType": "image/png"}]}
+        )
     )
     client = GeminiImageGenerationClient(
         api_key="AIza-test",
@@ -322,11 +349,15 @@ async def test_gemini_imagen_payload_and_response() -> None:
 @pytest.mark.asyncio
 async def test_gemini_imagen_ignores_unsupported_aspect_ratio() -> None:
     fake = FakeClient(
-        FakeResponse({"predictions": [{"bytesBase64Encoded": RAW_B64, "mimeType": "image/png"}]})
+        FakeResponse(
+            {"predictions": [{"bytesBase64Encoded": RAW_B64, "mimeType": "image/png"}]}
+        )
     )
     client = GeminiImageGenerationClient(api_key="AIza-test", client=fake)  # type: ignore[arg-type]
 
-    await client.generate(prompt="a sunset", model="imagen-4.0-generate-001", aspect_ratio="2:3")
+    await client.generate(
+        prompt="a sunset", model="imagen-4.0-generate-001", aspect_ratio="2:3"
+    )
 
     body = fake.calls[0]["json"]
     assert "aspectRatio" not in body["parameters"]
@@ -342,7 +373,12 @@ async def test_gemini_flash_payload_and_response() -> None:
                         "content": {
                             "parts": [
                                 {"text": "here is your image"},
-                                {"inlineData": {"mimeType": "image/png", "data": RAW_B64}},
+                                {
+                                    "inlineData": {
+                                        "mimeType": "image/png",
+                                        "data": RAW_B64,
+                                    }
+                                },
                             ]
                         }
                     }
@@ -382,7 +418,14 @@ async def test_gemini_flash_reference_images(tmp_path: Path) -> None:
                 "candidates": [
                     {
                         "content": {
-                            "parts": [{"inlineData": {"mimeType": "image/png", "data": RAW_B64}}]
+                            "parts": [
+                                {
+                                    "inlineData": {
+                                        "mimeType": "image/png",
+                                        "data": RAW_B64,
+                                    }
+                                }
+                            ]
                         }
                     }
                 ]
@@ -419,15 +462,21 @@ def test_gemini_image_client_uses_native_api_base_by_default() -> None:
 
 @pytest.mark.asyncio
 async def test_gemini_no_images_raises() -> None:
-    fake = FakeClient(FakeResponse({"candidates": [{"content": {"parts": [{"text": "sorry"}]}}]}))
+    fake = FakeClient(
+        FakeResponse({"candidates": [{"content": {"parts": [{"text": "sorry"}]}}]})
+    )
     client = GeminiImageGenerationClient(api_key="AIza-test", client=fake)  # type: ignore[arg-type]
 
     with pytest.raises(ImageGenerationError, match="returned no images"):
-        await client.generate(prompt="draw", model="gemini-2.0-flash-preview-image-generation")
+        await client.generate(
+            prompt="draw", model="gemini-2.0-flash-preview-image-generation"
+        )
 
 
 @pytest.mark.asyncio
-async def test_minimax_payload_and_response_with_reference_image(tmp_path: Path) -> None:
+async def test_minimax_payload_and_response_with_reference_image(
+    tmp_path: Path,
+) -> None:
     ref = tmp_path / "ref.png"
     ref.write_bytes(PNG_BYTES)
     fake = FakeClient(FakeResponse({"data": {"image_base64": [RAW_B64]}}))
@@ -456,7 +505,9 @@ async def test_minimax_payload_and_response_with_reference_image(tmp_path: Path)
     assert body["response_format"] == "base64"
     assert body["aspect_ratio"] == "21:9"
     assert body["subject_reference"][0]["type"] == "character"
-    assert body["subject_reference"][0]["image_file"].startswith("data:image/png;base64,")
+    assert body["subject_reference"][0]["image_file"].startswith(
+        "data:image/png;base64,"
+    )
 
 
 @pytest.mark.asyncio
@@ -473,6 +524,7 @@ async def test_minimax_base64_response_uses_detected_mime() -> None:
 # ---------------------------------------------------------------------------
 # StepFun (阶跃星辰)
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_stepfun_payload_and_response_with_aspect_ratio() -> None:
@@ -669,7 +721,9 @@ async def test_openai_b64_json_response_uses_detected_mime() -> None:
 
 @pytest.mark.asyncio
 async def test_openai_url_download_fallback() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = OpenAIImageGenerationClient(
         api_key="sk-openai-test",
@@ -684,12 +738,16 @@ async def test_openai_url_download_fallback() -> None:
 
 @pytest.mark.asyncio
 async def test_openai_multiple_images() -> None:
-    fake = FakeClient(FakeResponse({
-        "data": [
-            {"b64_json": RAW_B64},
-            {"b64_json": RAW_B64},
-        ]
-    }))
+    fake = FakeClient(
+        FakeResponse(
+            {
+                "data": [
+                    {"b64_json": RAW_B64},
+                    {"b64_json": RAW_B64},
+                ]
+            }
+        )
+    )
     client = OpenAIImageGenerationClient(
         api_key="sk-openai-test",
         client=fake,  # type: ignore[arg-type]
@@ -903,7 +961,9 @@ async def test_custom_generate_maps_one_k_to_openai_dimension() -> None:
 
 @pytest.mark.asyncio
 async def test_custom_generate_extra_body_can_override_defaults() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://images.example/cat.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://images.example/cat.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = CustomImageGenerationClient(
         api_key="sk-custom-test",
@@ -918,7 +978,9 @@ async def test_custom_generate_extra_body_can_override_defaults() -> None:
         image_size="1K",
     )
 
-    expected_data_url = f"data:image/png;base64,{base64.b64encode(PNG_BYTES).decode('ascii')}"
+    expected_data_url = (
+        f"data:image/png;base64,{base64.b64encode(PNG_BYTES).decode('ascii')}"
+    )
     assert response.images == [expected_data_url]
     assert fake.get_calls[0]["url"] == "https://images.example/cat.png"
     body = fake.calls[0]["json"]
@@ -990,7 +1052,7 @@ async def test_codex_payload_and_response(monkeypatch) -> None:
         "",
         f'data: {{"type":"response.output_item.done","item":{{"id":"ig_1","type":"image_generation_call","result":"{PNG_DATA_URL}","status":"completed"}}}}',
         "",
-        'data: [DONE]',
+        "data: [DONE]",
         "",
     ]
     fake = FakeClient(FakeResponse({}, sse_lines=sse_lines))
@@ -1042,12 +1104,17 @@ async def test_codex_strips_model_prefix(monkeypatch) -> None:
     fake_oauth = SimpleNamespace(get_token=lambda: FakeToken())
     monkeypatch.setitem(sys.modules, "oauth_cli_kit", fake_oauth)
 
-    fake = FakeClient(FakeResponse({}, sse_lines=[
-        f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":"{PNG_DATA_URL}"}}}}',
-        "",
-        'data: [DONE]',
-        "",
-    ]))
+    fake = FakeClient(
+        FakeResponse(
+            {},
+            sse_lines=[
+                f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":"{PNG_DATA_URL}"}}}}',
+                "",
+                "data: [DONE]",
+                "",
+            ],
+        )
+    )
     client = CodexImageGenerationClient(
         api_key=None, client=fake  # type: ignore[arg-type]
     )
@@ -1088,12 +1155,17 @@ async def test_codex_no_images_raises(monkeypatch) -> None:
     fake_oauth = SimpleNamespace(get_token=lambda: FakeToken())
     monkeypatch.setitem(sys.modules, "oauth_cli_kit", fake_oauth)
 
-    fake = FakeClient(FakeResponse({}, sse_lines=[
-        'data: {"type":"response.completed","response":{"status":"completed"}}',
-        "",
-        'data: [DONE]',
-        "",
-    ]))
+    fake = FakeClient(
+        FakeResponse(
+            {},
+            sse_lines=[
+                'data: {"type":"response.completed","response":{"status":"completed"}}',
+                "",
+                "data: [DONE]",
+                "",
+            ],
+        )
+    )
     client = CodexImageGenerationClient(
         api_key=None, client=fake  # type: ignore[arg-type]
     )
@@ -1120,16 +1192,21 @@ async def test_codex_extracts_text_content(monkeypatch) -> None:
     fake_oauth = SimpleNamespace(get_token=lambda: FakeToken())
     monkeypatch.setitem(sys.modules, "oauth_cli_kit", fake_oauth)
 
-    fake = FakeClient(FakeResponse({}, sse_lines=[
-        'data: {"type":"response.output_text.delta","delta":"Here "}',
-        "",
-        'data: {"type":"response.output_text.delta","delta":"is your cat image."}',
-        "",
-        f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":"{PNG_DATA_URL}"}}}}',
-        "",
-        'data: [DONE]',
-        "",
-    ]))
+    fake = FakeClient(
+        FakeResponse(
+            {},
+            sse_lines=[
+                'data: {"type":"response.output_text.delta","delta":"Here "}',
+                "",
+                'data: {"type":"response.output_text.delta","delta":"is your cat image."}',
+                "",
+                f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":"{PNG_DATA_URL}"}}}}',
+                "",
+                "data: [DONE]",
+                "",
+            ],
+        )
+    )
     client = CodexImageGenerationClient(
         api_key=None, client=fake  # type: ignore[arg-type]
     )
@@ -1159,12 +1236,17 @@ async def test_codex_json_result_format(monkeypatch) -> None:
     fake_oauth = SimpleNamespace(get_token=lambda: FakeToken())
     monkeypatch.setitem(sys.modules, "oauth_cli_kit", fake_oauth)
 
-    fake = FakeClient(FakeResponse({}, sse_lines=[
-        f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":{{"image_url":"{PNG_DATA_URL}"}}}}}}',
-        "",
-        'data: [DONE]',
-        "",
-    ]))
+    fake = FakeClient(
+        FakeResponse(
+            {},
+            sse_lines=[
+                f'data: {{"type":"response.output_item.done","item":{{"type":"image_generation_call","result":{{"image_url":"{PNG_DATA_URL}"}}}}}}',
+                "",
+                "data: [DONE]",
+                "",
+            ],
+        )
+    )
     client = CodexImageGenerationClient(
         api_key=None, client=fake  # type: ignore[arg-type]
     )
@@ -1193,7 +1275,9 @@ async def test_openai_no_images_raises() -> None:
 
 @pytest.mark.asyncio
 async def test_zhipu_image_generation_payload_and_response() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = ZhipuImageGenerationClient(
         api_key="sk-zhipu-test",
@@ -1224,7 +1308,9 @@ async def test_zhipu_image_generation_payload_and_response() -> None:
 
 @pytest.mark.asyncio
 async def test_zhipu_image_generation_with_explicit_size() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = ZhipuImageGenerationClient(
         api_key="sk-zhipu-test",
@@ -1243,7 +1329,9 @@ async def test_zhipu_image_generation_with_explicit_size() -> None:
 
 @pytest.mark.asyncio
 async def test_zhipu_image_generation_downloads_url_response() -> None:
-    fake = FakeClient(FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]}))
+    fake = FakeClient(
+        FakeResponse({"data": [{"url": "https://cdn.example/image.png"}]})
+    )
     fake.get_response = FakeResponse({}, content=PNG_BYTES)
     client = ZhipuImageGenerationClient(
         api_key="sk-zhipu-test",

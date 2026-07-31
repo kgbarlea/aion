@@ -14,14 +14,19 @@ import pytest
 from aion.agent.tools.shell import ExecTool
 
 _WINDOWS_ENV_KEYS = {
-    "APPDATA", "LOCALAPPDATA", "ProgramData",
-    "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "ProgramData",
+    "ProgramFiles",
+    "ProgramFiles(x86)",
+    "ProgramW6432",
 }
 
 
 # ---------------------------------------------------------------------------
 # _build_env
 # ---------------------------------------------------------------------------
+
 
 class TestBuildEnvUnix:
 
@@ -53,8 +58,16 @@ class TestBuildEnvUnix:
 class TestBuildEnvWindows:
 
     _EXPECTED_KEYS = {
-        "SYSTEMROOT", "COMSPEC", "USERPROFILE", "HOMEDRIVE",
-        "HOMEPATH", "TEMP", "TMP", "PATHEXT", "PATH", "PYTHONUNBUFFERED",
+        "SYSTEMROOT",
+        "COMSPEC",
+        "USERPROFILE",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "TEMP",
+        "TMP",
+        "PATHEXT",
+        "PATH",
+        "PYTHONUNBUFFERED",
         *_WINDOWS_ENV_KEYS,
     }
 
@@ -92,13 +105,16 @@ class TestBuildEnvWindows:
 # _spawn
 # ---------------------------------------------------------------------------
 
+
 class TestSpawnUnix:
 
     @pytest.mark.asyncio
     async def test_uses_bash(self):
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", False),
-            patch("asyncio.create_subprocess_exec", new_callable=AsyncMock) as mock_exec,
+            patch(
+                "asyncio.create_subprocess_exec", new_callable=AsyncMock
+            ) as mock_exec,
         ):
             mock_exec.return_value = AsyncMock()
             await ExecTool._spawn("echo hi", "/tmp", {"HOME": "/tmp"})
@@ -120,7 +136,9 @@ class TestSpawnWindows:
         env = {"COMSPEC": r"C:\Windows\system32\cmd.exe", "PATH": ""}
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
-            patch("asyncio.create_subprocess_shell", new_callable=AsyncMock) as mock_shell,
+            patch(
+                "asyncio.create_subprocess_shell", new_callable=AsyncMock
+            ) as mock_shell,
         ):
             mock_shell.return_value = AsyncMock()
             await ExecTool._spawn("dir", r"C:\work", env)
@@ -136,7 +154,9 @@ class TestSpawnWindows:
         env = {"PATH": "/usr/bin"}
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
-            patch("asyncio.create_subprocess_shell", new_callable=AsyncMock) as mock_shell,
+            patch(
+                "asyncio.create_subprocess_shell", new_callable=AsyncMock
+            ) as mock_shell,
         ):
             mock_shell.return_value = AsyncMock()
             await ExecTool._spawn("echo hi", r"C:\work", env)
@@ -150,7 +170,9 @@ class TestSpawnWindows:
         env = {"PATH": ""}
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
-            patch("asyncio.create_subprocess_exec", new_callable=AsyncMock) as mock_exec,
+            patch(
+                "asyncio.create_subprocess_exec", new_callable=AsyncMock
+            ) as mock_exec,
         ):
             mock_exec.return_value = AsyncMock()
             await ExecTool._spawn('python -c "print(1)\nprint(2)"', r"C:\work", env)
@@ -170,6 +192,7 @@ class TestSpawnWindows:
 # ---------------------------------------------------------------------------
 # path_append
 # ---------------------------------------------------------------------------
+
 
 class TestPathAppendPlatform:
 
@@ -212,7 +235,9 @@ class TestPathAppendPlatform:
         captured_cmd = None
         captured_env = {}
 
-        async def capture_spawn(cmd, cwd, env, shell_program=None, login=True, *, stdin=None):
+        async def capture_spawn(
+            cmd, cwd, env, shell_program=None, login=True, *, stdin=None
+        ):
             nonlocal captured_cmd
             captured_cmd = cmd
             captured_env.update(env)
@@ -227,7 +252,9 @@ class TestPathAppendPlatform:
             tool = ExecTool(path_prepend="/venv/bin; echo INJECTED")
             await tool.execute(command="python --version")
 
-        assert captured_cmd == 'export PATH="$aion_PATH_PREPEND:$PATH"; python --version'
+        assert (
+            captured_cmd == 'export PATH="$aion_PATH_PREPEND:$PATH"; python --version'
+        )
         assert captured_env["aion_PATH_PREPEND"] == "/venv/bin; echo INJECTED"
         assert "INJECTED" not in captured_cmd
 
@@ -240,7 +267,9 @@ class TestPathAppendPlatform:
         captured_cmd = None
         captured_env = {}
 
-        async def capture_spawn(cmd, cwd, env, shell_program=None, login=True, *, stdin=None):
+        async def capture_spawn(
+            cmd, cwd, env, shell_program=None, login=True, *, stdin=None
+        ):
             nonlocal captured_cmd
             captured_cmd = cmd
             captured_env.update(env)
@@ -293,18 +322,24 @@ class TestPathAppendPlatform:
 
         captured_env = {}
 
-        async def capture_spawn(cmd, cwd, env, shell_program=None, login=True, *, stdin=None):
+        async def capture_spawn(
+            cmd, cwd, env, shell_program=None, login=True, *, stdin=None
+        ):
             captured_env.update(env)
             return mock_proc
 
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
             patch("aion.agent.tools.shell.os.pathsep", ";"),
-            patch.object(ExecTool, "_build_env", return_value={"PATH": r"C:\Windows\System32"}),
+            patch.object(
+                ExecTool, "_build_env", return_value={"PATH": r"C:\Windows\System32"}
+            ),
             patch.object(ExecTool, "_spawn", side_effect=capture_spawn),
             patch.object(ExecTool, "_guard_command", return_value=None),
         ):
-            tool = ExecTool(path_prepend=r"C:\venv\Scripts", path_append=r"C:\tools\bin")
+            tool = ExecTool(
+                path_prepend=r"C:\venv\Scripts", path_append=r"C:\tools\bin"
+            )
             await tool.execute(command="python --version")
 
         assert captured_env["PATH"] == (
@@ -315,6 +350,7 @@ class TestPathAppendPlatform:
 # ---------------------------------------------------------------------------
 # sandbox
 # ---------------------------------------------------------------------------
+
 
 class TestSandboxPlatform:
 
@@ -346,7 +382,9 @@ class TestSandboxPlatform:
 
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", False),
-            patch("aion.agent.tools.shell.wrap_command", return_value="bwrap -- sh -c ls") as mock_wrap,
+            patch(
+                "aion.agent.tools.shell.wrap_command", return_value="bwrap -- sh -c ls"
+            ) as mock_wrap,
             patch.object(ExecTool, "_spawn", return_value=mock_proc) as mock_spawn,
             patch.object(ExecTool, "_guard_command", return_value=None),
         ):
@@ -361,6 +399,7 @@ class TestSandboxPlatform:
 # ---------------------------------------------------------------------------
 # end-to-end (mocked subprocess, full execute path)
 # ---------------------------------------------------------------------------
+
 
 class TestExecuteEndToEnd:
 
@@ -405,6 +444,7 @@ class TestExecuteEndToEnd:
 # _extract_absolute_paths - UNC path support
 # ---------------------------------------------------------------------------
 
+
 class TestExtractAbsolutePaths:
     """Tests for Windows UNC path extraction in shell commands."""
 
@@ -441,7 +481,7 @@ class TestExtractAbsolutePaths:
 
     def test_mixed_paths(self):
         """Test extraction of mixed UNC, drive, and POSIX paths."""
-        cmd = r'copy \\server\data\file.txt C:\local\temp && ls /tmp'
+        cmd = r"copy \\server\data\file.txt C:\local\temp && ls /tmp"
         paths = ExecTool._extract_absolute_paths(cmd)
         assert r"\\server\data\file.txt" in paths
         assert any("C:\\" in p for p in paths)
@@ -464,6 +504,7 @@ class TestExtractAbsolutePaths:
 # Windows multi-line command PowerShell fallback
 # ---------------------------------------------------------------------------
 
+
 class TestWindowsMultilineExec:
     """Verify multi-line commands on Windows route through PowerShell."""
 
@@ -475,7 +516,9 @@ class TestWindowsMultilineExec:
 
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
-            patch("asyncio.create_subprocess_exec", new_callable=AsyncMock) as mock_exec,
+            patch(
+                "asyncio.create_subprocess_exec", new_callable=AsyncMock
+            ) as mock_exec,
             patch.object(ExecTool, "_guard_command", return_value=None),
         ):
             mock_exec.return_value = mock_proc
@@ -496,12 +539,16 @@ class TestWindowsMultilineExec:
 
         with (
             patch("aion.agent.tools.shell._IS_WINDOWS", True),
-            patch("asyncio.create_subprocess_exec", new_callable=AsyncMock) as mock_exec,
+            patch(
+                "asyncio.create_subprocess_exec", new_callable=AsyncMock
+            ) as mock_exec,
             patch.object(ExecTool, "_guard_command", return_value=None),
         ):
             mock_exec.return_value = mock_proc
             tool = ExecTool()
-            result = await tool.execute(command='node -e "console.log(1)\nconsole.log(2)"')
+            result = await tool.execute(
+                command='node -e "console.log(1)\nconsole.log(2)"'
+            )
 
         assert "1" in result
         args = mock_exec.call_args[0]

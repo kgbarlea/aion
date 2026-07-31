@@ -9,7 +9,10 @@ import pytest
 try:
     import telegram  # noqa: F401
 except ImportError:
-    pytest.skip("Telegram dependencies not installed (python-telegram-bot)", allow_module_level=True)
+    pytest.skip(
+        "Telegram dependencies not installed (python-telegram-bot)",
+        allow_module_level=True,
+    )
 
 from aion.bus.events import OutboundMessage
 from aion.bus.queue import MessageBus
@@ -90,8 +93,10 @@ class _FakeBot:
 
     async def get_file(self, file_id: str):
         """Return a fake file that 'downloads' to a path (for reply-to-media tests)."""
+
         async def _fake_download(path) -> None:
             pass
+
         return SimpleNamespace(download_to_drive=_fake_download)
 
 
@@ -144,7 +149,9 @@ class _FakeBuilder:
         raise AssertionError("builder.proxy should not be called when request is set")
 
     def get_updates_proxy(self, _proxy):
-        raise AssertionError("builder.get_updates_proxy should not be called when request is set")
+        raise AssertionError(
+            "builder.get_updates_proxy should not be called when request is set"
+        )
 
     def build(self):
         return self.app
@@ -427,6 +434,7 @@ async def test_send_text_retries_on_timeout() -> None:
     channel._app.bot.send_message = flaky_send
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -455,6 +463,7 @@ async def test_send_text_gives_up_after_max_retries() -> None:
     channel._app.bot.send_message = always_timeout
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -487,7 +496,9 @@ async def test_on_error_logs_network_issues_as_warning(monkeypatch) -> None:
         lambda message, error: recorded.append(("error", message.format(error))),
     )
 
-    await channel._on_error(object(), SimpleNamespace(error=NetworkError("proxy disconnected")))
+    await channel._on_error(
+        object(), SimpleNamespace(error=NetworkError("proxy disconnected"))
+    )
 
     assert recorded == [("warning", "network issue: proxy disconnected")]
 
@@ -562,8 +573,12 @@ async def test_send_delta_stream_end_treats_not_modified_as_success() -> None:
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
-    channel._app.bot.edit_message_text = AsyncMock(side_effect=BadRequest("Message is not modified"))
-    channel._stream_bufs["123"] = _StreamBuf(text="hello", message_id=7, last_edit=0.0, stream_id="s:0")
+    channel._app.bot.edit_message_text = AsyncMock(
+        side_effect=BadRequest("Message is not modified")
+    )
+    channel._stream_bufs["123"] = _StreamBuf(
+        text="hello", message_id=7, last_edit=0.0, stream_id="s:0"
+    )
 
     await channel.send_delta("123", "", {"_stream_end": True, "_stream_id": "s:0"})
 
@@ -582,7 +597,9 @@ async def test_send_delta_stream_end_does_not_fallback_on_network_timeout() -> N
     channel._app = _FakeApp(lambda: None)
     # _call_with_retry retries TimedOut up to 3 times, so the mock will be called
     # multiple times – but all calls must be with parse_mode="HTML" (no plain fallback).
-    channel._app.bot.edit_message_text = AsyncMock(side_effect=TimedOut("network timeout"))
+    channel._app.bot.edit_message_text = AsyncMock(
+        side_effect=TimedOut("network timeout")
+    )
     channel._stream_bufs["123"] = _StreamBuf(text="hello", message_id=7, last_edit=0.0)
 
     with pytest.raises(TimedOut, match="network timeout"):
@@ -606,7 +623,9 @@ async def test_send_delta_stream_end_does_not_fallback_on_network_error() -> Non
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
-    channel._app.bot.edit_message_text = AsyncMock(side_effect=NetworkError("connection reset"))
+    channel._app.bot.edit_message_text = AsyncMock(
+        side_effect=NetworkError("connection reset")
+    )
     channel._stream_bufs["123"] = _StreamBuf(text="hello", message_id=7, last_edit=0.0)
 
     with pytest.raises(NetworkError, match="connection reset"):
@@ -635,7 +654,9 @@ async def test_send_delta_stream_end_falls_back_on_bad_request() -> None:
     channel._app.bot.edit_message_text = AsyncMock(
         side_effect=[BadRequest("Can't parse entities"), None]
     )
-    channel._stream_bufs["123"] = _StreamBuf(text="hello <bad>", message_id=7, last_edit=0.0)
+    channel._stream_bufs["123"] = _StreamBuf(
+        text="hello <bad>", message_id=7, last_edit=0.0
+    )
 
     await channel.send_delta("123", "", {"_stream_end": True})
 
@@ -643,7 +664,10 @@ async def test_send_delta_stream_end_falls_back_on_bad_request() -> None:
     assert channel._app.bot.edit_message_text.call_count == 2
     # Second call should not use parse_mode="HTML"
     second_call_kwargs = channel._app.bot.edit_message_text.call_args_list[1].kwargs
-    assert "parse_mode" not in second_call_kwargs or second_call_kwargs.get("parse_mode") is None
+    assert (
+        "parse_mode" not in second_call_kwargs
+        or second_call_kwargs.get("parse_mode") is None
+    )
     # Buffer should be cleaned up on success
     assert "123" not in channel._stream_bufs
 
@@ -663,16 +687,22 @@ async def test_send_delta_stream_end_splits_oversized_reply() -> None:
     )
     channel._app = _FakeApp(lambda: None)
     channel._app.bot.edit_message_text = AsyncMock()
-    channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=99))
+    channel._app.bot.send_message = AsyncMock(
+        return_value=SimpleNamespace(message_id=99)
+    )
 
     oversized = "x" * (4000 + 500)
-    channel._stream_bufs["123"] = _StreamBuf(text=oversized, message_id=7, last_edit=0.0)
+    channel._stream_bufs["123"] = _StreamBuf(
+        text=oversized, message_id=7, last_edit=0.0
+    )
 
     await channel.send_delta("123", "", {"_stream_end": True})
 
     channel._app.bot.edit_message_text.assert_called_once()
     edit_text = channel._app.bot.edit_message_text.call_args.kwargs.get("text", "")
-    assert len(edit_text) <= 4096, f"edit_text length {len(edit_text)} exceeds Telegram's 4096 limit"
+    assert (
+        len(edit_text) <= 4096
+    ), f"edit_text length {len(edit_text)} exceeds Telegram's 4096 limit"
 
     channel._app.bot.send_message.assert_called_once()
     send_text = channel._app.bot.send_message.call_args.kwargs.get("text", "")
@@ -697,14 +727,20 @@ async def test_send_delta_stream_end_html_expansion_does_not_overflow() -> None:
     )
     channel._app = _FakeApp(lambda: None)
     channel._app.bot.edit_message_text = AsyncMock()
-    channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=99))
+    channel._app.bot.send_message = AsyncMock(
+        return_value=SimpleNamespace(message_id=99)
+    )
 
     markdown_text = "**bold** " * 400  # 3600 chars raw, expands ~33% to 4800 HTML
     raw_len = len(markdown_text)
     html_len = len(_markdown_to_telegram_html(markdown_text))
-    assert html_len > 4096, f"Test precondition failed: HTML should exceed 4096 (was {html_len})"
+    assert (
+        html_len > 4096
+    ), f"Test precondition failed: HTML should exceed 4096 (was {html_len})"
 
-    channel._stream_bufs["123"] = _StreamBuf(text=markdown_text, message_id=7, last_edit=0.0)
+    channel._stream_bufs["123"] = _StreamBuf(
+        text=markdown_text, message_id=7, last_edit=0.0
+    )
 
     await channel.send_delta("123", "", {"_stream_end": True})
 
@@ -720,7 +756,9 @@ async def test_send_delta_stream_end_html_expansion_does_not_overflow() -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_delta_stream_end_splits_long_code_block_before_html_rendering() -> None:
+async def test_send_delta_stream_end_splits_long_code_block_before_html_rendering() -> (
+    None
+):
     """Final streamed replies must not split Telegram HTML inside <pre><code>."""
     channel = TelegramChannel(
         TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]),
@@ -728,9 +766,11 @@ async def test_send_delta_stream_end_splits_long_code_block_before_html_renderin
     )
     channel._app = _FakeApp(lambda: None)
     channel._app.bot.edit_message_text = AsyncMock()
-    channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=99))
+    channel._app.bot.send_message = AsyncMock(
+        return_value=SimpleNamespace(message_id=99)
+    )
 
-    raw_text = "```python\n" + ("print(\"line\")\n" * 450) + "```\nDone"
+    raw_text = "```python\n" + ('print("line")\n' * 450) + "```\nDone"
     channel._stream_bufs["123"] = _StreamBuf(text=raw_text, message_id=7, last_edit=0.0)
 
     await channel.send_delta("123", "", {"_stream_end": True})
@@ -763,7 +803,9 @@ async def test_send_delta_new_stream_id_replaces_stale_buffer() -> None:
         stream_id="old:0",
     )
 
-    await channel.send_delta("123", "world", {"_stream_delta": True, "_stream_id": "new:0"})
+    await channel.send_delta(
+        "123", "world", {"_stream_delta": True, "_stream_id": "new:0"}
+    )
 
     buf = channel._stream_bufs["123"]
     assert buf.text == "world"
@@ -780,8 +822,12 @@ async def test_send_delta_incremental_edit_treats_not_modified_as_success() -> N
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
-    channel._stream_bufs["123"] = _StreamBuf(text="hello", message_id=7, last_edit=0.0, stream_id="s:0")
-    channel._app.bot.edit_message_text = AsyncMock(side_effect=BadRequest("Message is not modified"))
+    channel._stream_bufs["123"] = _StreamBuf(
+        text="hello", message_id=7, last_edit=0.0, stream_id="s:0"
+    )
+    channel._app.bot.edit_message_text = AsyncMock(
+        side_effect=BadRequest("Message is not modified")
+    )
 
     await channel.send_delta("123", "", {"_stream_delta": True, "_stream_id": "s:0"})
 
@@ -801,7 +847,9 @@ async def test_send_delta_incremental_edit_splits_oversized_buffer() -> None:
     )
     channel._app = _FakeApp(lambda: None)
     channel._app.bot.edit_message_text = AsyncMock()
-    channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=99))
+    channel._app.bot.send_message = AsyncMock(
+        return_value=SimpleNamespace(message_id=99)
+    )
 
     oversized = "x" * (TELEGRAM_MAX_MESSAGE_LEN + 500)
     channel._stream_bufs["123"] = _StreamBuf(
@@ -845,7 +893,10 @@ def test_derive_topic_session_key_uses_thread_id() -> None:
         message_thread_id=42,
     )
 
-    assert TelegramChannel._derive_topic_session_key(message) == "telegram:-100123:topic:42"
+    assert (
+        TelegramChannel._derive_topic_session_key(message)
+        == "telegram:-100123:topic:42"
+    )
 
 
 def test_derive_topic_session_key_private_dm_thread() -> None:
@@ -881,7 +932,9 @@ def test_telegram_group_policy_defaults_to_mention() -> None:
 
 
 def test_is_allowed_accepts_legacy_telegram_id_username_formats() -> None:
-    channel = TelegramChannel(TelegramConfig(allow_from=["12345", "alice", "67890|bob"]), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(allow_from=["12345", "alice", "67890|bob"]), MessageBus()
+    )
 
     assert channel.is_allowed("12345|carol") is True
     assert channel.is_allowed("99999|alice") is True
@@ -915,7 +968,9 @@ async def test_send_progress_keeps_message_in_topic() -> None:
 
 @pytest.mark.asyncio
 async def test_send_reply_infers_topic_from_message_id_cache() -> None:
-    config = TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], reply_to_message=True)
+    config = TelegramConfig(
+        enabled=True, token="123:abc", allow_from=["*"], reply_to_message=True
+    )
     channel = TelegramChannel(config, MessageBus())
     channel._app = _FakeApp(lambda: None)
     channel._message_threads[("123", 10)] = 42
@@ -940,7 +995,9 @@ async def test_send_remote_media_url_after_security_validation(monkeypatch) -> N
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
-    monkeypatch.setattr("aion.channels.telegram.validate_url_target", lambda url: (True, ""))
+    monkeypatch.setattr(
+        "aion.channels.telegram.validate_url_target", lambda url: (True, "")
+    )
 
     await channel.send(
         OutboundMessage(
@@ -1000,7 +1057,10 @@ async def test_send_blocks_unsafe_remote_media_url(monkeypatch) -> None:
     channel._app = _FakeApp(lambda: None)
     monkeypatch.setattr(
         "aion.channels.telegram.validate_url_target",
-        lambda url: (False, "Blocked: example.com resolves to private/internal address 127.0.0.1"),
+        lambda url: (
+            False,
+            "Blocked: example.com resolves to private/internal address 127.0.0.1",
+        ),
     )
 
     await channel.send(
@@ -1025,7 +1085,9 @@ async def test_send_blocks_unsafe_remote_media_url(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_group_policy_mention_ignores_unmentioned_group_message() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1045,9 +1107,13 @@ async def test_group_policy_mention_ignores_unmentioned_group_message() -> None:
 
 
 @pytest.mark.asyncio
-async def test_group_policy_mention_accepts_text_mention_and_caches_bot_identity() -> None:
+async def test_group_policy_mention_accepts_text_mention_and_caches_bot_identity() -> (
+    None
+):
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1061,8 +1127,12 @@ async def test_group_policy_mention_accepts_text_mention_and_caches_bot_identity
     channel._start_typing = lambda _chat_id: None
 
     mention = SimpleNamespace(type="mention", offset=0, length=13)
-    await channel._on_message(_make_telegram_update(text="@aion_test hi", entities=[mention]), None)
-    await channel._on_message(_make_telegram_update(text="@aion_test again", entities=[mention]), None)
+    await channel._on_message(
+        _make_telegram_update(text="@aion_test hi", entities=[mention]), None
+    )
+    await channel._on_message(
+        _make_telegram_update(text="@aion_test again", entities=[mention]), None
+    )
 
     assert len(handled) == 2
     assert channel._app.bot.get_me_calls == 1
@@ -1071,7 +1141,9 @@ async def test_group_policy_mention_accepts_text_mention_and_caches_bot_identity
 @pytest.mark.asyncio
 async def test_group_policy_mention_accepts_caption_mention() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1097,7 +1169,9 @@ async def test_group_policy_mention_accepts_caption_mention() -> None:
 @pytest.mark.asyncio
 async def test_group_policy_mention_accepts_reply_to_bot() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="mention"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1111,7 +1185,9 @@ async def test_group_policy_mention_accepts_reply_to_bot() -> None:
     channel._start_typing = lambda _chat_id: None
 
     reply = SimpleNamespace(from_user=SimpleNamespace(id=999))
-    await channel._on_message(_make_telegram_update(text="reply", reply_to_message=reply), None)
+    await channel._on_message(
+        _make_telegram_update(text="reply", reply_to_message=reply), None
+    )
 
     assert len(handled) == 1
 
@@ -1119,7 +1195,9 @@ async def test_group_policy_mention_accepts_reply_to_bot() -> None:
 @pytest.mark.asyncio
 async def test_group_policy_open_accepts_plain_group_message() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1141,7 +1219,9 @@ async def test_group_policy_open_accepts_plain_group_message() -> None:
 @pytest.mark.asyncio
 async def test_extract_reply_context_no_reply() -> None:
     """When there is no reply_to_message, _extract_reply_context returns None."""
-    channel = TelegramChannel(TelegramConfig(enabled=True, token="123:abc"), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc"), MessageBus()
+    )
     message = SimpleNamespace(reply_to_message=None)
     assert await channel._extract_reply_context(message) is None
 
@@ -1149,42 +1229,70 @@ async def test_extract_reply_context_no_reply() -> None:
 @pytest.mark.asyncio
 async def test_extract_reply_context_with_text() -> None:
     """When reply has text, return prefixed string."""
-    channel = TelegramChannel(TelegramConfig(enabled=True, token="123:abc"), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc"), MessageBus()
+    )
     channel._app = _FakeApp(lambda: None)
-    reply = SimpleNamespace(text="Hello world", caption=None, from_user=SimpleNamespace(id=2, username="testuser", first_name="Test"))
+    reply = SimpleNamespace(
+        text="Hello world",
+        caption=None,
+        from_user=SimpleNamespace(id=2, username="testuser", first_name="Test"),
+    )
     message = SimpleNamespace(reply_to_message=reply)
-    assert await channel._extract_reply_context(message) == "[Reply to @testuser: Hello world]"
+    assert (
+        await channel._extract_reply_context(message)
+        == "[Reply to @testuser: Hello world]"
+    )
 
 
 @pytest.mark.asyncio
 async def test_extract_reply_context_with_caption_only() -> None:
     """When reply has only caption (no text), caption is used."""
-    channel = TelegramChannel(TelegramConfig(enabled=True, token="123:abc"), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc"), MessageBus()
+    )
     channel._app = _FakeApp(lambda: None)
-    reply = SimpleNamespace(text=None, caption="Photo caption", from_user=SimpleNamespace(id=2, username=None, first_name="Test"))
+    reply = SimpleNamespace(
+        text=None,
+        caption="Photo caption",
+        from_user=SimpleNamespace(id=2, username=None, first_name="Test"),
+    )
     message = SimpleNamespace(reply_to_message=reply)
-    assert await channel._extract_reply_context(message) == "[Reply to Test: Photo caption]"
+    assert (
+        await channel._extract_reply_context(message)
+        == "[Reply to Test: Photo caption]"
+    )
 
 
 @pytest.mark.asyncio
 async def test_extract_reply_context_truncation() -> None:
     """Reply text is truncated at TELEGRAM_REPLY_CONTEXT_MAX_LEN."""
-    channel = TelegramChannel(TelegramConfig(enabled=True, token="123:abc"), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc"), MessageBus()
+    )
     channel._app = _FakeApp(lambda: None)
     long_text = "x" * (TELEGRAM_REPLY_CONTEXT_MAX_LEN + 100)
-    reply = SimpleNamespace(text=long_text, caption=None, from_user=SimpleNamespace(id=2, username=None, first_name=None))
+    reply = SimpleNamespace(
+        text=long_text,
+        caption=None,
+        from_user=SimpleNamespace(id=2, username=None, first_name=None),
+    )
     message = SimpleNamespace(reply_to_message=reply)
     result = await channel._extract_reply_context(message)
     assert result is not None
     assert result.startswith("[Reply to: ")
     assert result.endswith("...]")
-    assert len(result) == len("[Reply to: ]") + TELEGRAM_REPLY_CONTEXT_MAX_LEN + len("...")
+    assert len(result) == len("[Reply to: ]") + TELEGRAM_REPLY_CONTEXT_MAX_LEN + len(
+        "..."
+    )
 
 
 @pytest.mark.asyncio
 async def test_extract_reply_context_no_text_returns_none() -> None:
     """When reply has no text/caption, _extract_reply_context returns None (media handled separately)."""
-    channel = TelegramChannel(TelegramConfig(enabled=True, token="123:abc"), MessageBus())
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc"), MessageBus()
+    )
     reply = SimpleNamespace(text=None, caption=None)
     message = SimpleNamespace(reply_to_message=reply)
     assert await channel._extract_reply_context(message) is None
@@ -1194,13 +1302,17 @@ async def test_extract_reply_context_no_text_returns_none() -> None:
 async def test_on_message_includes_reply_context() -> None:
     """When user replies to a message, content passed to bus starts with reply context."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1301,7 +1413,9 @@ async def test_download_message_media_uses_file_unique_id_when_available(
 
 
 @pytest.mark.asyncio
-async def test_on_message_attaches_reply_to_media_when_available(monkeypatch, tmp_path) -> None:
+async def test_on_message_attaches_reply_to_media_when_available(
+    monkeypatch, tmp_path
+) -> None:
     """When user replies to a message with media, that media is downloaded and attached to the turn."""
     media_dir = tmp_path / "media" / "telegram"
     media_dir.mkdir(parents=True)
@@ -1311,7 +1425,9 @@ async def test_on_message_attaches_reply_to_media_when_available(monkeypatch, tm
     )
 
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     app = _FakeApp(lambda: None)
@@ -1320,8 +1436,10 @@ async def test_on_message_attaches_reply_to_media_when_available(monkeypatch, tm
     )
     channel._app = app
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1353,14 +1471,18 @@ async def test_on_message_attaches_reply_to_media_when_available(monkeypatch, tm
 async def test_on_message_reply_to_media_fallback_when_download_fails() -> None:
     """When reply has media but download fails, no media attached and no reply tag."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
     channel._app.bot.get_file = None
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1375,7 +1497,9 @@ async def test_on_message_reply_to_media_fallback_when_download_fails() -> None:
         video_note=None,
         animation=None,
     )
-    update = _make_telegram_update(text="what is this?", reply_to_message=reply_with_photo)
+    update = _make_telegram_update(
+        text="what is this?", reply_to_message=reply_with_photo
+    )
     await channel._on_message(update, None)
 
     assert len(handled) == 1
@@ -1394,7 +1518,9 @@ async def test_on_message_reply_to_caption_and_media(monkeypatch, tmp_path) -> N
     )
 
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     app = _FakeApp(lambda: None)
@@ -1403,8 +1529,10 @@ async def test_on_message_reply_to_caption_and_media(monkeypatch, tmp_path) -> N
     )
     channel._app = app
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1436,16 +1564,22 @@ async def test_on_message_reply_to_caption_and_media(monkeypatch, tmp_path) -> N
 async def test_forward_command_does_not_inject_reply_context() -> None:
     """Slash commands forwarded via _forward_command must not include reply context."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
 
-    reply = SimpleNamespace(text="some old message", message_id=2, from_user=SimpleNamespace(id=1))
+    reply = SimpleNamespace(
+        text="some old message", message_id=2, from_user=SimpleNamespace(id=1)
+    )
     update = _make_telegram_update(text="/new", reply_to_message=reply)
     await channel._forward_command(update, None)
 
@@ -1456,7 +1590,9 @@ async def test_forward_command_does_not_inject_reply_context() -> None:
 @pytest.mark.asyncio
 async def test_forward_command_pairs_unauthorized_private_user(monkeypatch) -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["999"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["999"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1464,7 +1600,9 @@ async def test_forward_command_pairs_unauthorized_private_user(monkeypatch) -> N
         "aion.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
     )
 
-    await channel._forward_command(_make_telegram_update(text="/new", chat_type="private"), None)
+    await channel._forward_command(
+        _make_telegram_update(text="/new", chat_type="private"), None
+    )
 
     assert len(channel._app.bot.sent_messages) == 1
     assert "ABCD-EFGH" in channel._app.bot.sent_messages[0]["text"]
@@ -1473,7 +1611,9 @@ async def test_forward_command_pairs_unauthorized_private_user(monkeypatch) -> N
 @pytest.mark.asyncio
 async def test_forward_command_preserves_dream_log_args_and_strips_bot_suffix() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1483,7 +1623,9 @@ async def test_forward_command_preserves_dream_log_args_and_strips_bot_suffix() 
         handled.append(kwargs)
 
     channel._handle_message = capture_handle
-    update = _make_telegram_update(text="/dream-log@aion_test deadbeef", reply_to_message=None)
+    update = _make_telegram_update(
+        text="/dream-log@aion_test deadbeef", reply_to_message=None
+    )
 
     await channel._forward_command(update, None)
 
@@ -1494,7 +1636,9 @@ async def test_forward_command_preserves_dream_log_args_and_strips_bot_suffix() 
 @pytest.mark.asyncio
 async def test_forward_command_normalizes_telegram_safe_dream_aliases() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1504,7 +1648,9 @@ async def test_forward_command_normalizes_telegram_safe_dream_aliases() -> None:
         handled.append(kwargs)
 
     channel._handle_message = capture_handle
-    update = _make_telegram_update(text="/dream_restore@aion_test deadbeef", reply_to_message=None)
+    update = _make_telegram_update(
+        text="/dream_restore@aion_test deadbeef", reply_to_message=None
+    )
 
     await channel._forward_command(update, None)
 
@@ -1531,7 +1677,9 @@ def test_telegram_bus_slash_command_regex_matches_agent_loop_commands() -> None:
 @pytest.mark.asyncio
 async def test_on_help_includes_restart_command() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     update = _make_telegram_update(text="/help", chat_type="private")
@@ -1553,9 +1701,13 @@ async def test_on_help_includes_restart_command() -> None:
 
 
 @pytest.mark.asyncio
-async def test_on_start_sends_pairing_code_to_unauthorized_private_user(monkeypatch) -> None:
+async def test_on_start_sends_pairing_code_to_unauthorized_private_user(
+    monkeypatch,
+) -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["999"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["999"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1573,9 +1725,13 @@ async def test_on_start_sends_pairing_code_to_unauthorized_private_user(monkeypa
 
 
 @pytest.mark.asyncio
-async def test_on_help_sends_pairing_code_to_unauthorized_private_user(monkeypatch) -> None:
+async def test_on_help_sends_pairing_code_to_unauthorized_private_user(
+    monkeypatch,
+) -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["999"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["999"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1597,7 +1753,9 @@ async def test_on_message_pairs_unauthorized_private_user_before_side_effects(
     monkeypatch,
 ) -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["999"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["999"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -1609,7 +1767,9 @@ async def test_on_message_pairs_unauthorized_private_user_before_side_effects(
         "aion.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
     )
 
-    await channel._on_message(_make_telegram_update(text="hello", chat_type="private"), None)
+    await channel._on_message(
+        _make_telegram_update(text="hello", chat_type="private"), None
+    )
 
     assert started_typing == []
     channel._add_reaction.assert_not_awaited()
@@ -1622,13 +1782,17 @@ async def test_on_message_pairs_unauthorized_private_user_before_side_effects(
 async def test_on_message_location_content() -> None:
     """Location messages are forwarded as [location: lat, lon] content."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1644,13 +1808,17 @@ async def test_on_message_location_content() -> None:
 async def test_on_message_location_with_text() -> None:
     """Location messages with accompanying text include both in content."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], group_policy="open"),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], group_policy="open"
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -1666,6 +1834,7 @@ async def test_on_message_location_with_text() -> None:
 # ---------------------------------------------------------------------------
 # Tests for retry amplification fix (issue #3050)
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_send_text_does_not_fallback_on_network_timeout() -> None:
@@ -1693,6 +1862,7 @@ async def test_send_text_does_not_fallback_on_network_timeout() -> None:
     channel._app.bot.send_message = always_timeout
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -1730,6 +1900,7 @@ async def test_send_text_does_not_fallback_on_network_error() -> None:
     channel._app.bot.send_message = always_network_error
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -1741,9 +1912,9 @@ async def test_send_text_does_not_fallback_on_network_error() -> None:
     # _call_with_retry does NOT retry NetworkError (only TimedOut/RetryAfter),
     # so it raises after 1 attempt. The fix prevents plain-text fallback.
     # Before the fix: 1 HTML + 1 plain = 2. After the fix: 1 HTML only.
-    assert call_count == 1, (
-        f"Expected 1 call (HTML only, no plain fallback), got {call_count}"
-    )
+    assert (
+        call_count == 1
+    ), f"Expected 1 call (HTML only, no plain fallback), got {call_count}"
 
 
 @pytest.mark.asyncio
@@ -1770,6 +1941,7 @@ async def test_send_text_falls_back_on_bad_request() -> None:
     channel._app.bot.send_message = html_fails
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -1805,6 +1977,7 @@ async def test_send_text_bad_request_plain_fallback_exhausted() -> None:
     channel._app.bot.send_message = always_bad_request
 
     import aion.channels.telegram as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -1822,6 +1995,7 @@ async def test_send_text_bad_request_plain_fallback_exhausted() -> None:
 # ---------------------------------------------------------------------------
 # _markdown_to_telegram_html formatting tests
 # ---------------------------------------------------------------------------
+
 
 def test_markdown_to_html_headers_become_bold() -> None:
     from aion.channels.telegram import _markdown_to_telegram_html
@@ -1875,6 +2049,7 @@ def test_markdown_to_html_mixed_formatting() -> None:
 # _strip_md_block tests
 # ---------------------------------------------------------------------------
 
+
 def test_strip_md_block_removes_inline_formatting() -> None:
     from aion.channels.telegram import _strip_md_block
 
@@ -1909,6 +2084,7 @@ def test_strip_md_block_strips_links() -> None:
 # Streaming mid-edit uses _strip_md_block
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_send_delta_mid_stream_strips_markdown() -> None:
     """Mid-stream edits should strip markdown so users see clean text."""
@@ -1917,7 +2093,9 @@ async def test_send_delta_mid_stream_strips_markdown() -> None:
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
-    channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=42))
+    channel._app.bot.send_message = AsyncMock(
+        return_value=SimpleNamespace(message_id=42)
+    )
     channel._app.bot.edit_message_text = AsyncMock()
 
     # Initial send with markdown
@@ -1929,6 +2107,7 @@ async def test_send_delta_mid_stream_strips_markdown() -> None:
 
     # Mid-stream edit
     import time
+
     buf = channel._stream_bufs["999"]
     buf.last_edit = time.monotonic() - 10  # force edit interval
     await channel.send_delta("999", "\n### Title\n1. step")
@@ -1990,7 +2169,9 @@ def test_build_keyboard_uses_safe_callback_data_for_long_labels() -> None:
         TelegramConfig(enabled=True, token="123:abc", inline_keyboards=True),
         MessageBus(),
     )
-    long_label = "Approve and continue to the next step with the updated terms of service"
+    long_label = (
+        "Approve and continue to the next step with the updated terms of service"
+    )
     assert len(long_label.encode("utf-8")) > 64
 
     markup = channel._build_keyboard([[long_label]])
@@ -2002,7 +2183,10 @@ def test_build_keyboard_uses_safe_callback_data_for_long_labels() -> None:
 
 def test_buttons_as_text_format_preserves_rows_and_labels() -> None:
     # Canonical shape: one row per line, labels bracketed. Layout survives the fallback.
-    assert TelegramChannel._buttons_as_text([["Yes", "No"], ["Cancel"]]) == "[Yes] [No]\n[Cancel]"
+    assert (
+        TelegramChannel._buttons_as_text([["Yes", "No"], ["Cancel"]])
+        == "[Yes] [No]\n[Cancel]"
+    )
     assert TelegramChannel._buttons_as_text([["Only"]]) == "[Only]"
     assert TelegramChannel._buttons_as_text([[], ["A"]]) == "[A]"  # empty rows skipped
 
@@ -2014,7 +2198,9 @@ async def test_send_falls_back_buttons_to_inline_text_when_flag_off() -> None:
     was the pre-fallback bug — the agent got a success reply while the user
     saw a question with no options."""
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], inline_keyboards=False),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], inline_keyboards=False
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -2042,7 +2228,9 @@ async def test_send_uses_native_keyboard_when_flag_on() -> None:
     from telegram import InlineKeyboardMarkup
 
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"], inline_keyboards=True),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["*"], inline_keyboards=True
+        ),
         MessageBus(),
     )
     channel._app = _FakeApp(lambda: None)
@@ -2064,7 +2252,9 @@ async def test_send_uses_native_keyboard_when_flag_on() -> None:
 @pytest.mark.asyncio
 async def test_callback_query_ignores_unauthorized_user_before_side_effects() -> None:
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["999"], inline_keyboards=True),
+        TelegramConfig(
+            enabled=True, token="123:abc", allow_from=["999"], inline_keyboards=True
+        ),
         MessageBus(),
     )
     channel._handle_message = AsyncMock()

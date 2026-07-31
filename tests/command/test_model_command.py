@@ -52,13 +52,20 @@ def _make_loop(tmp_path) -> AgentLoop:
 
 def _ctx(loop: AgentLoop, raw: str, args: str = "") -> CommandContext:
     msg = InboundMessage(channel="cli", sender_id="user", chat_id="direct", content=raw)
-    return CommandContext(msg=msg, session=None, key=msg.session_key, raw=raw, args=args, loop=loop)
+    return CommandContext(
+        msg=msg, session=None, key=msg.session_key, raw=raw, args=args, loop=loop
+    )
 
 
 def _ctx_session(loop: AgentLoop, raw: str, args: str = "") -> CommandContext:
     msg = InboundMessage(channel="cli", sender_id="user", chat_id="direct", content=raw)
     return CommandContext(
-        msg=msg, session=MagicMock(), key=msg.session_key, raw=raw, args=args, loop=loop,
+        msg=msg,
+        session=MagicMock(),
+        key=msg.session_key,
+        raw=raw,
+        args=args,
+        loop=loop,
     )
 
 
@@ -109,7 +116,7 @@ async def test_model_command_unknown_preset_keeps_old_state(tmp_path) -> None:
     out = await cmd_model(_ctx(loop, "/model missing", args="missing"))
 
     assert "Could not switch model preset" in out.content
-    assert "\"model_preset" not in out.content
+    assert '"model_preset' not in out.content
     assert "Available presets: `default`, `fast`" in out.content
     assert loop.model_preset is None
     assert loop.model == "base-model"
@@ -137,19 +144,24 @@ async def test_model_command_registered_as_exact_and_prefix(tmp_path) -> None:
     assert out.channel == "cli"
     assert out.chat_id == "direct"
     assert out.metadata == {"render_as": "text"}
-    assert out.content == "\n".join([
-        "Switched model preset to `fast`.",
-        "- Model: `openai/gpt-4.1`",
-        "- Context window: 32768",
-        "- Max output tokens: 4096",
-    ])
+    assert out.content == "\n".join(
+        [
+            "Switched model preset to `fast`.",
+            "- Model: `openai/gpt-4.1`",
+            "- Context window: 32768",
+            "- Max output tokens: 4096",
+        ]
+    )
     assert loop.model_preset == "fast"
 
 
 def test_model_command_in_help_and_palette() -> None:
     palette = builtin_command_palette()
 
-    assert any(item["command"] == "/model" and item["arg_hint"] == "[preset]" for item in palette)
+    assert any(
+        item["command"] == "/model" and item["arg_hint"] == "[preset]"
+        for item in palette
+    )
     assert "/model [preset]" in build_help_text()
 
 
@@ -204,5 +216,7 @@ async def test_goal_command_registered_on_router(tmp_path) -> None:
 
 def test_goal_command_in_help_and_palette() -> None:
     palette = builtin_command_palette()
-    assert any(item["command"] == "/goal" and item["arg_hint"] == "<goal>" for item in palette)
+    assert any(
+        item["command"] == "/goal" and item["arg_hint"] == "<goal>" for item in palette
+    )
     assert "/goal <goal>" in build_help_text()

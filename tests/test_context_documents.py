@@ -66,6 +66,7 @@ def test_build_user_content_mixed_image_and_non_image(tmp_path: Path) -> None:
 # This simulates the _drain_pending code path.
 # ---------------------------------------------------------------------------
 
+
 def test_drain_pending_path_preserves_document_text(tmp_path: Path) -> None:
     """Simulates the _drain_pending path: a pending follow-up message
     with a document attachment must have its text extracted before being
@@ -86,7 +87,9 @@ def test_drain_pending_path_preserves_document_text(tmp_path: Path) -> None:
 
     # Step 2: _build_user_content handles only images (none left here)
     builder = _make_builder(tmp_path)
-    result = builder._build_user_content(new_content, image_only if image_only else None)
+    result = builder._build_user_content(
+        new_content, image_only if image_only else None
+    )
 
     # The document text should be present in the final content
     assert "Quarterly revenue" in result

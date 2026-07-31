@@ -91,7 +91,9 @@ def test_format_state_empty(tmp_path) -> None:
 def test_format_state_last_run_ok(tmp_path) -> None:
     tool = _make_tool(tmp_path)
     state = CronJobState(last_run_at_ms=1773673200000, last_status="ok")
-    lines = tool._format_state(state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC"))
+    lines = tool._format_state(
+        state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC")
+    )
     assert len(lines) == 1
     assert "Last run:" in lines[0]
     assert "ok" in lines[0]
@@ -99,8 +101,12 @@ def test_format_state_last_run_ok(tmp_path) -> None:
 
 def test_format_state_last_run_with_error(tmp_path) -> None:
     tool = _make_tool(tmp_path)
-    state = CronJobState(last_run_at_ms=1773673200000, last_status="error", last_error="timeout")
-    lines = tool._format_state(state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC"))
+    state = CronJobState(
+        last_run_at_ms=1773673200000, last_status="error", last_error="timeout"
+    )
+    lines = tool._format_state(
+        state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC")
+    )
     assert len(lines) == 1
     assert "error" in lines[0]
     assert "timeout" in lines[0]
@@ -109,7 +115,9 @@ def test_format_state_last_run_with_error(tmp_path) -> None:
 def test_format_state_next_run_only(tmp_path) -> None:
     tool = _make_tool(tmp_path)
     state = CronJobState(next_run_at_ms=1773684000000)
-    lines = tool._format_state(state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC"))
+    lines = tool._format_state(
+        state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC")
+    )
     assert len(lines) == 1
     assert "Next run:" in lines[0]
 
@@ -119,7 +127,9 @@ def test_format_state_both(tmp_path) -> None:
     state = CronJobState(
         last_run_at_ms=1773673200000, last_status="ok", next_run_at_ms=1773684000000
     )
-    lines = tool._format_state(state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC"))
+    lines = tool._format_state(
+        state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC")
+    )
     assert len(lines) == 2
     assert "Last run:" in lines[0]
     assert "Next run:" in lines[1]
@@ -128,7 +138,9 @@ def test_format_state_both(tmp_path) -> None:
 def test_format_state_unknown_status(tmp_path) -> None:
     tool = _make_tool(tmp_path)
     state = CronJobState(last_run_at_ms=1773673200000, last_status=None)
-    lines = tool._format_state(state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC"))
+    lines = tool._format_state(
+        state, CronSchedule(kind="cron", expr="0 9 * * *", tz="UTC")
+    )
     assert "unknown" in lines[0]
 
 
@@ -237,6 +249,7 @@ async def test_list_shows_last_run_state(tmp_path) -> None:
     assert "ok" in result
     assert "(UTC)" in result
 
+
 @pytest.mark.asyncio
 async def test_list_shows_error_message(tmp_path) -> None:
     tool = _make_tool(tmp_path)
@@ -270,12 +283,14 @@ def test_list_shows_next_run(tmp_path) -> None:
 
 def test_list_includes_protected_dream_system_job_with_memory_purpose(tmp_path) -> None:
     tool = _make_tool(tmp_path)
-    tool._cron.register_system_job(CronJob(
-        id="dream",
-        name="dream",
-        schedule=CronSchedule(kind="cron", expr="0 */2 * * *", tz="UTC"),
-        payload=CronPayload(kind="system_event"),
-    ))
+    tool._cron.register_system_job(
+        CronJob(
+            id="dream",
+            name="dream",
+            schedule=CronSchedule(kind="cron", expr="0 */2 * * *", tz="UTC"),
+            payload=CronPayload(kind="system_event"),
+        )
+    )
 
     result = tool._list_jobs()
 
@@ -286,12 +301,14 @@ def test_list_includes_protected_dream_system_job_with_memory_purpose(tmp_path) 
 
 def test_remove_protected_dream_job_returns_clear_feedback(tmp_path) -> None:
     tool = _make_tool(tmp_path)
-    tool._cron.register_system_job(CronJob(
-        id="dream",
-        name="dream",
-        schedule=CronSchedule(kind="cron", expr="0 */2 * * *", tz="UTC"),
-        payload=CronPayload(kind="system_event"),
-    ))
+    tool._cron.register_system_job(
+        CronJob(
+            id="dream",
+            name="dream",
+            schedule=CronSchedule(kind="cron", expr="0 */2 * * *", tz="UTC"),
+            payload=CronPayload(kind="system_event"),
+        )
+    )
 
     result = tool._remove_job("dream")
 
@@ -316,11 +333,15 @@ def test_add_at_job_uses_default_timezone_for_naive_datetime(tmp_path) -> None:
     tool = _make_tool_with_tz(tmp_path, "Asia/Shanghai")
     tool.set_context(RequestContext(channel="telegram", chat_id="chat-1"))
 
-    result = tool._add_job(None, "Morning reminder", None, None, None, "2026-03-25T08:00:00")
+    result = tool._add_job(
+        None, "Morning reminder", None, None, None, "2026-03-25T08:00:00"
+    )
 
     assert result.startswith("Created job")
     job = tool._cron.list_jobs()[0]
-    expected = int(datetime(2026, 3, 25, 0, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+    expected = int(
+        datetime(2026, 3, 25, 0, 0, 0, tzinfo=timezone.utc).timestamp() * 1000
+    )
     assert job.schedule.at_ms == expected
 
 
@@ -339,7 +360,9 @@ def test_add_job_can_disable_delivery(tmp_path) -> None:
     tool = _make_tool(tmp_path)
     tool.set_context(RequestContext(channel="telegram", chat_id="chat-1"))
 
-    result = tool._add_job(None, "Background refresh", 60, None, None, None, deliver=False)
+    result = tool._add_job(
+        None, "Background refresh", 60, None, None, None, deliver=False
+    )
 
     assert result.startswith("Created job")
     job = tool._cron.list_jobs()[0]
@@ -356,9 +379,9 @@ def test_cron_schema_advertises_action_specific_requirements(tmp_path) -> None:
     # reject those at the root of function parameters (#3265 regression).
     assert tool.parameters["required"] == ["action"]
     for disallowed in ("oneOf", "anyOf", "allOf", "not"):
-        assert disallowed not in tool.parameters, (
-            f"Top-level '{disallowed}' is rejected by OpenAI Codex/Responses tool schemas"
-        )
+        assert (
+            disallowed not in tool.parameters
+        ), f"Top-level '{disallowed}' is rejected by OpenAI Codex/Responses tool schemas"
     message_desc = tool.parameters["properties"]["message"]["description"]
     assert "REQUIRED" in message_desc and "action='add'" in message_desc
     job_id_desc = tool.parameters["properties"]["job_id"]["description"]
@@ -368,9 +391,13 @@ def test_cron_schema_advertises_action_specific_requirements(tmp_path) -> None:
 def test_validate_params_requires_message_only_for_add(tmp_path) -> None:
     tool = _make_tool(tmp_path)
 
-    assert "message is required when action='add'" in tool.validate_params({"action": "add"})
+    assert "message is required when action='add'" in tool.validate_params(
+        {"action": "add"}
+    )
     assert tool.validate_params({"action": "list"}) == []
-    assert "job_id is required when action='remove'" in tool.validate_params({"action": "remove"})
+    assert "job_id is required when action='remove'" in tool.validate_params(
+        {"action": "remove"}
+    )
 
 
 def test_add_job_empty_message_returns_actionable_error(tmp_path) -> None:
@@ -387,9 +414,14 @@ def test_add_job_captures_metadata_and_session_key(tmp_path) -> None:
     """CronTool stores channel metadata and session_key when adding a job."""
     tool = _make_tool(tmp_path)
     meta = {"slack": {"thread_ts": "111.222", "channel_type": "channel"}}
-    tool.set_context(RequestContext(
-        channel="slack", chat_id="C99", metadata=meta, session_key="slack:C99:111.222"
-    ))
+    tool.set_context(
+        RequestContext(
+            channel="slack",
+            chat_id="C99",
+            metadata=meta,
+            session_key="slack:C99:111.222",
+        )
+    )
 
     result = tool._add_job("test", "say hi", 60, None, None, None)
     assert "Created job" in result

@@ -162,7 +162,10 @@ def test_wrapper_normalizes_nullable_property_type_union() -> None:
 
     wrapper = MCPToolWrapper(SimpleNamespace(call_tool=None), "test", tool_def)
 
-    assert wrapper.parameters["properties"]["name"] == {"type": "string", "nullable": True}
+    assert wrapper.parameters["properties"]["name"] == {
+        "type": "string",
+        "nullable": True,
+    }
 
 
 def test_wrapper_normalizes_nullable_property_anyof() -> None:
@@ -471,14 +474,20 @@ async def test_connect_mcp_servers_logs_stdio_pollution_hint(
 
     @asynccontextmanager
     async def _broken_stdio_client(_params: object):
-        raise RuntimeError("Parse error: Unexpected token 'INFO' before JSON-RPC headers")
+        raise RuntimeError(
+            "Parse error: Unexpected token 'INFO' before JSON-RPC headers"
+        )
         yield  # pragma: no cover
 
-    monkeypatch.setattr(sys.modules["mcp.client.stdio"], "stdio_client", _broken_stdio_client)
+    monkeypatch.setattr(
+        sys.modules["mcp.client.stdio"], "stdio_client", _broken_stdio_client
+    )
     monkeypatch.setattr("aion.agent.tools.mcp.logger.exception", _error)
 
     registry = ToolRegistry()
-    stacks = await connect_mcp_servers({"gh": MCPServerConfig(command="github-mcp")}, registry)
+    stacks = await connect_mcp_servers(
+        {"gh": MCPServerConfig(command="github-mcp")}, registry
+    )
 
     assert stacks == {}
     assert messages
@@ -558,11 +567,15 @@ async def test_connect_mcp_servers_http_clients_reject_unsafe_redirect_targets(
                 headers={"Location": "http://127.0.0.1/private"},
                 request=request,
             )
-        raise AssertionError("unsafe redirect target should be blocked before transport")
+        raise AssertionError(
+            "unsafe redirect target should be blocked before transport"
+        )
 
     original_async_client = httpx.AsyncClient
 
-    def _async_client_with_mock_transport(*args: object, **kwargs: object) -> httpx.AsyncClient:
+    def _async_client_with_mock_transport(
+        *args: object, **kwargs: object
+    ) -> httpx.AsyncClient:
         kwargs.setdefault("transport", httpx.MockTransport(_handler))
         return original_async_client(*args, **kwargs)
 
@@ -628,7 +641,9 @@ async def test_connect_mcp_servers_one_failure_does_not_block_others(
         yield params.command, object()
 
     monkeypatch.setattr(sys.modules["mcp"], "ClientSession", _SelectiveClientSession)
-    monkeypatch.setattr(sys.modules["mcp.client.stdio"], "stdio_client", _selective_stdio_client)
+    monkeypatch.setattr(
+        sys.modules["mcp.client.stdio"], "stdio_client", _selective_stdio_client
+    )
 
     registry = ToolRegistry()
     stacks = await connect_mcp_servers(
@@ -667,7 +682,9 @@ async def test_connect_mcp_servers_wraps_windows_stdio_launchers(
         lambda command, path=None: r"C:\Program Files\nodejs\npx.cmd",
     )
     monkeypatch.setenv("COMSPEC", r"C:\Windows\System32\cmd.exe")
-    monkeypatch.setattr(sys.modules["mcp.client.stdio"], "stdio_client", _capturing_stdio_client)
+    monkeypatch.setattr(
+        sys.modules["mcp.client.stdio"], "stdio_client", _capturing_stdio_client
+    )
 
     registry = ToolRegistry()
     stacks = await connect_mcp_servers(
@@ -700,7 +717,9 @@ async def test_connect_mcp_servers_passes_stdio_cwd(
         captured["cwd"] = params.cwd
         yield object(), object()
 
-    monkeypatch.setattr(sys.modules["mcp.client.stdio"], "stdio_client", _capturing_stdio_client)
+    monkeypatch.setattr(
+        sys.modules["mcp.client.stdio"], "stdio_client", _capturing_stdio_client
+    )
 
     registry = ToolRegistry()
     stacks = await connect_mcp_servers(
@@ -726,8 +745,12 @@ def _make_resource_def(
     return SimpleNamespace(name=name, uri=uri, description=description)
 
 
-def _make_resource_wrapper(session: object, *, timeout: float = 0.1) -> MCPResourceWrapper:
-    return MCPResourceWrapper(session, "srv", _make_resource_def(), resource_timeout=timeout)
+def _make_resource_wrapper(
+    session: object, *, timeout: float = 0.1
+) -> MCPResourceWrapper:
+    return MCPResourceWrapper(
+        session, "srv", _make_resource_def(), resource_timeout=timeout
+    )
 
 
 def test_resource_wrapper_properties() -> None:
@@ -745,7 +768,10 @@ async def test_resource_wrapper_execute_returns_text() -> None:
     async def read_resource(uri: str) -> object:
         assert uri == "file:///tmp/data.txt"
         return SimpleNamespace(
-            contents=[_FakeTextResourceContents("line1"), _FakeTextResourceContents("line2")]
+            contents=[
+                _FakeTextResourceContents("line1"),
+                _FakeTextResourceContents("line2"),
+            ]
         )
 
     wrapper = _make_resource_wrapper(SimpleNamespace(read_resource=read_resource))
@@ -769,7 +795,9 @@ async def test_resource_wrapper_execute_handles_timeout() -> None:
         await asyncio.sleep(1)
         return SimpleNamespace(contents=[])
 
-    wrapper = _make_resource_wrapper(SimpleNamespace(read_resource=read_resource), timeout=0.01)
+    wrapper = _make_resource_wrapper(
+        SimpleNamespace(read_resource=read_resource), timeout=0.01
+    )
     result = await wrapper.execute()
     assert result == "(MCP resource read timed out after 0.01s)"
 
@@ -804,7 +832,9 @@ def _make_prompt_wrapper(session: object, *, timeout: float = 0.1) -> MCPPromptW
 def test_prompt_wrapper_properties() -> None:
     arg1 = SimpleNamespace(name="topic", required=True)
     arg2 = SimpleNamespace(name="style", required=False)
-    wrapper = MCPPromptWrapper(None, "myserver", _make_prompt_def(arguments=[arg1, arg2]))
+    wrapper = MCPPromptWrapper(
+        None, "myserver", _make_prompt_def(arguments=[arg1, arg2])
+    )
     assert wrapper.name == "mcp_myserver_prompt_myprompt"
     assert "[MCP Prompt]" in wrapper.description
     assert "A test prompt" in wrapper.description
@@ -821,7 +851,9 @@ def test_prompt_wrapper_no_arguments() -> None:
 
 
 def test_prompt_wrapper_preserves_argument_descriptions() -> None:
-    arg = SimpleNamespace(name="topic", required=True, description="The subject to discuss")
+    arg = SimpleNamespace(
+        name="topic", required=True, description="The subject to discuss"
+    )
     wrapper = MCPPromptWrapper(None, "srv", _make_prompt_def(arguments=[arg]))
     assert wrapper.parameters["properties"]["topic"] == {
         "type": "string",
@@ -959,7 +991,10 @@ async def test_connect_registers_resources_and_prompts(
 
 
 def test_sanitize_name_replaces_spaces() -> None:
-    assert _sanitize_name("PostgreSQL System Information") == "PostgreSQL_System_Information"
+    assert (
+        _sanitize_name("PostgreSQL System Information")
+        == "PostgreSQL_System_Information"
+    )
 
 
 def test_sanitize_name_replaces_special_characters() -> None:

@@ -26,7 +26,9 @@ def test_saves_png_with_correct_extension(tmp_path) -> None:
 
 
 def test_saves_data_url_with_mime_parameters(tmp_path) -> None:
-    result = save_base64_data_url(_data_url(b"voice", mime="audio/webm;codecs=opus"), tmp_path)
+    result = save_base64_data_url(
+        _data_url(b"voice", mime="audio/webm;codecs=opus"), tmp_path
+    )
     assert result is not None
     assert result.endswith(".webm")
     assert (tmp_path / result.split("/")[-1]).read_bytes() == b"voice"
@@ -57,7 +59,10 @@ def test_returns_none_for_malformed_data_url(tmp_path) -> None:
 def test_returns_none_for_broken_base64(tmp_path) -> None:
     # Python's b64decode strips non-alphabet chars by default, so we need a
     # payload whose alphabet-filtered length breaks padding.
-    assert save_base64_data_url("data:image/png;base64,not-valid-base64!!!", tmp_path) is None
+    assert (
+        save_base64_data_url("data:image/png;base64,not-valid-base64!!!", tmp_path)
+        is None
+    )
 
 
 def test_unknown_mime_falls_back_to_bin(tmp_path) -> None:

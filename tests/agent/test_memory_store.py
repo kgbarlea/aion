@@ -183,7 +183,9 @@ class TestHistoryWithCursor:
         cursor = store.append_history("new event")
         assert cursor == 1
 
-    def test_append_history_allocates_unique_cursors_under_concurrent_writes(self, store):
+    def test_append_history_allocates_unique_cursors_under_concurrent_writes(
+        self, store
+    ):
         """Regression: concurrent appends must not allocate duplicate cursors."""
         import threading
 
@@ -254,7 +256,7 @@ class TestHistoryWithCursor:
         def failing_replace(*args, **kwargs):
             raise RuntimeError("Simulated failure")
 
-        monkeypatch.setattr('os.replace', failing_replace)
+        monkeypatch.setattr("os.replace", failing_replace)
 
         with pytest.raises(RuntimeError):
             store._write_entries(entries)
@@ -385,7 +387,9 @@ class TestLegacyHistoryMigration:
         assert store.read_file(store._cursor_file).strip() == "3"
         assert store.read_file(store._dream_cursor_file).strip() == "3"
         assert not legacy_file.exists()
-        assert (memory_dir / "HISTORY.md.bak").read_text(encoding="utf-8") == legacy_content
+        assert (memory_dir / "HISTORY.md.bak").read_text(
+            encoding="utf-8"
+        ) == legacy_content
 
     def test_migrates_consecutive_entries_without_blank_lines(self, tmp_path):
         memory_dir = tmp_path / "memory"
@@ -408,7 +412,9 @@ class TestLegacyHistoryMigration:
             "Third event.",
         ]
 
-    def test_raw_archive_stays_single_entry_while_following_events_split(self, tmp_path):
+    def test_raw_archive_stays_single_entry_while_following_events_split(
+        self, tmp_path
+    ):
         memory_dir = tmp_path / "memory"
         memory_dir.mkdir()
         legacy_file = memory_dir / "HISTORY.md"
@@ -432,9 +438,7 @@ class TestLegacyHistoryMigration:
         memory_dir = tmp_path / "memory"
         memory_dir.mkdir()
         legacy_file = memory_dir / "HISTORY.md"
-        legacy_content = (
-            "[2026-03-25–2026-04-02] Multi-day summary.\n[2026-03-26/27] Cross-day summary.\n"
-        )
+        legacy_content = "[2026-03-25–2026-04-02] Multi-day summary.\n[2026-03-26/27] Cross-day summary.\n"
         legacy_file.write_text(legacy_content, encoding="utf-8")
 
         store = MemoryStore(tmp_path)
@@ -491,7 +495,9 @@ class TestLegacyHistoryMigration:
         memory_dir = tmp_path / "memory"
         memory_dir.mkdir()
         legacy_file = memory_dir / "HISTORY.md"
-        legacy_file.write_bytes(b"[2026-04-01 10:00] Broken \xff data still needs migration.\n\n")
+        legacy_file.write_bytes(
+            b"[2026-04-01 10:00] Broken \xff data still needs migration.\n\n"
+        )
 
         store = MemoryStore(tmp_path)
 

@@ -15,7 +15,9 @@ def test_session_extra_returns_cli_apps_only_when_present() -> None:
 
 def test_cli_app_mentions_inject_runtime_metadata(tmp_path, monkeypatch):
     data_dir = tmp_path / "data"
-    monkeypatch.setattr("aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir)
+    monkeypatch.setattr(
+        "aion.apps.cli.service.get_runtime_subdir", lambda _name: data_dir
+    )
     manager = CliAppManager(workspace=tmp_path)
     manager._save_installed(
         {
@@ -31,7 +33,9 @@ def test_cli_app_mentions_inject_runtime_metadata(tmp_path, monkeypatch):
     )
 
     lines = runtime_lines(
-        SimpleNamespace(content="please use @zoom tonight; ignore @krita?", metadata={}),
+        SimpleNamespace(
+            content="please use @zoom tonight; ignore @krita?", metadata={}
+        ),
         tmp_path,
     )
 
@@ -47,11 +51,13 @@ def test_structured_cli_app_attachment_injects_runtime_metadata(tmp_path):
         SimpleNamespace(
             content="please use @zoom tonight",
             metadata={
-                "cli_apps": [{
-                    "name": "zoom",
-                    "entry_point": "cli-anything-zoom",
-                    "display_name": "Zoom",
-                }],
+                "cli_apps": [
+                    {
+                        "name": "zoom",
+                        "entry_point": "cli-anything-zoom",
+                        "display_name": "Zoom",
+                    }
+                ],
             },
         ),
         tmp_path,

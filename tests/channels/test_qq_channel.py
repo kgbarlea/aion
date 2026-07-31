@@ -8,6 +8,7 @@ import pytest
 # Check optional QQ dependencies before running tests
 try:
     from aion.channels import qq
+
     QQ_AVAILABLE = getattr(qq, "QQ_AVAILABLE", False)
 except ImportError:
     QQ_AVAILABLE = False
@@ -41,7 +42,9 @@ class _FakeClient:
 
 @pytest.mark.asyncio
 async def test_on_group_message_routes_to_group_chat_id() -> None:
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus()
+    )
 
     data = SimpleNamespace(
         id="msg1",
@@ -60,7 +63,9 @@ async def test_on_group_message_routes_to_group_chat_id() -> None:
 
 @pytest.mark.asyncio
 async def test_on_c2c_message_passes_is_dm_true_to_base_handler() -> None:
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus()
+    )
     channel._handle_message = AsyncMock()
 
     data = SimpleNamespace(
@@ -82,7 +87,9 @@ async def test_on_c2c_message_passes_is_dm_true_to_base_handler() -> None:
 
 @pytest.mark.asyncio
 async def test_on_group_message_passes_is_dm_false_to_base_handler() -> None:
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["user1"]), MessageBus()
+    )
     channel._handle_message = AsyncMock()
 
     data = SimpleNamespace(
@@ -105,7 +112,9 @@ async def test_on_group_message_passes_is_dm_false_to_base_handler() -> None:
 
 @pytest.mark.asyncio
 async def test_send_group_message_uses_plain_text_group_api_with_msg_seq() -> None:
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
     channel._chat_type_cache["group123"] = "group"
 
@@ -132,7 +141,9 @@ async def test_send_group_message_uses_plain_text_group_api_with_msg_seq() -> No
 
 @pytest.mark.asyncio
 async def test_send_c2c_message_uses_plain_text_c2c_api_with_msg_seq() -> None:
-    channel = QQChannel(QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus())
+    channel = QQChannel(
+        QQConfig(app_id="app", secret="secret", allow_from=["*"]), MessageBus()
+    )
     channel._client = _FakeClient()
 
     await channel.send(
@@ -159,7 +170,9 @@ async def test_send_c2c_message_uses_plain_text_c2c_api_with_msg_seq() -> None:
 @pytest.mark.asyncio
 async def test_send_group_message_uses_markdown_when_configured() -> None:
     channel = QQChannel(
-        QQConfig(app_id="app", secret="secret", allow_from=["*"], msg_format="markdown"),
+        QQConfig(
+            app_id="app", secret="secret", allow_from=["*"], msg_format="markdown"
+        ),
         MessageBus(),
     )
     channel._client = _FakeClient()
@@ -224,7 +237,10 @@ async def test_read_media_bytes_missing_file() -> None:
 # Tests for _send_media exception handling
 # -------------------------------------------------------
 
-def _make_channel_with_local_file(suffix: str = ".png", content: bytes = b"\x89PNG\r\n"):
+
+def _make_channel_with_local_file(
+    suffix: str = ".png", content: bytes = b"\x89PNG\r\n"
+):
     """Create a QQChannel with a fake client and a temp file for media."""
     channel = QQChannel(
         QQConfig(app_id="app", secret="secret", allow_from=["*"]),
@@ -265,6 +281,7 @@ async def test_send_media_client_connector_error_propagates() -> None:
     channel, tmp_path = _make_channel_with_local_file()
 
     from aiohttp.client_reqrep import ConnectionKey
+
     conn_key = ConnectionKey("api.qq.com", 443, True, None, None, None, None)
     connector_error = aiohttp.ClientConnectorError(
         connection_key=conn_key,
@@ -368,7 +385,8 @@ async def test_send_media_value_error_returns_false() -> None:
 async def test_send_media_timeout_error_propagates() -> None:
     """asyncio.TimeoutError inherits from Exception but not ClientError/OSError.
     However, aiohttp.ServerTimeoutError IS a ClientError subclass, so that propagates.
-    For a plain TimeoutError (which is also OSError in Python 3.11+), it should propagate."""
+    For a plain TimeoutError (which is also OSError in Python 3.11+), it should propagate.
+    """
     channel, tmp_path = _make_channel_with_local_file()
 
     channel._client.api._http = SimpleNamespace()

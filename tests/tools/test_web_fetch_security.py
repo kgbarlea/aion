@@ -42,8 +42,10 @@ async def test_web_fetch_blocks_private_ip():
 @pytest.mark.asyncio
 async def test_web_fetch_blocks_localhost():
     tool = WebFetchTool()
+
     def _resolve_localhost(hostname, port, family=0, type_=0):
         return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", ("127.0.0.1", 0))]
+
     with patch("aion.security.network.socket.getaddrinfo", _resolve_localhost):
         result = await tool.execute(url="http://localhost/admin")
     data = json.loads(result)
@@ -73,8 +75,9 @@ async def test_web_fetch_result_contains_untrusted_flag():
     """When fetch succeeds, result JSON must include untrusted=True and the banner."""
     tool = WebFetchTool()
 
-    fake_html = "<html><head><title>Test</title></head><body><p>Hello world</p></body></html>"
-
+    fake_html = (
+        "<html><head><title>Test</title></head><body><p>Hello world</p></body></html>"
+    )
 
     class FakeResponse:
         status_code = 200
@@ -82,14 +85,20 @@ async def test_web_fetch_result_contains_untrusted_flag():
         text = fake_html
         headers = {"content-type": "text/html"}
         is_redirect = False
-        def raise_for_status(self): pass
-        def json(self): return {}
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {}
 
     async def _fake_get(self, url, **kwargs):
         return FakeResponse()
 
-    with patch("aion.security.network.socket.getaddrinfo", _fake_resolve_public), \
-         patch("httpx.AsyncClient.get", _fake_get):
+    with (
+        patch("aion.security.network.socket.getaddrinfo", _fake_resolve_public),
+        patch("httpx.AsyncClient.get", _fake_get),
+    ):
         result = await tool.execute(url="https://example.com/page")
 
     data = json.loads(result)
@@ -151,7 +160,9 @@ async def test_web_fetch_can_skip_jina_and_use_custom_user_agent(monkeypatch):
             return FakeResponse()
 
     monkeypatch.setattr(tool, "_fetch_jina", _fail_jina)
-    monkeypatch.setattr(tool, "_extract_readable_html", lambda html, mode: "Hello world")
+    monkeypatch.setattr(
+        tool, "_extract_readable_html", lambda html, mode: "Hello world"
+    )
     monkeypatch.setattr("aion.agent.tools.web.httpx.AsyncClient", FakeClient)
 
     with patch("aion.security.network.socket.getaddrinfo", _fake_resolve_public):
@@ -198,7 +209,9 @@ async def test_web_fetch_falls_back_when_readability_dependency_is_missing(monke
     monkeypatch.setattr("aion.agent.tools.web.httpx.AsyncClient", FakeClient)
 
     with patch("aion.security.network.socket.getaddrinfo", _fake_resolve_public):
-        result = await tool._fetch_readability("https://example.com/page", "markdown", 5000)
+        result = await tool._fetch_readability(
+            "https://example.com/page", "markdown", 5000
+        )
 
     data = json.loads(result)
     assert data["extractor"] == "html"
@@ -207,7 +220,9 @@ async def test_web_fetch_falls_back_when_readability_dependency_is_missing(monke
 
 
 @pytest.mark.asyncio
-async def test_web_fetch_blocks_private_redirect_before_readability_request(monkeypatch):
+async def test_web_fetch_blocks_private_redirect_before_readability_request(
+    monkeypatch,
+):
     tool = WebFetchTool(config=WebFetchConfig(use_jina_reader=False))
     requested: list[str] = []
 

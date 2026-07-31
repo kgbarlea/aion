@@ -1,4 +1,5 @@
 """Tests for Feishu message reply (quote) feature."""
+
 import asyncio
 import json
 from pathlib import Path
@@ -10,12 +11,15 @@ import pytest
 # Check optional Feishu dependencies before running tests
 try:
     from aion.channels import feishu
+
     FEISHU_AVAILABLE = getattr(feishu, "FEISHU_AVAILABLE", False)
 except ImportError:
     FEISHU_AVAILABLE = False
 
 if not FEISHU_AVAILABLE:
-    pytest.skip("Feishu dependencies not installed (lark-oapi)", allow_module_level=True)
+    pytest.skip(
+        "Feishu dependencies not installed (lark-oapi)", allow_module_level=True
+    )
 
 from aion.bus.events import OutboundMessage
 from aion.bus.queue import MessageBus
@@ -24,6 +28,7 @@ from aion.channels.feishu import FeishuChannel, FeishuConfig
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_feishu_channel(
     reply_to_message: bool = False,
@@ -92,6 +97,7 @@ def _make_get_message_response(text: str, msg_type: str = "text", success: bool 
 # Config tests
 # ---------------------------------------------------------------------------
 
+
 def test_feishu_config_reply_to_message_defaults_false() -> None:
     assert FeishuConfig().reply_to_message is False
 
@@ -119,9 +125,12 @@ def test_feishu_config_topic_isolation_accepts_camel_case() -> None:
 # _get_message_content_sync tests
 # ---------------------------------------------------------------------------
 
+
 def test_get_message_content_sync_returns_reply_prefix() -> None:
     channel = _make_feishu_channel()
-    channel._client.im.v1.message.get.return_value = _make_get_message_response("what time is it?")
+    channel._client.im.v1.message.get.return_value = _make_get_message_response(
+        "what time is it?"
+    )
 
     result = channel._get_message_content_sync("om_parent")
 
@@ -131,7 +140,9 @@ def test_get_message_content_sync_returns_reply_prefix() -> None:
 def test_get_message_content_sync_truncates_long_text() -> None:
     channel = _make_feishu_channel()
     long_text = "x" * (FeishuChannel._REPLY_CONTEXT_MAX_LEN + 50)
-    channel._client.im.v1.message.get.return_value = _make_get_message_response(long_text)
+    channel._client.im.v1.message.get.return_value = _make_get_message_response(
+        long_text
+    )
 
     result = channel._get_message_content_sync("om_parent")
 
@@ -181,6 +192,7 @@ def test_get_message_content_sync_returns_none_when_empty_text() -> None:
 # ---------------------------------------------------------------------------
 # _reply_message_sync tests
 # ---------------------------------------------------------------------------
+
 
 def test_reply_message_sync_returns_true_on_success() -> None:
     channel = _make_feishu_channel()
@@ -235,11 +247,14 @@ async def test_send_uses_expected_feishu_msg_type_for_uploaded_files(
 
     send_calls: list[tuple[str, str, str, str]] = []
 
-    def _record_send(receive_id_type: str, receive_id: str, msg_type: str, content: str) -> None:
+    def _record_send(
+        receive_id_type: str, receive_id: str, msg_type: str, content: str
+    ) -> None:
         send_calls.append((receive_id_type, receive_id, msg_type, content))
 
-    with patch.object(channel, "_upload_file_sync", return_value="file-key"), patch.object(
-        channel, "_send_message_sync", side_effect=_record_send
+    with (
+        patch.object(channel, "_upload_file_sync", return_value="file-key"),
+        patch.object(channel, "_send_message_sync", side_effect=_record_send),
     ):
         await channel.send(
             OutboundMessage(
@@ -263,6 +278,7 @@ async def test_send_uses_expected_feishu_msg_type_for_uploaded_files(
 # send() — reply routing tests
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_send_uses_reply_api_when_configured() -> None:
     channel = _make_feishu_channel(reply_to_message=True)
@@ -271,12 +287,14 @@ async def test_send_uses_reply_api_when_configured() -> None:
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001"},
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     channel._client.im.v1.message.create.assert_not_called()
@@ -290,12 +308,14 @@ async def test_send_uses_create_api_when_reply_disabled() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001"},
+        )
+    )
 
     channel._client.im.v1.message.create.assert_called_once()
     channel._client.im.v1.message.reply.assert_not_called()
@@ -309,12 +329,14 @@ async def test_send_uses_create_api_when_no_message_id() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={},
+        )
+    )
 
     channel._client.im.v1.message.create.assert_called_once()
     channel._client.im.v1.message.reply.assert_not_called()
@@ -328,12 +350,14 @@ async def test_send_skips_reply_for_progress_messages() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="thinking...",
-        metadata={"message_id": "om_001", "_progress": True},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="thinking...",
+            metadata={"message_id": "om_001", "_progress": True},
+        )
+    )
 
     channel._client.im.v1.message.create.assert_called_once()
     channel._client.im.v1.message.reply.assert_not_called()
@@ -354,12 +378,14 @@ async def test_send_fallback_to_create_when_reply_fails() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001"},
+        )
+    )
 
     # reply attempted first, then falls back to create
     channel._client.im.v1.message.reply.assert_called_once()
@@ -367,7 +393,9 @@ async def test_send_fallback_to_create_when_reply_fails() -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_multiple_messages_all_use_reply_when_in_topic(tmp_path: Path) -> None:
+async def test_send_multiple_messages_all_use_reply_when_in_topic(
+    tmp_path: Path,
+) -> None:
     """When in a topic (has thread_id), all messages use reply API to stay in topic."""
     channel = _make_feishu_channel(reply_to_message=False)
 
@@ -387,21 +415,25 @@ async def test_send_multiple_messages_all_use_reply_when_in_topic(tmp_path: Path
         create_calls.append((args, kwargs))
         return "msg_id"
 
-    with patch.object(channel, "_upload_file_sync", return_value="file-key"), \
-         patch.object(channel, "_upload_image_sync", return_value="image-key"), \
-         patch.object(channel, "_reply_message_sync", side_effect=_mock_reply), \
-         patch.object(channel, "_send_message_sync", side_effect=_mock_create):
-        await channel.send(OutboundMessage(
-            channel="feishu",
-            chat_id="oc_abc",
-            content="hello",
-            media=[str(file1), str(file2)],
-            metadata={
-                "message_id": "om_001",
-                "thread_id": "om_thread",
-                "chat_type": "group",
-            },
-        ))
+    with (
+        patch.object(channel, "_upload_file_sync", return_value="file-key"),
+        patch.object(channel, "_upload_image_sync", return_value="image-key"),
+        patch.object(channel, "_reply_message_sync", side_effect=_mock_reply),
+        patch.object(channel, "_send_message_sync", side_effect=_mock_create),
+    ):
+        await channel.send(
+            OutboundMessage(
+                channel="feishu",
+                chat_id="oc_abc",
+                content="hello",
+                media=[str(file1), str(file2)],
+                metadata={
+                    "message_id": "om_001",
+                    "thread_id": "om_thread",
+                    "chat_type": "group",
+                },
+            )
+        )
 
     # All 3 sends (text + 2 images) should use reply
     assert len(reply_calls) == 3
@@ -409,7 +441,9 @@ async def test_send_multiple_messages_all_use_reply_when_in_topic(tmp_path: Path
 
 
 @pytest.mark.asyncio
-async def test_send_multiple_messages_only_first_uses_reply_when_reply_to_message(tmp_path: Path) -> None:
+async def test_send_multiple_messages_only_first_uses_reply_when_reply_to_message(
+    tmp_path: Path,
+) -> None:
     """When reply_to_message is enabled but not in topic, only first message uses reply."""
     channel = _make_feishu_channel(reply_to_message=True)
 
@@ -429,20 +463,24 @@ async def test_send_multiple_messages_only_first_uses_reply_when_reply_to_messag
         create_calls.append((args, kwargs))
         return "msg_id"
 
-    with patch.object(channel, "_upload_file_sync", return_value="file-key"), \
-         patch.object(channel, "_upload_image_sync", return_value="image-key"), \
-         patch.object(channel, "_reply_message_sync", side_effect=_mock_reply), \
-         patch.object(channel, "_send_message_sync", side_effect=_mock_create):
-        await channel.send(OutboundMessage(
-            channel="feishu",
-            chat_id="oc_abc",
-            content="hello",
-            media=[str(file1), str(file2)],
-            metadata={
-                "message_id": "om_001",
-                "chat_type": "group",
-            },
-        ))
+    with (
+        patch.object(channel, "_upload_file_sync", return_value="file-key"),
+        patch.object(channel, "_upload_image_sync", return_value="image-key"),
+        patch.object(channel, "_reply_message_sync", side_effect=_mock_reply),
+        patch.object(channel, "_send_message_sync", side_effect=_mock_create),
+    ):
+        await channel.send(
+            OutboundMessage(
+                channel="feishu",
+                chat_id="oc_abc",
+                content="hello",
+                media=[str(file1), str(file2)],
+                metadata={
+                    "message_id": "om_001",
+                    "chat_type": "group",
+                },
+            )
+        )
 
     # Only first send uses reply, rest use create
     assert len(reply_calls) == 1
@@ -452,6 +490,7 @@ async def test_send_multiple_messages_only_first_uses_reply_when_reply_to_messag
 # ---------------------------------------------------------------------------
 # _on_message — parent_id / root_id metadata tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_on_message_captures_parent_and_root_id_in_metadata() -> None:
@@ -506,7 +545,9 @@ async def test_on_message_parent_and_root_id_none_when_absent() -> None:
 async def test_on_message_prepends_reply_context_when_parent_id_present() -> None:
     channel = _make_feishu_channel()
     channel._processed_message_ids.clear()
-    channel._client.im.v1.message.get.return_value = _make_get_message_response("original question")
+    channel._client.im.v1.message.get.return_value = _make_get_message_response(
+        "original question"
+    )
 
     captured = []
 
@@ -629,7 +670,10 @@ async def test_on_message_audio_publishes_downloaded_path_and_transcription() ->
 
     channel.bus.publish_inbound = capture
     channel._download_and_save_media = AsyncMock(
-        return_value=(r"C:\\Users\\dodre\\.aion\\media\\feishu\\voice.ogg", "[audio: voice.ogg]")
+        return_value=(
+            r"C:\\Users\\dodre\\.aion\\media\\feishu\\voice.ogg",
+            "[audio: voice.ogg]",
+        )
     )
     channel.transcribe_audio = AsyncMock(return_value="hello from voice")
     channel._add_reaction = AsyncMock(return_value=None)
@@ -644,14 +688,18 @@ async def test_on_message_audio_publishes_downloaded_path_and_transcription() ->
     channel._download_and_save_media.assert_awaited_once_with(
         "audio", {"file_key": "audio_key", "duration": 1000}, "om_audio"
     )
-    channel.transcribe_audio.assert_awaited_once_with(r"C:\\Users\\dodre\\.aion\\media\\feishu\\voice.ogg")
+    channel.transcribe_audio.assert_awaited_once_with(
+        r"C:\\Users\\dodre\\.aion\\media\\feishu\\voice.ogg"
+    )
     assert len(captured) == 1
     assert captured[0].media == [r"C:\\Users\\dodre\\.aion\\media\\feishu\\voice.ogg"]
     assert captured[0].content == "[transcription: hello from voice]"
 
 
 @pytest.mark.asyncio
-async def test_download_and_save_media_returns_absolute_path_in_content(monkeypatch, tmp_path) -> None:
+async def test_download_and_save_media_returns_absolute_path_in_content(
+    monkeypatch, tmp_path
+) -> None:
     channel = _make_feishu_channel()
     monkeypatch.setattr(feishu, "get_media_dir", lambda _channel: tmp_path)
     channel._download_file_sync = MagicMock(return_value=(b"voice-bytes", None))
@@ -768,12 +816,14 @@ async def test_reply_uses_reply_in_thread_when_enabled() -> None:
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001"},
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     call_args = channel._client.im.v1.message.reply.call_args
@@ -790,11 +840,13 @@ async def test_reply_without_reply_in_thread_when_disabled() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+        )
+    )
 
     # No message_id in metadata → no reply attempt, direct create
     channel._client.im.v1.message.create.assert_called_once()
@@ -809,16 +861,18 @@ async def test_topic_reply_does_not_force_reply_in_thread_when_disabled() -> Non
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={
-            "message_id": "om_child456",
-            "chat_type": "group",
-            "thread_id": "om_root123",
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={
+                "message_id": "om_child456",
+                "chat_type": "group",
+                "thread_id": "om_root123",
+            },
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     call_args = channel._client.im.v1.message.reply.call_args
@@ -841,12 +895,14 @@ async def test_reply_keeps_fallback_when_reply_fails() -> None:
     create_resp.success.return_value = True
     channel._client.im.v1.message.create.return_value = create_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001"},
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called()
     channel._client.im.v1.message.create.assert_called()
@@ -861,12 +917,14 @@ async def test_reply_no_reply_in_thread_for_p2p_chat() -> None:
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",  # p2p chats also use oc_ prefix
-        content="hello",
-        metadata={"message_id": "om_001", "chat_type": "p2p"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",  # p2p chats also use oc_ prefix
+            content="hello",
+            metadata={"message_id": "om_001", "chat_type": "p2p"},
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     call_args = channel._client.im.v1.message.reply.call_args
@@ -883,12 +941,14 @@ async def test_reply_uses_reply_in_thread_for_group_chat() -> None:
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={"message_id": "om_001", "chat_type": "group"},
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={"message_id": "om_001", "chat_type": "group"},
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     call_args = channel._client.im.v1.message.reply.call_args
@@ -908,16 +968,18 @@ async def test_reply_targets_message_id_when_in_topic() -> None:
     reply_resp.success.return_value = True
     channel._client.im.v1.message.reply.return_value = reply_resp
 
-    await channel.send(OutboundMessage(
-        channel="feishu",
-        chat_id="oc_abc",
-        content="hello",
-        metadata={
-            "message_id": "om_child456",
-            "chat_type": "group",
-            "root_id": "om_root123",
-        },
-    ))
+    await channel.send(
+        OutboundMessage(
+            channel="feishu",
+            chat_id="oc_abc",
+            content="hello",
+            metadata={
+                "message_id": "om_child456",
+                "chat_type": "group",
+                "root_id": "om_root123",
+            },
+        )
+    )
 
     channel._client.im.v1.message.reply.assert_called_once()
     call_args = channel._client.im.v1.message.reply.call_args
@@ -960,6 +1022,7 @@ def test_on_background_task_done_removes_from_set() -> None:
     channel = _make_feishu_channel()
     loop = asyncio.new_event_loop()
     try:
+
         async def _fail():
             raise RuntimeError("test failure")
 
@@ -977,12 +1040,16 @@ def test_on_background_task_done_removes_from_set() -> None:
 
 
 @pytest.mark.asyncio
-async def test_on_message_unauthorized_dm_sends_pairing_code_without_side_effects() -> None:
+async def test_on_message_unauthorized_dm_sends_pairing_code_without_side_effects() -> (
+    None
+):
     """Unauthorized DM sender gets a pairing code but no media side effects."""
     channel = _make_feishu_channel(group_policy="open")
     channel.config.allow_from = ["ou_allowed"]
     channel._add_reaction = AsyncMock()
-    channel._download_and_save_media = AsyncMock(return_value=("/tmp/audio.ogg", "[audio]"))
+    channel._download_and_save_media = AsyncMock(
+        return_value=("/tmp/audio.ogg", "[audio]")
+    )
     channel.transcribe_audio = AsyncMock(return_value="transcript")
     channel._handle_message = AsyncMock()
 
@@ -1007,7 +1074,9 @@ async def test_on_message_unauthorized_group_ignored_before_side_effects() -> No
     channel = _make_feishu_channel(group_policy="open")
     channel.config.allow_from = ["ou_allowed"]
     channel._add_reaction = AsyncMock()
-    channel._download_and_save_media = AsyncMock(return_value=("/tmp/audio.ogg", "[audio]"))
+    channel._download_and_save_media = AsyncMock(
+        return_value=("/tmp/audio.ogg", "[audio]")
+    )
     channel.transcribe_audio = AsyncMock(return_value="transcript")
     channel._handle_message = AsyncMock()
 

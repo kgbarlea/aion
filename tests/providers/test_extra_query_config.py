@@ -54,7 +54,9 @@ class TestExtraQueryBuildClient:
             provider._build_client()
 
         assert provider._client is mock_client
-        assert mock_async_openai.call_args.kwargs["default_query"] == {"api-version": "v1"}
+        assert mock_async_openai.call_args.kwargs["default_query"] == {
+            "api-version": "v1"
+        }
 
     def test_build_client_passes_no_default_query_when_empty(self) -> None:
         mock_client = MagicMock()

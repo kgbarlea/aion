@@ -127,7 +127,9 @@ async def test_send_uses_thread_for_channel_messages() -> None:
             chat_id="C123",
             content="hello",
             media=["/tmp/demo.txt"],
-            metadata={"slack": {"thread_ts": "1700000000.000100", "channel_type": "channel"}},
+            metadata={
+                "slack": {"thread_ts": "1700000000.000100", "channel_type": "channel"}
+            },
         )
     )
 
@@ -206,7 +208,10 @@ async def test_send_splits_long_messages() -> None:
     )
 
     assert len(fake_web.chat_post_calls) == 2
-    assert all(len(str(call["text"])) <= SLACK_MAX_MESSAGE_LEN for call in fake_web.chat_post_calls)
+    assert all(
+        len(str(call["text"])) <= SLACK_MAX_MESSAGE_LEN
+        for call in fake_web.chat_post_calls
+    )
 
 
 @pytest.mark.asyncio
@@ -258,7 +263,10 @@ async def test_send_updates_reaction_when_final_response_sent() -> None:
             chat_id="C123",
             content="done",
             metadata={
-                "slack": {"event": {"ts": "1700000000.000100"}, "channel_type": "channel"},
+                "slack": {
+                    "event": {"ts": "1700000000.000100"},
+                    "channel_type": "channel",
+                },
             },
         )
     )
@@ -267,7 +275,11 @@ async def test_send_updates_reaction_when_final_response_sent() -> None:
         {"channel": "C123", "name": "eyes", "timestamp": "1700000000.000100"}
     ]
     assert fake_web.reactions_add_calls == [
-        {"channel": "C123", "name": "white_check_mark", "timestamp": "1700000000.000100"}
+        {
+            "channel": "C123",
+            "name": "white_check_mark",
+            "timestamp": "1700000000.000100",
+        }
     ]
 
 
@@ -363,7 +375,11 @@ async def test_send_updates_reaction_on_origin_channel_for_cross_channel_send() 
         {"channel": "D_ORIGIN", "name": "eyes", "timestamp": "1700000000.000100"}
     ]
     assert fake_web.reactions_add_calls == [
-        {"channel": "D_ORIGIN", "name": "white_check_mark", "timestamp": "1700000000.000100"}
+        {
+            "channel": "D_ORIGIN",
+            "name": "white_check_mark",
+            "timestamp": "1700000000.000100",
+        }
     ]
 
 
@@ -586,7 +602,9 @@ async def test_slack_slash_command_skips_thread_context() -> None:
 
 @pytest.mark.asyncio
 async def test_slack_file_share_downloads_media_and_reaches_agent() -> None:
-    channel = SlackChannel(SlackConfig(enabled=True, bot_token="xoxb-test"), MessageBus())
+    channel = SlackChannel(
+        SlackConfig(enabled=True, bot_token="xoxb-test"), MessageBus()
+    )
     channel._bot_user_id = "UBOT"
     channel._web_client = _FakeAsyncWebClient()
     channel._handle_message = AsyncMock()  # type: ignore[method-assign]
@@ -644,7 +662,9 @@ def test_slack_download_rejects_login_html() -> None:
 
 
 def test_slack_download_failure_marker_is_actionable() -> None:
-    marker = SlackChannel._download_failure_marker("image", "screenshot.png", "download failed")
+    marker = SlackChannel._download_failure_marker(
+        "image", "screenshot.png", "download failed"
+    )
 
     assert "not available to aion" in marker
     assert "files:read" in marker
@@ -658,12 +678,19 @@ def test_slack_channel_uses_channel_aware_allow_policy() -> None:
 
 
 def test_mention_policy_responds_to_mentions_in_any_channel() -> None:
-    channel = SlackChannel(SlackConfig(enabled=True, group_policy="mention"), MessageBus())
+    channel = SlackChannel(
+        SlackConfig(enabled=True, group_policy="mention"), MessageBus()
+    )
     channel._bot_user_id = "UBOT"
 
-    assert channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C123") is True
+    assert (
+        channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C123") is True
+    )
     assert channel._should_respond_in_channel("message", "<@UBOT> hi", "C999") is True
-    assert channel._should_respond_in_channel("message", "no mention here", "C123") is False
+    assert (
+        channel._should_respond_in_channel("message", "no mention here", "C123")
+        is False
+    )
 
 
 def test_allowlist_policy_restricts_to_approved_channels() -> None:
@@ -676,7 +703,10 @@ def test_allowlist_policy_restricts_to_approved_channels() -> None:
     # In an approved channel without require_mention, respond to anything.
     assert channel._should_respond_in_channel("message", "anything", "C_OK") is True
     # An unapproved channel is always rejected.
-    assert channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_NOPE") is False
+    assert (
+        channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_NOPE")
+        is False
+    )
     # _is_allowed also gates on the channel allowlist.
     assert channel._is_allowed("U1", "C_OK", "channel") is True
     assert channel._is_allowed("U1", "C_NOPE", "channel") is False
@@ -695,12 +725,19 @@ def test_allowlist_with_require_mention_needs_both_channel_and_mention() -> None
     channel._bot_user_id = "UBOT"
 
     # Approved channel + mention -> respond.
-    assert channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_OK") is True
+    assert (
+        channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_OK") is True
+    )
     assert channel._should_respond_in_channel("message", "<@UBOT> hi", "C_OK") is True
     # Approved channel but no mention -> stay quiet.
-    assert channel._should_respond_in_channel("message", "just chatting", "C_OK") is False
+    assert (
+        channel._should_respond_in_channel("message", "just chatting", "C_OK") is False
+    )
     # Mention in an unapproved channel -> stay quiet.
-    assert channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_NOPE") is False
+    assert (
+        channel._should_respond_in_channel("app_mention", "<@UBOT> hi", "C_NOPE")
+        is False
+    )
 
 
 def test_group_require_mention_accepts_camel_case_alias() -> None:

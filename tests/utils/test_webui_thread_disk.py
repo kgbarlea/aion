@@ -10,7 +10,9 @@ from aion.webui.transcript import (
 )
 
 
-def test_delete_webui_thread_removes_legacy_json_and_transcript(tmp_path, monkeypatch) -> None:
+def test_delete_webui_thread_removes_legacy_json_and_transcript(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
     monkeypatch.setattr("aion.webui.transcript._MAX_TRANSCRIPT_FILE_BYTES", 520)
     monkeypatch.setattr("aion.webui.transcript._TARGET_ACTIVE_TRANSCRIPT_BYTES", 260)
@@ -25,7 +27,11 @@ def test_delete_webui_thread_removes_legacy_json_and_transcript(tmp_path, monkey
         )
         append_transcript_object(
             key,
-            {"event": "message", "chat_id": "k1", "text": f"answer {idx} " + ("y" * 24)},
+            {
+                "event": "message",
+                "chat_id": "k1",
+                "text": f"answer {idx} " + ("y" * 24),
+            },
         )
         append_transcript_object(key, {"event": "turn_end", "chat_id": "k1"})
     assert webui_transcript_path(key).is_file()

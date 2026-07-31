@@ -21,6 +21,7 @@ def _clear_file_state():
 # Description fix
 # ---------------------------------------------------------------------------
 
+
 class TestReadDescriptionFix:
 
     def test_description_mentions_image_support(self):
@@ -35,6 +36,7 @@ class TestReadDescriptionFix:
 # ---------------------------------------------------------------------------
 # Read deduplication
 # ---------------------------------------------------------------------------
+
 
 class TestReadDedup:
     """Same file + same offset/limit + unchanged mtime -> short stub."""
@@ -78,7 +80,9 @@ class TestReadDedup:
         assert "line 6" in second
 
     @pytest.mark.asyncio
-    async def test_first_read_after_write_returns_full_content(self, tool, write_tool, tmp_path):
+    async def test_first_read_after_write_returns_full_content(
+        self, tool, write_tool, tmp_path
+    ):
         f = tmp_path / "fresh.txt"
         result = await write_tool.execute(path=str(f), content="hello")
         assert "Successfully" in result
@@ -104,6 +108,7 @@ class TestReadDedup:
 # session B reading the same file must still receive the full content, not
 # the "[File unchanged since last read]" dedup stub. The stub is only valid
 # within the session that first cached the read.
+
 
 class TestReadDedupSessionIsolation:
 
@@ -162,6 +167,7 @@ class TestReadDedupSessionIsolation:
 # PDF support
 # ---------------------------------------------------------------------------
 
+
 class TestReadPdf:
 
     @pytest.fixture()
@@ -208,7 +214,10 @@ class TestReadPdf:
 # Device path blacklist
 # ---------------------------------------------------------------------------
 
-@pytest.mark.skipif(sys.platform == "win32", reason="/dev directory doesn't exist on Windows")
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="/dev directory doesn't exist on Windows"
+)
 class TestReadDeviceBlacklist:
 
     @pytest.fixture()
@@ -254,6 +263,7 @@ class TestReadDeviceBlacklist:
 # what protects against stale-read warnings being false-negative on those
 # platforms. Lock that behavior down here so nobody reverts it silently.
 
+
 class TestFileStateHashFallback:
 
     def test_check_read_warns_when_content_changed_but_mtime_same(self, tmp_path):
@@ -287,6 +297,7 @@ class TestFileStateHashFallback:
 # normalization applies on all platforms; these tests lock that in so the
 # behavior is intentional and discoverable, not accidental.
 
+
 class TestReadFileLineEndingNormalization:
 
     @pytest.fixture()
@@ -314,6 +325,7 @@ class TestReadFileLineEndingNormalization:
 # Office document support (DOCX, XLSX, PPTX)
 # ---------------------------------------------------------------------------
 
+
 class TestReadOfficeDocuments:
 
     @pytest.fixture()
@@ -322,7 +334,9 @@ class TestReadOfficeDocuments:
 
     @pytest.mark.asyncio
     async def test_docx_returns_extracted_text(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="Title\n\nParagraph 1"):
+        with patch(
+            "aion.utils.document.extract_text", return_value="Title\n\nParagraph 1"
+        ):
             f = tmp_path / "test.docx"
             f.write_bytes(b"PK")
             result = await tool.execute(path=str(f))
@@ -332,7 +346,10 @@ class TestReadOfficeDocuments:
 
     @pytest.mark.asyncio
     async def test_xlsx_returns_extracted_text(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="--- Sheet: Sheet1 ---\nName\tAge\nAlice\t30"):
+        with patch(
+            "aion.utils.document.extract_text",
+            return_value="--- Sheet: Sheet1 ---\nName\tAge\nAlice\t30",
+        ):
             f = tmp_path / "test.xlsx"
             f.write_bytes(b"PK")
             result = await tool.execute(path=str(f))
@@ -341,7 +358,10 @@ class TestReadOfficeDocuments:
 
     @pytest.mark.asyncio
     async def test_pptx_returns_extracted_text(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="--- Slide 1 ---\nWelcome\n--- Slide 2 ---\nContent"):
+        with patch(
+            "aion.utils.document.extract_text",
+            return_value="--- Slide 1 ---\nWelcome\n--- Slide 2 ---\nContent",
+        ):
             f = tmp_path / "test.pptx"
             f.write_bytes(b"PK")
             result = await tool.execute(path=str(f))
@@ -350,7 +370,10 @@ class TestReadOfficeDocuments:
 
     @pytest.mark.asyncio
     async def test_docx_missing_library(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="[error: python-docx not installed]"):
+        with patch(
+            "aion.utils.document.extract_text",
+            return_value="[error: python-docx not installed]",
+        ):
             f = tmp_path / "test.docx"
             f.write_bytes(b"PK")
             result = await tool.execute(path=str(f))
@@ -359,7 +382,10 @@ class TestReadOfficeDocuments:
 
     @pytest.mark.asyncio
     async def test_docx_corrupt_file(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="[error: failed to extract DOCX: bad zip]"):
+        with patch(
+            "aion.utils.document.extract_text",
+            return_value="[error: failed to extract DOCX: bad zip]",
+        ):
             f = tmp_path / "test.docx"
             f.write_bytes(b"not-a-zip")
             result = await tool.execute(path=str(f))
@@ -410,7 +436,10 @@ class TestOfficeDocTruncation:
 
     @pytest.mark.asyncio
     async def test_error_response_not_truncated(self, tool, tmp_path):
-        with patch("aion.utils.document.extract_text", return_value="[error: failed to extract DOCX: something went wrong]"):
+        with patch(
+            "aion.utils.document.extract_text",
+            return_value="[error: failed to extract DOCX: something went wrong]",
+        ):
             f = tmp_path / "bad.docx"
             f.write_bytes(b"PK")
             result = await tool.execute(path=str(f))

@@ -54,7 +54,9 @@ async def test_find_files_filters_by_query_glob_and_type(tmp_path: Path) -> None
 @pytest.mark.asyncio
 async def test_find_files_can_include_directories(tmp_path: Path) -> None:
     (tmp_path / "src" / "settings").mkdir(parents=True)
-    (tmp_path / "src" / "settings" / "index.ts").write_text("export {}\n", encoding="utf-8")
+    (tmp_path / "src" / "settings" / "index.ts").write_text(
+        "export {}\n", encoding="utf-8"
+    )
 
     tool = FindFilesTool(workspace=tmp_path, allowed_dir=tmp_path)
     result = await tool.execute(path="src", query="settings", include_dirs=True)
@@ -193,7 +195,9 @@ async def test_grep_fixed_strings_treats_regex_chars_literally(tmp_path: Path) -
 
 
 @pytest.mark.asyncio
-async def test_grep_files_with_matches_mode_returns_unique_paths(tmp_path: Path) -> None:
+async def test_grep_files_with_matches_mode_returns_unique_paths(
+    tmp_path: Path,
+) -> None:
     (tmp_path / "src").mkdir()
     a = tmp_path / "src" / "a.py"
     b = tmp_path / "src" / "b.py"
@@ -213,7 +217,9 @@ async def test_grep_files_with_matches_mode_returns_unique_paths(tmp_path: Path)
 
 
 @pytest.mark.asyncio
-async def test_grep_files_with_matches_supports_head_limit_and_offset(tmp_path: Path) -> None:
+async def test_grep_files_with_matches_supports_head_limit_and_offset(
+    tmp_path: Path,
+) -> None:
     (tmp_path / "src").mkdir()
     for name in ("a.py", "b.py", "c.py"):
         (tmp_path / "src" / name).write_text("needle\n", encoding="utf-8")
@@ -254,7 +260,9 @@ async def test_grep_count_mode_reports_counts_per_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_grep_files_with_matches_mode_respects_max_results(tmp_path: Path) -> None:
+async def test_grep_files_with_matches_mode_respects_max_results(
+    tmp_path: Path,
+) -> None:
     (tmp_path / "src").mkdir()
     files = []
     for idx, name in enumerate(("a.py", "b.py", "c.py"), start=1):
@@ -340,8 +348,15 @@ async def test_subagent_registers_grep(tmp_path: Path) -> None:
     mgr.runner.run = fake_run
     mgr._announce_result = AsyncMock()
 
-    status = SubagentStatus(task_id="sub-1", label="label", task_description="search task", started_at=time.monotonic())
-    await mgr._run_subagent("sub-1", "search task", "label", {"channel": "cli", "chat_id": "direct"}, status)
+    status = SubagentStatus(
+        task_id="sub-1",
+        label="label",
+        task_description="search task",
+        started_at=time.monotonic(),
+    )
+    await mgr._run_subagent(
+        "sub-1", "search task", "label", {"channel": "cli", "chat_id": "direct"}, status
+    )
 
     assert "find_files" in captured["tool_names"]
     assert "grep" in captured["tool_names"]
@@ -353,7 +368,9 @@ def test_subagent_prompt_respects_disabled_skills(tmp_path: Path) -> None:
     provider.get_default_model.return_value = "test-model"
     skills_dir = tmp_path / "skills"
     (skills_dir / "alpha").mkdir(parents=True)
-    (skills_dir / "alpha" / "SKILL.md").write_text("# Alpha\n\nhidden\n", encoding="utf-8")
+    (skills_dir / "alpha" / "SKILL.md").write_text(
+        "# Alpha\n\nhidden\n", encoding="utf-8"
+    )
     (skills_dir / "beta").mkdir(parents=True)
     (skills_dir / "beta" / "SKILL.md").write_text("# Beta\n\nshown\n", encoding="utf-8")
 

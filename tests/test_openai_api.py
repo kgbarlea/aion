@@ -180,7 +180,9 @@ async def test_single_user_message_must_have_user_role() -> None:
 
 @pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
 @pytest.mark.asyncio
-async def test_successful_request_uses_fixed_api_session(aiohttp_client, mock_agent) -> None:
+async def test_successful_request_uses_fixed_api_session(
+    aiohttp_client, mock_agent
+) -> None:
     app = create_app(mock_agent, model_name="test-model")
     client = await aiohttp_client(app)
     resp = await client.post(
@@ -307,7 +309,10 @@ async def test_multimodal_content_extracts_text(aiohttp_client, mock_agent) -> N
                     "role": "user",
                     "content": [
                         {"type": "text", "text": "describe this"},
-                        {"type": "image_url", "image_url": {"url": "data:image/png;base64,abc"}},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": "data:image/png;base64,abc"},
+                        },
                     ],
                 }
             ]
@@ -324,7 +329,9 @@ async def test_multimodal_content_extracts_text(aiohttp_client, mock_agent) -> N
 
 @pytest.mark.skipif(not HAS_AIOHTTP, reason="aiohttp not installed")
 @pytest.mark.asyncio
-async def test_multimodal_remote_image_url_returns_400(aiohttp_client, mock_agent) -> None:
+async def test_multimodal_remote_image_url_returns_400(
+    aiohttp_client, mock_agent
+) -> None:
     app = create_app(mock_agent, model_name="m")
     client = await aiohttp_client(app)
     resp = await client.post(
@@ -335,7 +342,10 @@ async def test_multimodal_remote_image_url_returns_400(aiohttp_client, mock_agen
                     "role": "user",
                     "content": [
                         {"type": "text", "text": "describe this"},
-                        {"type": "image_url", "image_url": {"url": "https://example.com/image.png"}},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": "https://example.com/image.png"},
+                        },
                     ],
                 }
             ]
@@ -353,7 +363,9 @@ async def test_multimodal_remote_image_url_returns_400(aiohttp_client, mock_agen
 async def test_empty_response_retry_then_success(aiohttp_client) -> None:
     call_count = 0
 
-    async def sometimes_empty(content, session_key="", channel="", chat_id="", **kwargs):
+    async def sometimes_empty(
+        content, session_key="", channel="", chat_id="", **kwargs
+    ):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
@@ -417,7 +429,15 @@ async def test_process_direct_accepts_media() -> None:
 
     captured_msg = None
 
-    async def fake_process(msg, *, session_key="", on_progress=None, on_stream=None, on_stream_end=None, ephemeral=False):
+    async def fake_process(
+        msg,
+        *,
+        session_key="",
+        on_progress=None,
+        on_stream=None,
+        on_stream_end=None,
+        ephemeral=False,
+    ):
         nonlocal captured_msg
         captured_msg = msg
         return None

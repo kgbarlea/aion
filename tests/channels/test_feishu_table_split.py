@@ -9,13 +9,17 @@ table, allowing aion to send multiple cards instead of failing.
 # Check optional Feishu dependencies before running tests
 try:
     from aion.channels import feishu
+
     FEISHU_AVAILABLE = getattr(feishu, "FEISHU_AVAILABLE", False)
 except ImportError:
     FEISHU_AVAILABLE = False
 
 if not FEISHU_AVAILABLE:
     import pytest
-    pytest.skip("Feishu dependencies not installed (lark-oapi)", allow_module_level=True)
+
+    pytest.skip(
+        "Feishu dependencies not installed (lark-oapi)", allow_module_level=True
+    )
 
 from aion.channels.feishu import FeishuChannel
 
@@ -27,7 +31,9 @@ def _md(text: str) -> dict:
 def _table() -> dict:
     return {
         "tag": "table",
-        "columns": [{"tag": "column", "name": "c0", "display_name": "A", "width": "auto"}],
+        "columns": [
+            {"tag": "column", "name": "c0", "display_name": "A", "width": "auto"}
+        ],
         "rows": [{"c0": "v"}],
         "page_size": 2,
     }
@@ -57,13 +63,17 @@ def test_two_tables_split_into_two_groups() -> None:
     # Use different row values so the two tables are not equal
     t1 = {
         "tag": "table",
-        "columns": [{"tag": "column", "name": "c0", "display_name": "A", "width": "auto"}],
+        "columns": [
+            {"tag": "column", "name": "c0", "display_name": "A", "width": "auto"}
+        ],
         "rows": [{"c0": "table-one"}],
         "page_size": 2,
     }
     t2 = {
         "tag": "table",
-        "columns": [{"tag": "column", "name": "c0", "display_name": "B", "width": "auto"}],
+        "columns": [
+            {"tag": "column", "name": "c0", "display_name": "B", "width": "auto"}
+        ],
         "rows": [{"c0": "table-two"}],
         "page_size": 2,
     }

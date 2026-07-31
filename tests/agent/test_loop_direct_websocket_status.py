@@ -54,9 +54,7 @@ async def test_process_direct_websocket_clears_run_status(tmp_path) -> None:
         events.append(await loop.bus.consume_outbound())
 
     statuses = [
-        event.metadata
-        for event in events
-        if event.metadata.get("_goal_status") is True
+        event.metadata for event in events if event.metadata.get("_goal_status") is True
     ]
     assert [status["goal_status"] for status in statuses] == ["running", "idle"]
     assert isinstance(statuses[0].get("started_at"), float)
@@ -74,7 +72,9 @@ async def test_process_direct_reuses_existing_session_lock(tmp_path) -> None:
 
     async def _process_message(msg, **_kwargs):
         entered.set()
-        return OutboundMessage(channel=msg.channel, chat_id=msg.chat_id, content=msg.content)
+        return OutboundMessage(
+            channel=msg.channel, chat_id=msg.chat_id, content=msg.content
+        )
 
     loop._process_message = _process_message
     task = asyncio.create_task(loop.process_direct("direct", session_key=session_key))

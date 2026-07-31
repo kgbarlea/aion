@@ -89,15 +89,24 @@ def test_repeated_workspace_violation_independent_per_target():
     counts: dict[str, int] = {}
 
     repeated_workspace_violation_error(
-        "read_file", {"path": "/Users/x/Downloads/01.md"}, counts,
+        "read_file",
+        {"path": "/Users/x/Downloads/01.md"},
+        counts,
     )
     repeated_workspace_violation_error(
-        "read_file", {"path": "/Users/x/Downloads/01.md"}, counts,
+        "read_file",
+        {"path": "/Users/x/Downloads/01.md"},
+        counts,
     )
     # Different target, fresh budget.
-    assert repeated_workspace_violation_error(
-        "read_file", {"path": "/Users/x/Documents/notes.md"}, counts,
-    ) is None
+    assert (
+        repeated_workspace_violation_error(
+            "read_file",
+            {"path": "/Users/x/Documents/notes.md"},
+            counts,
+        )
+        is None
+    )
 
 
 def test_repeated_workspace_violation_collapses_tool_switching():
@@ -106,10 +115,14 @@ def test_repeated_workspace_violation_collapses_tool_switching():
     counts: dict[str, int] = {}
 
     repeated_workspace_violation_error(
-        "read_file", {"path": "/Users/x/Downloads/01.md"}, counts,
+        "read_file",
+        {"path": "/Users/x/Downloads/01.md"},
+        counts,
     )
     repeated_workspace_violation_error(
-        "exec", {"command": "cat /Users/x/Downloads/01.md"}, counts,
+        "exec",
+        {"command": "cat /Users/x/Downloads/01.md"},
+        counts,
     )
     third = repeated_workspace_violation_error(
         "exec",

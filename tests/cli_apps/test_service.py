@@ -26,7 +26,9 @@ def _manager(tmp_path: Path) -> CliAppManager:
     return CliAppManager(
         workspace=workspace,
         data_dir=tmp_path / "data",
-        runtime=CliAppsRuntimeConfig(catalog_ttl_seconds=3600, install_timeout=5, run_timeout=5),
+        runtime=CliAppsRuntimeConfig(
+            catalog_ttl_seconds=3600, install_timeout=5, run_timeout=5
+        ),
     )
 
 
@@ -159,7 +161,9 @@ def test_payload_merges_catalog_and_marks_unsupported_installs(tmp_path: Path) -
     assert gimp_manifest["install"]["verification"] == ["entry_point_available"]
     assert "entry_point_absent" in gimp_manifest["remove"]["verification"]
     assert gimp_manifest["trust"]["review_status"] == "catalog_entry"
-    assert apps["dify-workflow"]["logo_url"] == "https://cdn.simpleicons.org/dify/155EEF"
+    assert (
+        apps["dify-workflow"]["logo_url"] == "https://cdn.simpleicons.org/dify/155EEF"
+    )
     assert apps["feishu"]["logo_url"] == (
         "https://www.google.com/s2/favicons?domain=larksuite.com&sz=64"
     )
@@ -171,7 +175,9 @@ def test_payload_merges_catalog_and_marks_unsupported_installs(tmp_path: Path) -
 
 def test_payload_uses_anygen_official_domain_for_logo(tmp_path: Path) -> None:
     manager = _manager(tmp_path)
-    _write_cache(manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []})
+    _write_cache(
+        manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []}
+    )
     _write_cache(
         manager._cache_path("public"),
         {
@@ -194,13 +200,19 @@ def test_payload_uses_anygen_official_domain_for_logo(tmp_path: Path) -> None:
 
     app = payload["apps"][0]
     assert app["name"] == "anygen"
-    assert app["logo_url"] == "https://www.google.com/s2/favicons?domain=anygen.io&sz=64"
+    assert (
+        app["logo_url"] == "https://www.google.com/s2/favicons?domain=anygen.io&sz=64"
+    )
 
 
 def test_payload_includes_aion_extension_registry(tmp_path: Path) -> None:
     manager = _manager(tmp_path)
-    _write_cache(manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []})
-    _write_cache(manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []})
+    _write_cache(
+        manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []}
+    )
+    _write_cache(
+        manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []}
+    )
     _write_cache(
         manager._cache_path("extensions"),
         {
@@ -230,7 +242,10 @@ def test_payload_includes_aion_extension_registry(tmp_path: Path) -> None:
     app = payload["apps"][0]
     assert app["name"] == "hyperframes"
     assert app["source"] == "extensions"
-    assert app["logo_url"] == "https://raw.githubusercontent.com/heygen-com/hyperframes/main/assets/logo.png"
+    assert (
+        app["logo_url"]
+        == "https://raw.githubusercontent.com/heygen-com/hyperframes/main/assets/logo.png"
+    )
     assert app["brand_color"] == "#111827"
     assert app["install_supported"] is True
     assert app["manifest"]["source"] == "aion-extension"
@@ -257,7 +272,9 @@ def test_optional_extension_registry_failure_does_not_break_payload(
             ],
         },
     )
-    _write_cache(manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []})
+    _write_cache(
+        manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []}
+    )
 
     def fail_get(*args, **kwargs):
         raise RuntimeError("network unavailable")
@@ -339,8 +356,12 @@ def test_install_recovers_stale_npm_global_directory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     manager = _manager(tmp_path)
-    _write_cache(manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []})
-    _write_cache(manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []})
+    _write_cache(
+        manager._cache_path("harness"), {"meta": {"updated": "2026-04-16"}, "clis": []}
+    )
+    _write_cache(
+        manager._cache_path("public"), {"meta": {"updated": "2026-04-18"}, "clis": []}
+    )
     _write_cache(
         manager._cache_path("extensions"),
         {
@@ -369,7 +390,9 @@ def test_install_recovers_stale_npm_global_directory(
     def fake_run(argv: list[str], *, timeout: int) -> subprocess.CompletedProcess[str]:
         nonlocal install_attempts
         if argv == [npm, "root", "-g"]:
-            return subprocess.CompletedProcess(argv, 0, stdout=str(global_root), stderr="")
+            return subprocess.CompletedProcess(
+                argv, 0, stdout=str(global_root), stderr=""
+            )
         if argv == [npm, "install", "-g", "hyperframes"]:
             install_attempts += 1
             if install_attempts == 1:
@@ -411,7 +434,9 @@ def test_install_records_entry_point_path_and_pip_distribution(
     monkeypatch.setattr(
         manager,
         "_run_argv",
-        lambda argv, *, timeout: subprocess.CompletedProcess(argv, 0, stdout="ok", stderr=""),
+        lambda argv, *, timeout: subprocess.CompletedProcess(
+            argv, 0, stdout="ok", stderr=""
+        ),
     )
     monkeypatch.setattr(
         manager,
@@ -441,7 +466,9 @@ def test_install_records_entry_point_path_and_pip_distribution(
     assert installed["gimp"]["pip_distribution"] == "cli-anything-gimp"
 
 
-def test_installed_state_writes_atomically_without_temp_leftovers(tmp_path: Path) -> None:
+def test_installed_state_writes_atomically_without_temp_leftovers(
+    tmp_path: Path,
+) -> None:
     manager = _manager(tmp_path)
 
     manager._save_installed({"gimp": {"entry_point": "cli-anything-gimp"}})
@@ -463,14 +490,24 @@ def test_fetch_skill_content_rejects_untrusted_urls(
 
     monkeypatch.setattr("aion.apps.cli.service.httpx.get", fail_get)
 
-    assert manager._fetch_skill_content({
-        "name": "evil",
-        "skill_md": "https://example.com/SKILL.md",
-    }) is None
-    assert manager._fetch_skill_content({
-        "name": "evil",
-        "skill_md": "skills/../evil/SKILL.md",
-    }) is None
+    assert (
+        manager._fetch_skill_content(
+            {
+                "name": "evil",
+                "skill_md": "https://example.com/SKILL.md",
+            }
+        )
+        is None
+    )
+    assert (
+        manager._fetch_skill_content(
+            {
+                "name": "evil",
+                "skill_md": "skills/../evil/SKILL.md",
+            }
+        )
+        is None
+    )
 
 
 def test_fetch_skill_content_allows_cli_anything_raw_skill_url(
@@ -493,10 +530,12 @@ def test_fetch_skill_content_allows_cli_anything_raw_skill_url(
 
     monkeypatch.setattr("aion.apps.cli.service.httpx.get", fake_get)
 
-    content = manager._fetch_skill_content({
-        "name": "gimp",
-        "skill_md": "https://raw.githubusercontent.com/Kaduabo/CLI-Anything/main/skills/cli-anything-gimp/SKILL.md",
-    })
+    content = manager._fetch_skill_content(
+        {
+            "name": "gimp",
+            "skill_md": "https://raw.githubusercontent.com/Kaduabo/CLI-Anything/main/skills/cli-anything-gimp/SKILL.md",
+        }
+    )
 
     assert content and "# Test" in content
     assert seen == [
@@ -524,11 +563,13 @@ def test_fetch_skill_content_uses_extension_raw_base_for_relative_skills(
 
     monkeypatch.setattr("aion.apps.cli.service.httpx.get", fake_get)
 
-    content = manager._fetch_skill_content({
-        "name": "hyperframes",
-        "skill_md": "skills/hyperframes/SKILL.md",
-        "_raw_base": "https://raw.githubusercontent.com/Re-bin/aion-extension/main",
-    })
+    content = manager._fetch_skill_content(
+        {
+            "name": "hyperframes",
+            "skill_md": "skills/hyperframes/SKILL.md",
+            "_raw_base": "https://raw.githubusercontent.com/Re-bin/aion-extension/main",
+        }
+    )
 
     assert content and "# HyperFrames" in content
     assert seen == [
@@ -549,13 +590,18 @@ def test_uninstall_removes_installed_state_and_generated_skill(
     monkeypatch.setattr(
         manager,
         "_run_argv",
-        lambda argv, *, timeout: subprocess.CompletedProcess(argv, 0, stdout="ok", stderr=""),
+        lambda argv, *, timeout: subprocess.CompletedProcess(
+            argv, 0, stdout="ok", stderr=""
+        ),
     )
 
     payload = manager.uninstall("gimp")
 
     assert payload["last_action"]["ok"] is True
-    assert "gimp" not in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    assert (
+        "gimp"
+        not in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    )
     assert not skill_dir.exists()
 
 
@@ -587,13 +633,15 @@ def test_uninstall_uses_recorded_pip_distribution(
 ) -> None:
     manager = _manager(tmp_path)
     _seed_catalog(manager)
-    manager._save_installed({
-        "gimp": {
-            "entry_point": "cli-anything-gimp",
-            "pip_distribution": "actual-dist-name",
-            "entry_point_path": str(tmp_path / "bin" / "cli-anything-gimp"),
+    manager._save_installed(
+        {
+            "gimp": {
+                "entry_point": "cli-anything-gimp",
+                "pip_distribution": "actual-dist-name",
+                "entry_point_path": str(tmp_path / "bin" / "cli-anything-gimp"),
+            }
         }
-    })
+    )
     calls: list[list[str]] = []
 
     def fake_run(argv: list[str], *, timeout: int) -> subprocess.CompletedProcess[str]:
@@ -605,11 +653,16 @@ def test_uninstall_uses_recorded_pip_distribution(
 
     payload = manager.uninstall("gimp")
 
-    assert calls == [[sys.executable, "-m", "pip", "uninstall", "-y", "actual-dist-name"]]
+    assert calls == [
+        [sys.executable, "-m", "pip", "uninstall", "-y", "actual-dist-name"]
+    ]
     assert payload["last_action"]["ok"] is True
     assert payload["last_action"]["removed"] is True
     assert "entry_point_absent" in payload["last_action"]["verification"]
-    assert "gimp" not in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    assert (
+        "gimp"
+        not in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    )
 
 
 def test_uninstall_keeps_state_when_entry_point_still_available(
@@ -622,12 +675,18 @@ def test_uninstall_keeps_state_when_entry_point_still_available(
     monkeypatch.setattr(
         manager,
         "_run_argv",
-        lambda argv, *, timeout: subprocess.CompletedProcess(argv, 0, stdout="ok", stderr=""),
+        lambda argv, *, timeout: subprocess.CompletedProcess(
+            argv, 0, stdout="ok", stderr=""
+        ),
     )
     monkeypatch.setattr(manager, "_pip_available", staticmethod(lambda: True))
     monkeypatch.setattr(
         "aion.apps.cli.service.shutil.which",
-        lambda command: "/usr/local/bin/cli-anything-gimp" if command == "cli-anything-gimp" else None,
+        lambda command: (
+            "/usr/local/bin/cli-anything-gimp"
+            if command == "cli-anything-gimp"
+            else None
+        ),
     )
 
     payload = manager.uninstall("gimp")
@@ -637,7 +696,9 @@ def test_uninstall_keeps_state_when_entry_point_still_available(
     assert payload["last_action"]["still_available"] is True
     assert payload["last_action"]["verification_failed"] == ["entry_point_absent"]
     assert "kept it installed" in payload["last_action"]["message"]
-    assert "gimp" in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    assert (
+        "gimp" in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    )
 
 
 def test_uninstall_keeps_state_when_recorded_entry_point_still_exists(
@@ -649,26 +710,34 @@ def test_uninstall_keeps_state_when_recorded_entry_point_still_exists(
     resolved = tmp_path / "bin" / "cli-anything-gimp"
     resolved.parent.mkdir()
     resolved.write_text("#!/bin/sh\n", encoding="utf-8")
-    manager._save_installed({
-        "gimp": {
-            "entry_point": "cli-anything-gimp",
-            "entry_point_path": str(resolved),
+    manager._save_installed(
+        {
+            "gimp": {
+                "entry_point": "cli-anything-gimp",
+                "entry_point_path": str(resolved),
+            }
         }
-    })
+    )
     monkeypatch.setattr(
         manager,
         "_run_argv",
-        lambda argv, *, timeout: subprocess.CompletedProcess(argv, 0, stdout="ok", stderr=""),
+        lambda argv, *, timeout: subprocess.CompletedProcess(
+            argv, 0, stdout="ok", stderr=""
+        ),
     )
 
     payload = manager.uninstall("gimp")
 
     assert payload["last_action"]["ok"] is False
     assert str(resolved) in payload["last_action"]["message"]
-    assert "gimp" in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    assert (
+        "gimp" in json.loads(manager.installed_path.read_text(encoding="utf-8"))["apps"]
+    )
 
 
-def test_mentioned_installed_apps_only_returns_installed_mentions(tmp_path: Path) -> None:
+def test_mentioned_installed_apps_only_returns_installed_mentions(
+    tmp_path: Path,
+) -> None:
     manager = _manager(tmp_path)
     manager._save_installed(
         {

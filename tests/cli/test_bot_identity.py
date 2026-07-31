@@ -26,9 +26,7 @@ def test_bot_name_and_icon_can_be_overridden_via_config() -> None:
 
 def test_bot_icon_accepts_empty_string_to_omit() -> None:
     """Empty bot_icon is valid and lets users opt out of the leading icon."""
-    config = Config.model_validate(
-        {"agents": {"defaults": {"botIcon": ""}}}
-    )
+    config = Config.model_validate({"agents": {"defaults": {"botIcon": ""}}})
 
     assert config.agents.defaults.bot_icon == ""
 

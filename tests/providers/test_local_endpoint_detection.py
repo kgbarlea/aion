@@ -64,7 +64,10 @@ class TestIsLocalEndpoint:
 
     def test_spec_overrides_public_url(self):
         """spec.is_local=True takes precedence even with a public-looking URL."""
-        assert _is_local_endpoint(_make_spec(is_local=True), "https://api.example.com/v1") is True
+        assert (
+            _is_local_endpoint(_make_spec(is_local=True), "https://api.example.com/v1")
+            is True
+        )
 
     def test_case_insensitive(self):
         assert _is_local_endpoint(None, "http://LOCALHOST:1234/v1") is True
@@ -90,7 +93,9 @@ class TestLocalKeepaliveConfig:
         spec.env_key = ""
         spec.default_api_base = "http://localhost:11434/v1"
         provider = OpenAICompatProvider(
-            api_key="test", api_base="http://localhost:11434/v1", spec=spec,
+            api_key="test",
+            api_base="http://localhost:11434/v1",
+            spec=spec,
         )
         await provider._ensure_client()
         pool = provider._client._client._transport._pool
@@ -102,7 +107,9 @@ class TestLocalKeepaliveConfig:
         spec.env_key = ""
         spec.default_api_base = None
         provider = OpenAICompatProvider(
-            api_key="test", api_base="http://192.168.8.188:1234/v1", spec=spec,
+            api_key="test",
+            api_base="http://192.168.8.188:1234/v1",
+            spec=spec,
         )
         await provider._ensure_client()
         pool = provider._client._client._transport._pool
@@ -113,7 +120,9 @@ class TestLocalKeepaliveConfig:
         spec.env_key = ""
         spec.default_api_base = "https://api.openai.com/v1"
         provider = OpenAICompatProvider(
-            api_key="test", api_base=None, spec=spec,
+            api_key="test",
+            api_base=None,
+            spec=spec,
         )
         await provider._ensure_client()
         pool = provider._client._client._transport._pool

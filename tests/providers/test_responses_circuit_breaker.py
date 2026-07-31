@@ -82,7 +82,9 @@ def test_probe_after_interval(provider, monkeypatch):
 
     # Fast-forward past the probe interval
     key = "gpt-5:"
-    provider._responses_tripped_at[key] = time.monotonic() - _RESPONSES_PROBE_INTERVAL_S - 1
+    provider._responses_tripped_at[key] = (
+        time.monotonic() - _RESPONSES_PROBE_INTERVAL_S - 1
+    )
     assert provider._should_use_responses_api("gpt-5", None) is True
 
 

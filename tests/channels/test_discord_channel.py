@@ -215,7 +215,9 @@ def _make_message(
 @pytest.mark.asyncio
 async def test_start_returns_when_token_missing() -> None:
     # If no token is configured, startup should no-op and leave channel stopped.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
 
     await channel.start()
 
@@ -299,7 +301,9 @@ async def test_stop_is_safe_after_partial_start(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_on_message_ignores_self_messages() -> None:
     # Self-loop guard: messages from this bot's own account must be dropped (#3217).
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     channel._bot_user_id = "999"  # simulate bot identity populated in on_ready()
     handled: list[dict] = []
     channel._handle_message = lambda **kwargs: handled.append(kwargs)  # type: ignore[method-assign]
@@ -312,7 +316,9 @@ async def test_on_message_ignores_self_messages() -> None:
 @pytest.mark.asyncio
 async def test_on_message_accepts_messages_from_other_bots() -> None:
     # Multi-agent setups: messages from OTHER bots must be processed, not dropped (#3217).
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     channel._bot_user_id = "999"
     handled: list[dict] = []
 
@@ -330,7 +336,9 @@ async def test_on_message_accepts_messages_from_other_bots() -> None:
 @pytest.mark.asyncio
 async def test_on_message_stops_typing_on_handle_exception() -> None:
     # If inbound handling raises, typing should be stopped for that channel.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
 
     async def fail_handle(**kwargs) -> None:
         raise RuntimeError("boom")
@@ -346,7 +354,9 @@ async def test_on_message_stops_typing_on_handle_exception() -> None:
 @pytest.mark.asyncio
 async def test_on_message_accepts_allowlisted_dm() -> None:
     # Allowed direct messages should be forwarded with normalized metadata.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["123"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["123"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -354,11 +364,17 @@ async def test_on_message_accepts_allowlisted_dm() -> None:
 
     channel._handle_message = capture_handle  # type: ignore[method-assign]
 
-    await channel._on_message(_make_message(author_id=123, channel_id=456, message_id=789))
+    await channel._on_message(
+        _make_message(author_id=123, channel_id=456, message_id=789)
+    )
 
     assert len(handled) == 1
     assert handled[0]["chat_id"] == "456"
-    assert handled[0]["metadata"] == {"message_id": "789", "guild_id": None, "reply_to": None}
+    assert handled[0]["metadata"] == {
+        "message_id": "789",
+        "guild_id": None,
+        "reply_to": None,
+    }
 
 
 @pytest.mark.asyncio
@@ -382,7 +398,9 @@ async def test_on_message_accepts_when_channel_in_allow_channels() -> None:
 
 
 @pytest.mark.asyncio
-async def test_on_message_accepts_thread_when_parent_channel_in_allow_channels() -> None:
+async def test_on_message_accepts_thread_when_parent_channel_in_allow_channels() -> (
+    None
+):
     # Discord threads have independent channel IDs, but inherit allowlist access
     # from their parent channel.
     channel = DiscordChannel(
@@ -592,7 +610,9 @@ async def test_on_message_accepts_mentioned_guild_message() -> None:
 @pytest.mark.asyncio
 async def test_on_message_downloads_attachments(tmp_path, monkeypatch) -> None:
     # Attachment downloads should be saved and referenced in forwarded content/media.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -614,9 +634,13 @@ async def test_on_message_downloads_attachments(tmp_path, monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_on_message_marks_failed_attachment_download(tmp_path, monkeypatch) -> None:
+async def test_on_message_marks_failed_attachment_download(
+    tmp_path, monkeypatch
+) -> None:
     # Failed attachment downloads should emit a readable placeholder and no media path.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -640,9 +664,13 @@ async def test_on_message_marks_failed_attachment_download(tmp_path, monkeypatch
 @pytest.mark.asyncio
 async def test_send_warns_when_client_not_ready() -> None:
     # Sending without a running/ready client should be a safe no-op.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
 
-    await channel.send(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+    await channel.send(
+        OutboundMessage(channel="discord", chat_id="123", content="hello")
+    )
 
     assert channel._typing_tasks == {}
 
@@ -660,7 +688,9 @@ async def test_send_skips_when_channel_not_cached() -> None:
 
     client.fetch_channel = fetch_channel  # type: ignore[method-assign]
 
-    await client.send_outbound(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+    await client.send_outbound(
+        OutboundMessage(channel="discord", chat_id="123", content="hello")
+    )
 
     assert client.get_channel(123) is None
     assert fetch_calls == [123]
@@ -677,7 +707,9 @@ async def test_send_fetches_channel_when_not_cached() -> None:
 
     client.fetch_channel = fetch_channel  # type: ignore[method-assign]
 
-    await client.send_outbound(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+    await client.send_outbound(
+        OutboundMessage(channel="discord", chat_id="123", content="hello")
+    )
 
     assert target.sent_payloads == [{"content": "hello"}]
 
@@ -695,13 +727,17 @@ async def test_send_uses_seen_thread_channel_when_client_cannot_resolve_it() -> 
 
     client.fetch_channel = fetch_channel  # type: ignore[method-assign]
 
-    await client.send_outbound(OutboundMessage(channel="discord", chat_id="777", content="hello"))
+    await client.send_outbound(
+        OutboundMessage(channel="discord", chat_id="777", content="hello")
+    )
 
     assert target.sent_payloads == [{"content": "hello"}]
 
 
 def test_supports_streaming_enabled_by_default() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
 
     assert channel.supports_streaming is True
 
@@ -716,7 +752,9 @@ async def test_send_delta_streams_by_editing_message(monkeypatch) -> None:
     client.channels[123] = target
 
     times = iter([1.0, 3.0, 5.0])
-    monkeypatch.setattr("aion.channels.discord.time.monotonic", lambda: next(times, 5.0))
+    monkeypatch.setattr(
+        "aion.channels.discord.time.monotonic", lambda: next(times, 5.0)
+    )
 
     await owner.send_delta("123", "hel", {"_stream_delta": True, "_stream_id": "s1"})
     await owner.send_delta("123", "lo", {"_stream_delta": True, "_stream_id": "s1"})
@@ -743,20 +781,27 @@ async def test_send_delta_stream_end_splits_oversized_reply(monkeypatch) -> None
     assert len(chunks) == 2
 
     times = iter([1.0, 3.0])
-    monkeypatch.setattr("aion.channels.discord.time.monotonic", lambda: next(times, 3.0))
+    monkeypatch.setattr(
+        "aion.channels.discord.time.monotonic", lambda: next(times, 3.0)
+    )
 
     await owner.send_delta("123", prefix, {"_stream_delta": True, "_stream_id": "s1"})
     await owner.send_delta("123", suffix, {"_stream_delta": True, "_stream_id": "s1"})
     await owner.send_delta("123", "", {"_stream_end": True, "_stream_id": "s1"})
 
     assert target.sent_payloads == [{"content": prefix}, {"content": chunks[1]}]
-    assert target.sent_messages[0].edits == [{"content": chunks[0]}, {"content": chunks[0]}]
+    assert target.sent_messages[0].edits == [
+        {"content": chunks[0]},
+        {"content": chunks[0]},
+    ]
     assert owner._stream_bufs == {}
 
 
 @pytest.mark.asyncio
 async def test_slash_new_forwards_when_user_is_allowlisted() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["123"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["123"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -770,7 +815,9 @@ async def test_slash_new_forwards_when_user_is_allowlisted() -> None:
     assert new_cmd is not None
     await new_cmd.callback(interaction)
 
-    assert interaction.response.messages == [{"content": "Processing /new...", "ephemeral": True}]
+    assert interaction.response.messages == [
+        {"content": "Processing /new...", "ephemeral": True}
+    ]
     assert len(handled) == 1
     assert handled[0]["content"] == "/new"
     assert handled[0]["sender_id"] == "123"
@@ -805,7 +852,9 @@ async def test_slash_new_accepts_thread_when_parent_channel_in_allow_channels() 
     assert new_cmd is not None
     await new_cmd.callback(interaction)
 
-    assert interaction.response.messages == [{"content": "Processing /new...", "ephemeral": True}]
+    assert interaction.response.messages == [
+        {"content": "Processing /new...", "ephemeral": True}
+    ]
     assert len(handled) == 1
     assert handled[0]["chat_id"] == "777"
     assert handled[0]["metadata"]["context_chat_id"] == "456"
@@ -846,7 +895,9 @@ async def test_slash_new_blocks_channel_not_in_allow_channels() -> None:
 
 @pytest.mark.asyncio
 async def test_slash_new_is_blocked_for_disallowed_user() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["999"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["999"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -866,10 +917,14 @@ async def test_slash_new_is_blocked_for_disallowed_user() -> None:
     assert handled == []
 
 
-@pytest.mark.parametrize("slash_name", ["stop", "restart", "status", "history", "model"])
+@pytest.mark.parametrize(
+    "slash_name", ["stop", "restart", "status", "history", "model"]
+)
 @pytest.mark.asyncio
 async def test_slash_commands_forward_via_handle_message(slash_name: str) -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -894,7 +949,9 @@ async def test_slash_commands_forward_via_handle_message(slash_name: str) -> Non
 
 @pytest.mark.asyncio
 async def test_slash_model_forwards_optional_preset() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -919,7 +976,9 @@ async def test_slash_model_forwards_optional_preset() -> None:
 
 @pytest.mark.asyncio
 async def test_slash_help_returns_ephemeral_help_text() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     handled: list[dict] = []
 
     async def capture_handle(**kwargs) -> None:
@@ -934,7 +993,9 @@ async def test_slash_help_returns_ephemeral_help_text() -> None:
     assert help_cmd is not None
     await help_cmd.callback(interaction)
 
-    assert interaction.response.messages == [{"content": build_help_text(), "ephemeral": True}]
+    assert interaction.response.messages == [
+        {"content": build_help_text(), "ephemeral": True}
+    ]
     assert handled == []
 
 
@@ -963,7 +1024,9 @@ async def test_slash_help_respects_allow_channels() -> None:
 
 @pytest.mark.asyncio
 async def test_thread_delete_and_archive_remove_known_channel() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = DiscordBotClient(channel, intents=discord.Intents.none())
     thread = _FakeChannel(channel_id=777, parent_id=456)
 
@@ -978,7 +1041,9 @@ async def test_thread_delete_and_archive_remove_known_channel() -> None:
 
 
 @pytest.mark.asyncio
-async def test_client_send_outbound_chunks_text_replies_and_uploads_files(tmp_path) -> None:
+async def test_client_send_outbound_chunks_text_replies_and_uploads_files(
+    tmp_path,
+) -> None:
     # Outbound payloads should upload files, attach reply references, and chunk long text.
     owner = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
     client = DiscordBotClient(owner, intents=discord.Intents.none())
@@ -1006,7 +1071,9 @@ async def test_client_send_outbound_chunks_text_replies_and_uploads_files(tmp_pa
 
 
 @pytest.mark.asyncio
-async def test_client_send_outbound_reports_failed_attachments_when_no_text(tmp_path) -> None:
+async def test_client_send_outbound_reports_failed_attachments_when_no_text(
+    tmp_path,
+) -> None:
     # If all attachment sends fail and no text exists, emit a failure placeholder message.
     owner = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
     client = DiscordBotClient(owner, intents=discord.Intents.none())
@@ -1024,13 +1091,17 @@ async def test_client_send_outbound_reports_failed_attachments_when_no_text(tmp_
         )
     )
 
-    assert target.sent_payloads == [{"content": "[attachment: missing.txt - send failed]"}]
+    assert target.sent_payloads == [
+        {"content": "[attachment: missing.txt - send failed]"}
+    ]
 
 
 @pytest.mark.asyncio
 async def test_send_stops_typing_after_send() -> None:
     # Active typing indicators should be cancelled/cleared after a successful send.
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = _FakeDiscordClient(channel, intents=None)
     channel._client = client
     channel._running = True
@@ -1048,7 +1119,9 @@ async def test_send_stops_typing_after_send() -> None:
     await channel._start_typing(typing_channel)
     await asyncio.wait_for(start.wait(), timeout=1.0)
 
-    await channel.send(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+    await channel.send(
+        OutboundMessage(channel="discord", chat_id="123", content="hello")
+    )
     release.set()
     await asyncio.sleep(0)
 
@@ -1079,7 +1152,9 @@ async def test_send_stops_typing_after_send() -> None:
 
     assert "123" in channel._typing_tasks
 
-    await channel.send(OutboundMessage(channel="discord", chat_id="123", content="final"))
+    await channel.send(
+        OutboundMessage(channel="discord", chat_id="123", content="final")
+    )
     release.set()
     await asyncio.sleep(0)
 
@@ -1088,7 +1163,9 @@ async def test_send_stops_typing_after_send() -> None:
 
 @pytest.mark.asyncio
 async def test_start_typing_uses_typing_context_when_trigger_typing_missing() -> None:
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     channel._running = True
 
     entered = asyncio.Event()
@@ -1248,10 +1325,13 @@ async def test_start_no_proxy_auth_when_only_password(monkeypatch) -> None:
 # Tests for the send() exception propagation fix
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_send_re_raises_network_error() -> None:
     """Network errors during send must propagate so ChannelManager can retry."""
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = _FakeDiscordClient(channel, intents=None)
     channel._client = client
     channel._running = True
@@ -1262,13 +1342,17 @@ async def test_send_re_raises_network_error() -> None:
     client.send_outbound = _failing_send_outbound  # type: ignore[method-assign]
 
     with pytest.raises(ConnectionError, match="network unreachable"):
-        await channel.send(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+        await channel.send(
+            OutboundMessage(channel="discord", chat_id="123", content="hello")
+        )
 
 
 @pytest.mark.asyncio
 async def test_send_re_raises_generic_exception() -> None:
     """Any exception from send_outbound must propagate, not be swallowed."""
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = _FakeDiscordClient(channel, intents=None)
     channel._client = client
     channel._running = True
@@ -1279,13 +1363,17 @@ async def test_send_re_raises_generic_exception() -> None:
     client.send_outbound = _failing_send_outbound  # type: ignore[method-assign]
 
     with pytest.raises(RuntimeError, match="discord API failure"):
-        await channel.send(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+        await channel.send(
+            OutboundMessage(channel="discord", chat_id="123", content="hello")
+        )
 
 
 @pytest.mark.asyncio
 async def test_send_still_stops_typing_on_error() -> None:
     """Typing cleanup must still run in the finally block even when send raises."""
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = _FakeDiscordClient(channel, intents=None)
     channel._client = client
     channel._running = True
@@ -1309,7 +1397,9 @@ async def test_send_still_stops_typing_on_error() -> None:
     client.send_outbound = _failing_send_outbound  # type: ignore[method-assign]
 
     with pytest.raises(ConnectionError, match="timeout"):
-        await channel.send(OutboundMessage(channel="discord", chat_id="123", content="hello"))
+        await channel.send(
+            OutboundMessage(channel="discord", chat_id="123", content="hello")
+        )
 
     release.set()
     await asyncio.sleep(0)
@@ -1321,7 +1411,9 @@ async def test_send_still_stops_typing_on_error() -> None:
 @pytest.mark.asyncio
 async def test_send_succeeds_normally() -> None:
     """Successful sends should work without raising."""
-    channel = DiscordChannel(DiscordConfig(enabled=True, allow_from=["*"]), MessageBus())
+    channel = DiscordChannel(
+        DiscordConfig(enabled=True, allow_from=["*"]), MessageBus()
+    )
     client = _FakeDiscordClient(channel, intents=None)
     channel._client = client
     channel._running = True

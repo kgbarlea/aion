@@ -143,7 +143,9 @@ async def test_download_image_rejects_redirects(tmp_path, monkeypatch) -> None:
         lambda _url: (True, ""),
     )
 
-    result = await channel._download_image({"url": "https://example.com/a.png", "file": "a.png"})
+    result = await channel._download_image(
+        {"url": "https://example.com/a.png", "file": "a.png"}
+    )
 
     assert result is None
     assert channel._http.calls == [

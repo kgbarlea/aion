@@ -54,7 +54,9 @@ def test_sidebar_state_normalizes_old_or_partial_payload(tmp_path, monkeypatch) 
     }
 
 
-def test_sidebar_state_write_is_scoped_to_config_data_dir(tmp_path, monkeypatch) -> None:
+def test_sidebar_state_write_is_scoped_to_config_data_dir(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setattr("aion.config.paths.get_data_dir", lambda: tmp_path)
 
     state = write_webui_sidebar_state(

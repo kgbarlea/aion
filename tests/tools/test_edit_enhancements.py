@@ -6,10 +6,10 @@ import pytest
 from aion.agent.tools.filesystem import EditFileTool, ReadFileTool, WriteFileTool
 from aion.agent.tools import file_state
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def _clear_file_state():
@@ -22,6 +22,7 @@ def _clear_file_state():
 # ---------------------------------------------------------------------------
 # Read-before-edit tracking
 # ---------------------------------------------------------------------------
+
 
 class TestEditReadTracking:
     """edit_file should warn when file hasn't been read first."""
@@ -42,30 +43,40 @@ class TestEditReadTracking:
     async def test_edit_warns_if_file_not_read_first(self, edit_tool, tmp_path):
         f = tmp_path / "a.py"
         f.write_text("hello world", encoding="utf-8")
-        result = await edit_tool.execute(path=str(f), old_text="world", new_text="earth")
+        result = await edit_tool.execute(
+            path=str(f), old_text="world", new_text="earth"
+        )
         # Should still succeed but include a warning
         assert "Successfully" in result
         assert "not been read" in result.lower() or "warning" in result.lower()
 
     @pytest.mark.asyncio
-    async def test_edit_succeeds_cleanly_after_read(self, read_tool, edit_tool, tmp_path):
+    async def test_edit_succeeds_cleanly_after_read(
+        self, read_tool, edit_tool, tmp_path
+    ):
         f = tmp_path / "a.py"
         f.write_text("hello world", encoding="utf-8")
         await read_tool.execute(path=str(f))
-        result = await edit_tool.execute(path=str(f), old_text="world", new_text="earth")
+        result = await edit_tool.execute(
+            path=str(f), old_text="world", new_text="earth"
+        )
         assert "Successfully" in result
         # No warning when file was read first
         assert "not been read" not in result.lower()
         assert f.read_text() == "hello earth"
 
     @pytest.mark.asyncio
-    async def test_edit_warns_if_file_modified_since_read(self, read_tool, edit_tool, tmp_path):
+    async def test_edit_warns_if_file_modified_since_read(
+        self, read_tool, edit_tool, tmp_path
+    ):
         f = tmp_path / "a.py"
         f.write_text("hello world", encoding="utf-8")
         await read_tool.execute(path=str(f))
         # External modification
         f.write_text("hello universe", encoding="utf-8")
-        result = await edit_tool.execute(path=str(f), old_text="universe", new_text="earth")
+        result = await edit_tool.execute(
+            path=str(f), old_text="universe", new_text="earth"
+        )
         assert "Successfully" in result
         assert "modified" in result.lower() or "warning" in result.lower()
 
@@ -73,6 +84,7 @@ class TestEditReadTracking:
 # ---------------------------------------------------------------------------
 # Create-file semantics
 # ---------------------------------------------------------------------------
+
 
 class TestEditCreateFile:
     """edit_file with old_text='' creates new file if not exists."""
@@ -90,7 +102,9 @@ class TestEditCreateFile:
         assert f.read_text() == "print('hi')"
 
     @pytest.mark.asyncio
-    async def test_create_fails_if_file_already_exists_and_not_empty(self, tool, tmp_path):
+    async def test_create_fails_if_file_already_exists_and_not_empty(
+        self, tool, tmp_path
+    ):
         f = tmp_path / "existing.py"
         f.write_text("existing content", encoding="utf-8")
         result = await tool.execute(path=str(f), old_text="", new_text="new content")
@@ -110,6 +124,7 @@ class TestEditCreateFile:
 # ---------------------------------------------------------------------------
 # .ipynb editing
 # ---------------------------------------------------------------------------
+
 
 class TestEditIpynbFiles:
     """edit_file edits notebooks as normal JSON files."""
@@ -135,6 +150,7 @@ class TestEditIpynbFiles:
 # Path suggestion on not-found
 # ---------------------------------------------------------------------------
 
+
 class TestEditPathSuggestion:
     """edit_file should suggest similar paths on not-found."""
 
@@ -148,7 +164,9 @@ class TestEditPathSuggestion:
         f.write_text("x = 1", encoding="utf-8")
         # Typo: conifg.py
         result = await tool.execute(
-            path=str(tmp_path / "conifg.py"), old_text="x = 1", new_text="x = 2",
+            path=str(tmp_path / "conifg.py"),
+            old_text="x = 1",
+            new_text="x = 2",
         )
         assert "Error" in result
         assert "config.py" in result
@@ -156,6 +174,8 @@ class TestEditPathSuggestion:
     @pytest.mark.asyncio
     async def test_shows_cwd_in_error(self, tool, tmp_path):
         result = await tool.execute(
-            path=str(tmp_path / "nonexistent.py"), old_text="a", new_text="b",
+            path=str(tmp_path / "nonexistent.py"),
+            old_text="a",
+            new_text="b",
         )
         assert "Error" in result

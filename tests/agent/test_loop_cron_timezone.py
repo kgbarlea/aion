@@ -7,7 +7,9 @@ from aion.bus.queue import MessageBus
 from aion.cron.service import CronService
 
 
-def test_agent_loop_registers_cron_tool_with_configured_timezone(tmp_path: Path) -> None:
+def test_agent_loop_registers_cron_tool_with_configured_timezone(
+    tmp_path: Path,
+) -> None:
     bus = MessageBus()
     provider = MagicMock()
     provider.get_default_model.return_value = "test-model"

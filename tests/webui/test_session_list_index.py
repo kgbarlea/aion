@@ -28,7 +28,9 @@ def test_webui_session_list_reuses_valid_index_without_scanning_files(
     assert rows[0]["preview"] == "indexed preview"
 
 
-def test_webui_session_list_rescans_only_changed_file(tmp_path: Path, monkeypatch) -> None:
+def test_webui_session_list_rescans_only_changed_file(
+    tmp_path: Path, monkeypatch
+) -> None:
     manager = SessionManager(tmp_path)
     first = manager.get_or_create("websocket:first")
     first.add_message("user", "first")
@@ -37,7 +39,10 @@ def test_webui_session_list_rescans_only_changed_file(tmp_path: Path, monkeypatc
     second.add_message("user", "second before")
     manager.save(second)
 
-    assert {row["preview"] for row in list_webui_sessions(manager)} == {"first", "second before"}
+    assert {row["preview"] for row in list_webui_sessions(manager)} == {
+        "first",
+        "second before",
+    }
 
     second.messages.clear()
     second.add_message("user", "second after")

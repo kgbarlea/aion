@@ -49,7 +49,9 @@ async def test_message_tool_suppresses_delivery_when_active() -> None:
 
     token = tool.set_suppress_delivery(True)
     try:
-        result = await tool.execute(content="all clear", channel="telegram", chat_id="1")
+        result = await tool.execute(
+            content="all clear", channel="telegram", chat_id="1"
+        )
     finally:
         tool.reset_suppress_delivery(token)
     assert sent == []
@@ -110,7 +112,9 @@ async def test_message_tool_inherits_metadata_for_same_target() -> None:
     slack_meta = {"slack": {"thread_ts": "111.222", "channel_type": "channel"}}
     from aion.agent.tools.context import RequestContext
 
-    tool.set_context(RequestContext(channel="slack", chat_id="C123", metadata=slack_meta))
+    tool.set_context(
+        RequestContext(channel="slack", chat_id="C123", metadata=slack_meta)
+    )
 
     await tool.execute(content="thread reply")
 
@@ -185,7 +189,9 @@ async def test_message_tool_resolves_relative_media_paths() -> None:
 
 
 @pytest.mark.asyncio
-async def test_message_tool_resolves_relative_media_paths_from_active_workspace(tmp_path) -> None:
+async def test_message_tool_resolves_relative_media_paths_from_active_workspace(
+    tmp_path,
+) -> None:
     sent: list[OutboundMessage] = []
 
     async def _send(msg: OutboundMessage) -> None:
@@ -217,7 +223,9 @@ async def test_message_tool_rejects_outside_workspace_absolute_media_when_restri
     workspace.mkdir()
     outside = tmp_path / "secret.txt"
     outside.write_text("secret", encoding="utf-8")
-    tool = MessageTool(send_callback=_send, workspace=workspace, restrict_to_workspace=True)
+    tool = MessageTool(
+        send_callback=_send, workspace=workspace, restrict_to_workspace=True
+    )
 
     result = await tool.execute(
         content="see attached",
@@ -232,7 +240,9 @@ async def test_message_tool_rejects_outside_workspace_absolute_media_when_restri
 
 
 @pytest.mark.asyncio
-async def test_message_tool_allows_workspace_absolute_media_when_restricted(tmp_path) -> None:
+async def test_message_tool_allows_workspace_absolute_media_when_restricted(
+    tmp_path,
+) -> None:
     sent: list[OutboundMessage] = []
 
     async def _send(msg: OutboundMessage) -> None:
@@ -242,7 +252,9 @@ async def test_message_tool_allows_workspace_absolute_media_when_restricted(tmp_
     workspace.mkdir()
     image = workspace / "image.png"
     image.write_text("image", encoding="utf-8")
-    tool = MessageTool(send_callback=_send, workspace=workspace, restrict_to_workspace=True)
+    tool = MessageTool(
+        send_callback=_send, workspace=workspace, restrict_to_workspace=True
+    )
 
     result = await tool.execute(
         content="see attached",
@@ -343,7 +355,9 @@ async def test_message_tool_tracks_turn_media_for_same_target(tmp_path) -> None:
     tool.start_turn()
     f = tmp_path / "doc.md"
     f.write_text("hello", encoding="utf-8")
-    await tool.execute(content="see file", channel="websocket", chat_id="chat-1", media=[str(f)])
+    await tool.execute(
+        content="see file", channel="websocket", chat_id="chat-1", media=[str(f)]
+    )
 
     assert tool.turn_delivered_media_paths() == [str(f.resolve())]
 

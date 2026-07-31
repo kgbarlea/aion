@@ -13,6 +13,7 @@ from aion.providers.base import LLMResponse, ToolCallRequest
 
 _MAX_TOOL_RESULT_CHARS = AgentDefaults().max_tool_result_chars
 
+
 async def test_runner_persists_large_tool_results_for_follow_up_calls(tmp_path):
     from aion.agent.runner import AgentRunSpec, AgentRunner
 
@@ -25,7 +26,11 @@ async def test_runner_persists_large_tool_results_for_follow_up_calls(tmp_path):
         if call_count["n"] == 1:
             return LLMResponse(
                 content="working",
-                tool_calls=[ToolCallRequest(id="call_big", name="list_dir", arguments={"path": "."})],
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_big", name="list_dir", arguments={"path": "."}
+                    )
+                ],
                 usage={"prompt_tokens": 5, "completion_tokens": 3},
             )
         captured_second_call[:] = messages
@@ -37,21 +42,27 @@ async def test_runner_persists_large_tool_results_for_follow_up_calls(tmp_path):
     tools.execute = AsyncMock(return_value="x" * 20_000)
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "do task"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        workspace=tmp_path,
-        session_key="test:runner",
-        max_tool_result_chars=2048,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "do task"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            workspace=tmp_path,
+            session_key="test:runner",
+            max_tool_result_chars=2048,
+        )
+    )
 
     assert result.final_content == "done"
-    tool_message = next(msg for msg in captured_second_call if msg.get("role") == "tool")
+    tool_message = next(
+        msg for msg in captured_second_call if msg.get("role") == "tool"
+    )
     assert "[tool output persisted]" in tool_message["content"]
     assert "tool-results" in tool_message["content"]
-    assert (tmp_path / ".aion" / "tool-results" / "test_runner" / "call_big.txt").exists()
+    assert (
+        tmp_path / ".aion" / "tool-results" / "test_runner" / "call_big.txt"
+    ).exists()
 
 
 def test_persist_tool_result_prunes_old_session_buckets(tmp_path):
@@ -138,7 +149,11 @@ async def test_read_file_result_is_not_offloaded(tmp_path):
         if call_count["n"] == 1:
             return LLMResponse(
                 content="reading",
-                tool_calls=[ToolCallRequest(id="call_rf", name="read_file", arguments={"path": "big.txt"})],
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_rf", name="read_file", arguments={"path": "big.txt"}
+                    )
+                ],
                 usage={"prompt_tokens": 5, "completion_tokens": 3},
             )
         captured_second_call[:] = messages
@@ -150,18 +165,22 @@ async def test_read_file_result_is_not_offloaded(tmp_path):
     tools.execute = AsyncMock(return_value="x" * 20_000)
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "read big file"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        workspace=tmp_path,
-        session_key="test:runner",
-        max_tool_result_chars=2048,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "read big file"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            workspace=tmp_path,
+            session_key="test:runner",
+            max_tool_result_chars=2048,
+        )
+    )
 
     assert result.final_content == "done"
-    tool_message = next(msg for msg in captured_second_call if msg.get("role") == "tool")
+    tool_message = next(
+        msg for msg in captured_second_call if msg.get("role") == "tool"
+    )
     # read_file result must NOT be offloaded to a file
     assert "[tool output persisted]" not in tool_message["content"]
     # read_file manages its own size; generic truncation must NOT apply
@@ -183,7 +202,11 @@ async def test_runner_keeps_going_when_tool_result_persistence_fails():
         if call_count["n"] == 1:
             return LLMResponse(
                 content="working",
-                tool_calls=[ToolCallRequest(id="call_1", name="list_dir", arguments={"path": "."})],
+                tool_calls=[
+                    ToolCallRequest(
+                        id="call_1", name="list_dir", arguments={"path": "."}
+                    )
+                ],
                 usage={"prompt_tokens": 5, "completion_tokens": 3},
             )
         captured_second_call[:] = messages
@@ -195,15 +218,22 @@ async def test_runner_keeps_going_when_tool_result_persistence_fails():
     tools.execute = AsyncMock(return_value="tool result")
 
     runner = AgentRunner(provider)
-    with patch("aion.agent.runner.maybe_persist_tool_result", side_effect=RuntimeError("disk full")):
-        result = await runner.run(AgentRunSpec(
-            initial_messages=[{"role": "user", "content": "do task"}],
-            tools=tools,
-            model="test-model",
-            max_iterations=2,
-            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-        ))
+    with patch(
+        "aion.agent.runner.maybe_persist_tool_result",
+        side_effect=RuntimeError("disk full"),
+    ):
+        result = await runner.run(
+            AgentRunSpec(
+                initial_messages=[{"role": "user", "content": "do task"}],
+                tools=tools,
+                model="test-model",
+                max_iterations=2,
+                max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+            )
+        )
 
     assert result.final_content == "done"
-    tool_message = next(msg for msg in captured_second_call if msg.get("role") == "tool")
+    tool_message = next(
+        msg for msg in captured_second_call if msg.get("role") == "tool"
+    )
     assert tool_message["content"] == "tool result"

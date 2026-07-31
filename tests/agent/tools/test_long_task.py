@@ -89,8 +89,14 @@ async def test_goal_tools_keep_request_context_per_task(tmp_path):
     task_b = asyncio.create_task(lt.execute(goal="Goal B"))
     await asyncio.gather(task_a, task_b)
 
-    assert sm.get_or_create("websocket:a").metadata[GOAL_STATE_KEY]["objective"] == "Goal A"
-    assert sm.get_or_create("websocket:b").metadata[GOAL_STATE_KEY]["objective"] == "Goal B"
+    assert (
+        sm.get_or_create("websocket:a").metadata[GOAL_STATE_KEY]["objective"]
+        == "Goal A"
+    )
+    assert (
+        sm.get_or_create("websocket:b").metadata[GOAL_STATE_KEY]["objective"]
+        == "Goal B"
+    )
 
     cg.set_context(ctx_a)
     done_a = asyncio.create_task(cg.execute(recap="Done A"))

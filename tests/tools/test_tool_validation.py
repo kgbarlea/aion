@@ -232,8 +232,8 @@ def test_exec_extract_absolute_paths_ignores_urls() -> None:
     "command",
     [
         'curl -s -o /dev/null -w "%{http_code}" https://www.google.com',
-        'wget -q -O - http://example.com 2>&1 | head -c 100',
-        'python3 -c "import urllib.request; print(urllib.request.urlopen(\'http://example.com\').read()[:100])"',
+        "wget -q -O - http://example.com 2>&1 | head -c 100",
+        "python3 -c \"import urllib.request; print(urllib.request.urlopen('http://example.com').read()[:100])\"",
     ],
 )
 def test_exec_guard_allows_public_urls(tmp_path, command: str) -> None:
@@ -339,7 +339,10 @@ def test_exec_guard_blocks_windows_drive_root_outside_workspace(monkeypatch) -> 
             return [parent, *parent.parents]
 
         def __eq__(self, other: object) -> bool:
-            return isinstance(other, FakeWindowsPath) and self.raw.lower() == other.raw.lower()
+            return (
+                isinstance(other, FakeWindowsPath)
+                and self.raw.lower() == other.raw.lower()
+            )
 
     monkeypatch.setattr(shell_mod, "Path", FakeWindowsPath)
 
@@ -363,7 +366,9 @@ def test_exec_guard_allows_dev_null_redirect(tmp_path) -> None:
 
 def test_exec_guard_allows_dev_urandom(tmp_path) -> None:
     tool = ExecTool(restrict_to_workspace=True)
-    error = tool._guard_command("cat /dev/urandom | head -c 16 > random.bin", str(tmp_path))
+    error = tool._guard_command(
+        "cat /dev/urandom | head -c 16 > random.bin", str(tmp_path)
+    )
     assert error is None
 
 
@@ -375,7 +380,7 @@ def test_exec_guard_blocks_non_benign_dev_path(tmp_path) -> None:
 
 
 def test_exec_extract_absolute_paths_ignores_pipe_tilde() -> None:
-    cmd = "python query.py --query '{job=\"app\"} |~ \"error\"'"
+    cmd = 'python query.py --query \'{job="app"} |~ "error"\''
     paths = ExecTool._extract_absolute_paths(cmd)
     assert not any(p.startswith("~") for p in paths)
 

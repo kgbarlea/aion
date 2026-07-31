@@ -38,8 +38,10 @@ def test_from_config_creates_instance(tmp_path):
 def test_from_config_default_path():
     from aion.config.schema import Config
 
-    with patch("aion.config.loader.load_config") as mock_load, \
-         patch("aion.providers.factory.make_provider") as mock_prov:
+    with (
+        patch("aion.config.loader.load_config") as mock_load,
+        patch("aion.providers.factory.make_provider") as mock_prov,
+    ):
         mock_load.return_value = Config()
         mock_prov.return_value = MagicMock()
         mock_prov.return_value.get_default_model.return_value = "test"
@@ -79,9 +81,7 @@ async def test_run_with_hooks(tmp_path):
         async def before_iteration(self, context: AgentHookContext) -> None:
             pass
 
-    mock_response = OutboundMessage(
-        channel="cli", chat_id="direct", content="done"
-    )
+    mock_response = OutboundMessage(channel="cli", chat_id="direct", content="done")
     bot._loop.process_direct = AsyncMock(return_value=mock_response)
 
     result = await bot.run("hi", hooks=[TestHook()])
@@ -153,9 +153,7 @@ async def test_run_custom_session_key(tmp_path):
     config_path = _write_config(tmp_path)
     bot = aion.from_config(config_path, workspace=tmp_path)
 
-    mock_response = OutboundMessage(
-        channel="cli", chat_id="direct", content="ok"
-    )
+    mock_response = OutboundMessage(channel="cli", chat_id="direct", content="ok")
     bot._loop.process_direct = AsyncMock(return_value=mock_response)
 
     await bot.run("hi", session_key="user-alice")
@@ -172,6 +170,7 @@ def test_import_from_top_level():
 # ---------------------------------------------------------------------------
 # RunResult.tools_used / messages — populated from the agent iterations
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_run_populates_tools_used_across_iterations(tmp_path):
@@ -319,10 +318,12 @@ async def test_sdk_capture_prefers_run_level_snapshot():
         {"role": "user", "content": "work"},
         {"role": "assistant", "content": "done"},
     ]
-    await hook.after_run(AgentRunHookContext(
-        messages=final_messages,
-        tools_used=["read_file"],
-    ))
+    await hook.after_run(
+        AgentRunHookContext(
+            messages=final_messages,
+            tools_used=["read_file"],
+        )
+    )
 
     assert hook.tools_used == ["read_file"]
     assert hook.messages == final_messages

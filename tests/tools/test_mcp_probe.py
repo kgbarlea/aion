@@ -1,4 +1,5 @@
 """Tests for MCP HTTP probe guard (prevents event-loop crash on unreachable servers)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -13,9 +14,11 @@ from aion.agent.tools.registry import ToolRegistry
 # _probe_http_url unit tests
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_probe_returns_true_for_open_port(tmp_path):
     """Start a trivial TCP server, probe should return True."""
+
     async def _close_connection(_reader, writer):
         writer.close()
         await writer.wait_closed()
@@ -45,6 +48,7 @@ async def test_probe_uses_default_port_for_http():
 # connect_mcp_servers skips unreachable HTTP servers
 # ---------------------------------------------------------------------------
 
+
 def _make_http_cfg(url: str, transport: str = "streamableHttp"):
     cfg = MagicMock()
     cfg.type = transport
@@ -61,6 +65,7 @@ def _make_http_cfg(url: str, transport: str = "streamableHttp"):
 @pytest.mark.asyncio
 async def test_connect_skips_unreachable_streamable_http():
     """Unreachable streamableHttp server should be skipped with a warning, no crash."""
+
     async def _unreachable(_url: str) -> bool:
         return False
 
@@ -75,11 +80,14 @@ async def test_connect_skips_unreachable_streamable_http():
 @pytest.mark.asyncio
 async def test_connect_skips_unreachable_sse():
     """Unreachable SSE server should be skipped with a warning, no crash."""
+
     async def _unreachable(_url: str) -> bool:
         return False
 
     registry = ToolRegistry()
-    servers = {"dead": _make_http_cfg("http://93.184.216.34:19999/sse", transport="sse")}
+    servers = {
+        "dead": _make_http_cfg("http://93.184.216.34:19999/sse", transport="sse")
+    }
     with patch("aion.agent.tools.mcp._probe_http_url", _unreachable):
         stacks = await connect_mcp_servers(servers, registry)
     assert stacks == {}

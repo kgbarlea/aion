@@ -74,26 +74,31 @@ async def _run_optional_tool_response(response: LLMResponse):
     provider.chat_with_retry = chat_with_retry
     tools = ToolRegistry()
     shared_events: list[str] = []
-    tools.register(_DelayTool(
-        "optional_tool",
-        delay=0,
-        read_only=True,
-        shared_events=shared_events,
-    ))
+    tools.register(
+        _DelayTool(
+            "optional_tool",
+            delay=0,
+            read_only=True,
+            shared_events=shared_events,
+        )
+    )
 
-    result = await AgentRunner(provider).run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "try optional"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await AgentRunner(provider).run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "try optional"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
     return result, shared_events
 
 
 def _tool_message(result, tool_call_id: str) -> dict:
     return [
-        msg for msg in result.messages
+        msg
+        for msg in result.messages
         if msg.get("role") == "tool" and msg.get("tool_call_id") == tool_call_id
     ][0]
 
@@ -102,9 +107,15 @@ def _tool_message(result, tool_call_id: str) -> dict:
 async def test_runner_batches_read_only_tools_before_exclusive_work():
     tools = ToolRegistry()
     shared_events: list[str] = []
-    read_a = _DelayTool("read_a", delay=0.05, read_only=True, shared_events=shared_events)
-    read_b = _DelayTool("read_b", delay=0.05, read_only=True, shared_events=shared_events)
-    write_a = _DelayTool("write_a", delay=0.01, read_only=False, shared_events=shared_events)
+    read_a = _DelayTool(
+        "read_a", delay=0.05, read_only=True, shared_events=shared_events
+    )
+    read_b = _DelayTool(
+        "read_b", delay=0.05, read_only=True, shared_events=shared_events
+    )
+    write_a = _DelayTool(
+        "write_a", delay=0.01, read_only=False, shared_events=shared_events
+    )
     tools.register(read_a)
     tools.register(read_b)
     tools.register(write_a)
@@ -139,8 +150,12 @@ async def test_runner_batches_read_only_tools_before_exclusive_work():
 async def test_runner_does_not_batch_exclusive_read_only_tools():
     tools = ToolRegistry()
     shared_events: list[str] = []
-    read_a = _DelayTool("read_a", delay=0.03, read_only=True, shared_events=shared_events)
-    read_b = _DelayTool("read_b", delay=0.03, read_only=True, shared_events=shared_events)
+    read_a = _DelayTool(
+        "read_a", delay=0.03, read_only=True, shared_events=shared_events
+    )
+    read_b = _DelayTool(
+        "read_b", delay=0.03, read_only=True, shared_events=shared_events
+    )
     ddg_like = _DelayTool(
         "ddg_like",
         delay=0.01,
@@ -203,39 +218,46 @@ async def test_runner_rejects_near_miss_tool_name_without_executing():
     provider.chat_with_retry = chat_with_retry
     tools = ToolRegistry()
     shared_events: list[str] = []
-    tools.register(_DelayTool(
-        "read_file",
-        delay=0,
-        read_only=True,
-        shared_events=shared_events,
-    ))
+    tools.register(
+        _DelayTool(
+            "read_file",
+            delay=0,
+            read_only=True,
+            shared_events=shared_events,
+        )
+    )
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "read notes"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=2,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "read notes"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=2,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     assert result.final_content == "done"
     assert result.tools_used == []
     assert shared_events == []
     assistant_message = [
-        msg for msg in result.messages
+        msg
+        for msg in result.messages
         if msg.get("role") == "assistant" and msg.get("tool_calls")
     ][0]
     assert assistant_message["tool_calls"][0]["function"]["name"] == "readFile"
     tool_message = [
-        msg for msg in result.messages
+        msg
+        for msg in result.messages
         if msg.get("role") == "tool" and msg.get("tool_call_id") == "call_1"
     ][0]
     assert tool_message["name"] == "readFile"
     assert "Tool 'readFile' not found" in tool_message["content"]
     assert "Did you mean 'read_file'?" in tool_message["content"]
     replayed_assistant = [
-        msg for msg in captured_second_call
+        msg
+        for msg in captured_second_call
         if msg.get("role") == "assistant" and msg.get("tool_calls")
     ][0]
     assert replayed_assistant["tool_calls"][0]["function"]["name"] == "readFile"
@@ -243,24 +265,32 @@ async def test_runner_rejects_near_miss_tool_name_without_executing():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("arguments", ['{path:"notes.txt"}', "null"])
-async def test_runner_rejects_openai_compat_invalid_arguments_without_executing(arguments):
+async def test_runner_rejects_openai_compat_invalid_arguments_without_executing(
+    arguments,
+):
     with patch("aion.providers.openai_compat_provider.AsyncOpenAI"):
-        parsed = OpenAICompatProvider()._parse({
-            "choices": [{
-                "message": {
-                    "tool_calls": [{
-                        "id": "call_1",
-                        "type": "function",
-                        "function": {
-                            "name": "optional_tool",
-                            "arguments": arguments,
+        parsed = OpenAICompatProvider()._parse(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "optional_tool",
+                                        "arguments": arguments,
+                                    },
+                                }
+                            ],
                         },
-                    }],
-                },
-                "finish_reason": "tool_calls",
-            }],
-            "usage": {},
-        })
+                        "finish_reason": "tool_calls",
+                    }
+                ],
+                "usage": {},
+            }
+        )
 
     result, shared_events = await _run_optional_tool_response(parsed)
 
@@ -274,17 +304,21 @@ async def test_runner_rejects_openai_compat_invalid_arguments_without_executing(
 
 @pytest.mark.asyncio
 async def test_runner_rejects_openai_responses_malformed_arguments_without_executing():
-    parsed = parse_response_output({
-        "output": [{
-            "type": "function_call",
-            "call_id": "call_1",
-            "id": "fc_1",
-            "name": "optional_tool",
-            "arguments": "{bad",
-        }],
-        "status": "completed",
-        "usage": {},
-    })
+    parsed = parse_response_output(
+        {
+            "output": [
+                {
+                    "type": "function_call",
+                    "call_id": "call_1",
+                    "id": "fc_1",
+                    "name": "optional_tool",
+                    "arguments": "{bad",
+                }
+            ],
+            "status": "completed",
+            "usage": {},
+        }
+    )
 
     result, shared_events = await _run_optional_tool_response(parsed)
 
@@ -298,17 +332,21 @@ async def test_runner_rejects_openai_responses_malformed_arguments_without_execu
 
 @pytest.mark.asyncio
 async def test_runner_rejects_openai_responses_array_arguments_without_executing():
-    parsed = parse_response_output({
-        "output": [{
-            "type": "function_call",
-            "call_id": "call_1",
-            "id": "fc_1",
-            "name": "optional_tool",
-            "arguments": [],
-        }],
-        "status": "completed",
-        "usage": {},
-    })
+    parsed = parse_response_output(
+        {
+            "output": [
+                {
+                    "type": "function_call",
+                    "call_id": "call_1",
+                    "id": "fc_1",
+                    "name": "optional_tool",
+                    "arguments": [],
+                }
+            ],
+            "status": "completed",
+            "usage": {},
+        }
+    )
 
     result, shared_events = await _run_optional_tool_response(parsed)
 
@@ -331,7 +369,13 @@ async def test_runner_blocks_repeated_external_fetches():
         if call_count["n"] <= 3:
             return LLMResponse(
                 content="working",
-                tool_calls=[ToolCallRequest(id=f"call_{call_count['n']}", name="web_fetch", arguments={"url": "https://example.com"})],
+                tool_calls=[
+                    ToolCallRequest(
+                        id=f"call_{call_count['n']}",
+                        name="web_fetch",
+                        arguments={"url": "https://example.com"},
+                    )
+                ],
                 usage={},
             )
         captured_final_call[:] = messages
@@ -343,18 +387,21 @@ async def test_runner_blocks_repeated_external_fetches():
     tools.execute = AsyncMock(return_value="page content")
 
     runner = AgentRunner(provider)
-    result = await runner.run(AgentRunSpec(
-        initial_messages=[{"role": "user", "content": "research task"}],
-        tools=tools,
-        model="test-model",
-        max_iterations=4,
-        max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
-    ))
+    result = await runner.run(
+        AgentRunSpec(
+            initial_messages=[{"role": "user", "content": "research task"}],
+            tools=tools,
+            model="test-model",
+            max_iterations=4,
+            max_tool_result_chars=_MAX_TOOL_RESULT_CHARS,
+        )
+    )
 
     assert result.final_content == "done"
     assert tools.execute.await_count == 2
     blocked_tool_message = [
-        msg for msg in captured_final_call
+        msg
+        for msg in captured_final_call
         if msg.get("role") == "tool" and msg.get("tool_call_id") == "call_3"
     ][0]
     assert "repeated external lookup blocked" in blocked_tool_message["content"]

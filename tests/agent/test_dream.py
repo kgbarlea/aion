@@ -134,7 +134,9 @@ class TestEphemeralDirect:
         provider.supports_tools = True
         provider.generation = MagicMock(max_tokens=4096)
         provider.chat_with_retry = AsyncMock(
-            return_value=LLMResponse(content="done", tool_calls=[], finish_reason="stop", usage={})
+            return_value=LLMResponse(
+                content="done", tool_calls=[], finish_reason="stop", usage={}
+            )
         )
 
         with (
@@ -161,7 +163,9 @@ class TestEphemeralDirect:
 
         with patch.object(loop.context.memory, "raw_archive") as mock_archive:
             await loop.process_direct(
-                "test", session_key="dream:test", ephemeral=True,
+                "test",
+                session_key="dream:test",
+                ephemeral=True,
             )
             mock_archive.assert_not_called()
 
@@ -190,7 +194,9 @@ class TestEphemeralDirect:
 
         with patch.object(loop, "_state_save", side_effect=patched_save):
             await loop.process_direct(
-                "test", session_key="dream:check", ephemeral=True,
+                "test",
+                session_key="dream:check",
+                ephemeral=True,
             )
 
         assert captured.get("ephemeral") is True
@@ -221,10 +227,13 @@ class TestEphemeralDirect:
         loop, store = _make_loop
 
         with patch.object(
-            loop.consolidator, "maybe_consolidate_by_tokens",
+            loop.consolidator,
+            "maybe_consolidate_by_tokens",
         ) as mock_consolidate:
             await loop.process_direct(
-                "test", session_key="dream:consolidate-test", ephemeral=True,
+                "test",
+                session_key="dream:consolidate-test",
+                ephemeral=True,
             )
             mock_consolidate.assert_not_called()
 
@@ -236,7 +245,9 @@ class TestEphemeralDirect:
         )
 
         resp = await loop.process_direct(
-            "test", session_key="dream:error", ephemeral=True,
+            "test",
+            session_key="dream:error",
+            ephemeral=True,
         )
 
         assert resp is not None
@@ -286,7 +297,9 @@ class TestEphemeralDirect:
 
         messages = captured["messages"]
         system_prompt = messages[0]["content"]
-        request_text = "\n".join(str(message.get("content", "")) for message in messages)
+        request_text = "\n".join(
+            str(message.get("content", "")) for message in messages
+        )
         assert "# Recent History" not in system_prompt
         assert "entry-01" in request_text
         assert "entry-20" in request_text
@@ -313,7 +326,10 @@ class TestEphemeralHooks:
         provider.generation = MagicMock(max_tokens=4096)
         provider.chat_with_retry = AsyncMock(
             return_value=MagicMock(
-                content="done", finish_reason="stop", tool_calls=[], usage={},
+                content="done",
+                finish_reason="stop",
+                tool_calls=[],
+                usage={},
             )
         )
 
@@ -339,22 +355,29 @@ class TestEphemeralHooks:
 
         return loop, spy
 
-    async def test_extra_hooks_skipped_when_ephemeral(self, tmp_path, _make_loop_with_spy):
+    async def test_extra_hooks_skipped_when_ephemeral(
+        self, tmp_path, _make_loop_with_spy
+    ):
         """When ephemeral=True, extra hooks must not fire."""
         loop, spy = _make_loop_with_spy
 
         await loop.process_direct(
-            "test", session_key="dream:hook-test", ephemeral=True,
+            "test",
+            session_key="dream:hook-test",
+            ephemeral=True,
         )
         spy.before_iteration.assert_not_called()
         spy.after_iteration.assert_not_called()
 
-    async def test_extra_hooks_fire_for_normal_sessions(self, tmp_path, _make_loop_with_spy):
+    async def test_extra_hooks_fire_for_normal_sessions(
+        self, tmp_path, _make_loop_with_spy
+    ):
         """Without ephemeral, extra hooks should fire normally."""
         loop, spy = _make_loop_with_spy
 
         await loop.process_direct("test", session_key="cli:normal")
         spy.before_iteration.assert_called()
+
 
 class TestDreamCommitMessage:
     async def test_commit_includes_response_summary(self, tmp_path):
@@ -373,12 +396,14 @@ class TestDreamCommitMessage:
         provider.get_default_model.return_value = "test-model"
         provider.supports_tools = True
         provider.generation = MagicMock(max_tokens=4096)
-        provider.chat_with_retry = AsyncMock(return_value=MagicMock(
-            content="Identified 2 new facts about project goals",
-            finish_reason="stop",
-            tool_calls=[],
-            usage={},
-        ))
+        provider.chat_with_retry = AsyncMock(
+            return_value=MagicMock(
+                content="Identified 2 new facts about project goals",
+                finish_reason="stop",
+                tool_calls=[],
+                usage={},
+            )
+        )
 
         store.git.init()
         store.git.auto_commit("initial state")
@@ -388,7 +413,8 @@ class TestDreamCommitMessage:
         resp_content = "Identified 2 new facts about project goals"
         resp = MagicMock(content=resp_content)
         msg = MemoryStore.build_dream_commit_message(
-            "dream: periodic memory consolidation", resp,
+            "dream: periodic memory consolidation",
+            resp,
         )
 
         # Write a change so auto_commit has something to commit
@@ -398,7 +424,8 @@ class TestDreamCommitMessage:
 
         log = subprocess.check_output(
             ["git", "log", "-1", "--format=%B"],
-            cwd=str(tmp_path), text=True,
+            cwd=str(tmp_path),
+            text=True,
         ).strip()
         assert "dream: periodic memory consolidation" in log
         assert "Identified 2 new facts" in log

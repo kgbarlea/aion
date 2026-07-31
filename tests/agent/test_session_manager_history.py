@@ -5,11 +5,13 @@ def _assert_no_orphans(history: list[dict]) -> None:
     """Assert every tool result in history has a matching assistant tool_call."""
     declared = {
         tc["id"]
-        for m in history if m.get("role") == "assistant"
+        for m in history
+        if m.get("role") == "assistant"
         for tc in (m.get("tool_calls") or [])
     }
     orphans = [
-        m.get("tool_call_id") for m in history
+        m.get("tool_call_id")
+        for m in history
         if m.get("role") == "tool" and m.get("tool_call_id") not in declared
     ]
     assert orphans == [], f"orphan tool_call_ids: {orphans}"
@@ -22,12 +24,30 @@ def _tool_turn(prefix: str, idx: int) -> list[dict]:
             "role": "assistant",
             "content": None,
             "tool_calls": [
-                {"id": f"{prefix}_{idx}_a", "type": "function", "function": {"name": "x", "arguments": "{}"}},
-                {"id": f"{prefix}_{idx}_b", "type": "function", "function": {"name": "y", "arguments": "{}"}},
+                {
+                    "id": f"{prefix}_{idx}_a",
+                    "type": "function",
+                    "function": {"name": "x", "arguments": "{}"},
+                },
+                {
+                    "id": f"{prefix}_{idx}_b",
+                    "type": "function",
+                    "function": {"name": "y", "arguments": "{}"},
+                },
             ],
         },
-        {"role": "tool", "tool_call_id": f"{prefix}_{idx}_a", "name": "x", "content": "ok"},
-        {"role": "tool", "tool_call_id": f"{prefix}_{idx}_b", "name": "y", "content": "ok"},
+        {
+            "role": "tool",
+            "tool_call_id": f"{prefix}_{idx}_a",
+            "name": "x",
+            "content": "ok",
+        },
+        {
+            "role": "tool",
+            "tool_call_id": f"{prefix}_{idx}_b",
+            "name": "y",
+            "content": "ok",
+        },
     ]
 
 
@@ -98,6 +118,7 @@ def test_list_sessions_bounds_preview_scan(tmp_path):
 
 # --- Original regression test (from PR 2075) ---
 
+
 def test_get_history_drops_orphan_tool_results_when_window_cuts_tool_calls():
     session = Session(key="telegram:test")
     session.messages.append({"role": "user", "content": "old turn"})
@@ -114,6 +135,7 @@ def test_get_history_drops_orphan_tool_results_when_window_cuts_tool_calls():
 
 
 # --- Positive test: legitimate pairs survive trimming ---
+
 
 def test_legitimate_tool_pairs_preserved_after_trim():
     """Complete tool-call groups within the window must not be dropped."""
@@ -184,6 +206,7 @@ def test_retain_recent_legal_suffix_keeps_legal_tool_boundary():
 
 # --- last_consolidated > 0 ---
 
+
 def test_orphan_trim_with_last_consolidated():
     """Orphan trimming works correctly when session is partially consolidated."""
     session = Session(key="test:consolidated")
@@ -199,10 +222,13 @@ def test_orphan_trim_with_last_consolidated():
 
     history = session.get_history(max_messages=20)
     _assert_no_orphans(history)
-    assert all(m.get("role") != "tool" or m["tool_call_id"].startswith("new_") for m in history)
+    assert all(
+        m.get("role") != "tool" or m["tool_call_id"].startswith("new_") for m in history
+    )
 
 
 # --- Edge: no tool messages at all ---
+
 
 def test_no_tool_messages_unchanged():
     session = Session(key="test:plain")
@@ -217,11 +243,16 @@ def test_no_tool_messages_unchanged():
 
 # --- Edge: all leading messages are orphan tool results ---
 
+
 def test_all_orphan_prefix_stripped():
     """If the window starts with orphan tool results and nothing else, they're all dropped."""
     session = Session(key="test:all-orphan")
-    session.messages.append({"role": "tool", "tool_call_id": "gone_1", "name": "x", "content": "ok"})
-    session.messages.append({"role": "tool", "tool_call_id": "gone_2", "name": "y", "content": "ok"})
+    session.messages.append(
+        {"role": "tool", "tool_call_id": "gone_1", "name": "x", "content": "ok"}
+    )
+    session.messages.append(
+        {"role": "tool", "tool_call_id": "gone_2", "name": "y", "content": "ok"}
+    )
     session.messages.append({"role": "user", "content": "fresh start"})
     session.messages.append({"role": "assistant", "content": "hi"})
 
@@ -233,6 +264,7 @@ def test_all_orphan_prefix_stripped():
 
 # --- Edge: empty session ---
 
+
 def test_empty_session_history():
     session = Session(key="test:empty")
     history = session.get_history(max_messages=500)
@@ -242,12 +274,20 @@ def test_empty_session_history():
 def test_get_history_preserves_reasoning_content():
     session = Session(key="test:reasoning")
     session.messages.append({"role": "user", "content": "hi"})
-    session.messages.append({
-        "role": "assistant",
-        "content": "done",
-        "reasoning_content": "hidden chain of thought",
-        "thinking_blocks": [{"type": "thinking", "thinking": "hidden chain of thought", "signature": "sig"}],
-    })
+    session.messages.append(
+        {
+            "role": "assistant",
+            "content": "done",
+            "reasoning_content": "hidden chain of thought",
+            "thinking_blocks": [
+                {
+                    "type": "thinking",
+                    "thinking": "hidden chain of thought",
+                    "signature": "sig",
+                }
+            ],
+        }
+    )
 
     history = session.get_history(max_messages=500)
 
@@ -257,11 +297,13 @@ def test_get_history_preserves_reasoning_content():
             "role": "assistant",
             "content": "done",
             "reasoning_content": "hidden chain of thought",
-            "thinking_blocks": [{
-                "type": "thinking",
-                "thinking": "hidden chain of thought",
-                "signature": "sig",
-            }],
+            "thinking_blocks": [
+                {
+                    "type": "thinking",
+                    "thinking": "hidden chain of thought",
+                    "signature": "sig",
+                }
+            ],
         },
     ]
 
@@ -274,16 +316,20 @@ def test_get_history_annotates_user_turns_but_not_assistant_turns():
     enough to pin adjacent assistant replies for relative-time reasoning.
     """
     session = Session(key="test:timestamps")
-    session.messages.append({
-        "role": "user",
-        "content": "10 点提醒是昨天发生的",
-        "timestamp": "2026-04-26T22:00:00",
-    })
-    session.messages.append({
-        "role": "assistant",
-        "content": "记下来了",
-        "timestamp": "2026-04-26T22:00:05",
-    })
+    session.messages.append(
+        {
+            "role": "user",
+            "content": "10 点提醒是昨天发生的",
+            "timestamp": "2026-04-26T22:00:00",
+        }
+    )
+    session.messages.append(
+        {
+            "role": "assistant",
+            "content": "记下来了",
+            "timestamp": "2026-04-26T22:00:05",
+        }
+    )
 
     history = session.get_history(max_messages=500, include_timestamps=True)
 
@@ -302,17 +348,21 @@ def test_get_history_annotates_user_turns_but_not_assistant_turns():
 def test_get_history_does_not_annotate_proactive_assistant_deliveries_with_timestamps():
     """Assistant-side timestamp examples can leak back into future replies."""
     session = Session(key="test:proactive-timestamps")
-    session.messages.append({
-        "role": "assistant",
-        "content": "记得喝水",
-        "timestamp": "2026-04-26T15:00:00",
-        "_channel_delivery": True,
-    })
-    session.messages.append({
-        "role": "user",
-        "content": "好",
-        "timestamp": "2026-04-26T18:00:00",
-    })
+    session.messages.append(
+        {
+            "role": "assistant",
+            "content": "记得喝水",
+            "timestamp": "2026-04-26T15:00:00",
+            "_channel_delivery": True,
+        }
+    )
+    session.messages.append(
+        {
+            "role": "user",
+            "content": "好",
+            "timestamp": "2026-04-26T18:00:00",
+        }
+    )
 
     history = session.get_history(max_messages=500, include_timestamps=True)
 
@@ -343,19 +393,35 @@ def test_get_history_does_not_annotate_tool_results_with_timestamps():
 
 # --- Window cuts mid-group: assistant present but some tool results orphaned ---
 
+
 def test_window_cuts_mid_tool_group():
     """If the window starts between an assistant's tool results, the partial group is trimmed."""
     session = Session(key="test:mid-cut")
     session.messages.append({"role": "user", "content": "setup"})
-    session.messages.append({
-        "role": "assistant", "content": None,
-        "tool_calls": [
-            {"id": "split_a", "type": "function", "function": {"name": "x", "arguments": "{}"}},
-            {"id": "split_b", "type": "function", "function": {"name": "y", "arguments": "{}"}},
-        ],
-    })
-    session.messages.append({"role": "tool", "tool_call_id": "split_a", "name": "x", "content": "ok"})
-    session.messages.append({"role": "tool", "tool_call_id": "split_b", "name": "y", "content": "ok"})
+    session.messages.append(
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "split_a",
+                    "type": "function",
+                    "function": {"name": "x", "arguments": "{}"},
+                },
+                {
+                    "id": "split_b",
+                    "type": "function",
+                    "function": {"name": "y", "arguments": "{}"},
+                },
+            ],
+        }
+    )
+    session.messages.append(
+        {"role": "tool", "tool_call_id": "split_a", "name": "x", "content": "ok"}
+    )
+    session.messages.append(
+        {"role": "tool", "tool_call_id": "split_b", "name": "y", "content": "ok"}
+    )
     session.messages.append({"role": "user", "content": "next"})
     session.messages.extend(_tool_turn("intact", 0))
     session.messages.append({"role": "assistant", "content": "final"})
@@ -407,23 +473,27 @@ def test_get_history_synthesizes_cli_app_attachment_breadcrumb():
         {
             "role": "user",
             "content": "please use @drawio",
-            "cli_apps": [{
-                "name": "drawio",
-                "entry_point": "cli-anything-drawio",
-            }],
+            "cli_apps": [
+                {
+                    "name": "drawio",
+                    "entry_point": "cli-anything-drawio",
+                }
+            ],
         }
     )
 
     history = session.get_history(max_messages=500)
 
-    assert history == [{
-        "role": "user",
-        "content": (
-            "please use @drawio\n"
-            "[CLI App Attachment: @drawio; tool=run_cli_app; "
-            "entry_point=cli-anything-drawio; skill=skills/cli-app-drawio/SKILL.md]"
-        ),
-    }]
+    assert history == [
+        {
+            "role": "user",
+            "content": (
+                "please use @drawio\n"
+                "[CLI App Attachment: @drawio; tool=run_cli_app; "
+                "entry_point=cli-anything-drawio; skill=skills/cli-app-drawio/SKILL.md]"
+            ),
+        }
+    ]
 
 
 def test_fork_session_before_user_index_copies_only_prefix(tmp_path):
@@ -460,9 +530,18 @@ def test_fork_session_rejects_negative_missing_and_out_of_range(tmp_path):
     source.add_message("user", "round1")
     manager.save(source)
 
-    assert manager.fork_session_before_user_index("websocket:source", "websocket:x", -1) is None
-    assert manager.fork_session_before_user_index("websocket:missing", "websocket:x", 0) is None
-    assert manager.fork_session_before_user_index("websocket:source", "websocket:x", 2) is None
+    assert (
+        manager.fork_session_before_user_index("websocket:source", "websocket:x", -1)
+        is None
+    )
+    assert (
+        manager.fork_session_before_user_index("websocket:missing", "websocket:x", 0)
+        is None
+    )
+    assert (
+        manager.fork_session_before_user_index("websocket:source", "websocket:x", 2)
+        is None
+    )
 
 
 def test_fork_session_allows_index_equal_to_user_count(tmp_path):
@@ -482,7 +561,9 @@ def test_fork_session_allows_index_equal_to_user_count(tmp_path):
     assert [m["content"] for m in forked.messages] == ["round1", "answer1"]
 
 
-def test_fork_session_drops_summary_when_fork_point_is_inside_consolidated_prefix(tmp_path):
+def test_fork_session_drops_summary_when_fork_point_is_inside_consolidated_prefix(
+    tmp_path,
+):
     manager = SessionManager(tmp_path)
     source = manager.get_or_create("websocket:source")
     source.messages = [
@@ -549,8 +630,8 @@ def test_get_history_sanitizes_existing_assistant_replay_artifacts():
                 "[Message Time: 2026-05-09 00:33:48]\n"
                 "来了 🎨\n"
                 "[image: /home/user/.aion/media/generated/img_old.png]\n\n"
-                "generate_image(\"16:9\")\n"
-                "message(\"来了 🎨\")"
+                'generate_image("16:9")\n'
+                'message("来了 🎨")'
             ),
         }
     )
@@ -583,7 +664,9 @@ def test_get_history_respects_max_tokens(monkeypatch):
     assert [m["content"] for m in history] == ["u3", "a3"]
 
 
-def test_get_history_recovers_user_when_token_slice_would_be_assistant_only(monkeypatch):
+def test_get_history_recovers_user_when_token_slice_would_be_assistant_only(
+    monkeypatch,
+):
     session = Session(key="test:assistant-only-slice")
     session.messages.extend(
         [
@@ -611,7 +694,11 @@ def test_retain_recent_legal_suffix_hard_cap_with_long_non_user_chain():
             "role": "assistant",
             "content": None,
             "tool_calls": [
-                {"id": "c1", "type": "function", "function": {"name": "x", "arguments": "{}"}}
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "x", "arguments": "{}"},
+                }
             ],
         }
     )
@@ -722,9 +809,9 @@ def test_enforce_file_cap_no_message_loss_in_else_branch():
 
     all_ids = set(id(m) for m in all_messages)
     missing = all_ids - accounted
-    assert not missing, (
-        f"Lost {len(missing)} message(s) — neither retained nor archived"
-    )
+    assert (
+        not missing
+    ), f"Lost {len(missing)} message(s) — neither retained nor archived"
 
 
 def test_enforce_file_cap_correct_archive_with_last_consolidated_in_else_branch():
@@ -751,9 +838,9 @@ def test_enforce_file_cap_correct_archive_with_last_consolidated_in_else_branch(
         # (u0..u7). They should only be unconsolidated dropped messages.
         archived_contents = [m["content"] for m in archived]
         for c in archived_contents:
-            assert c not in [f"u{i}" for i in range(8)], (
-                f"Consolidated message {c!r} should not be raw-archived"
-            )
+            assert c not in [
+                f"u{i}" for i in range(8)
+            ], f"Consolidated message {c!r} should not be raw-archived"
 
 
 def test_retain_recent_legal_suffix_last_consolidated_correct_in_else_branch():

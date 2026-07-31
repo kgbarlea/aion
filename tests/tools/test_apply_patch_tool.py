@@ -315,7 +315,9 @@ def test_apply_patch_edits_reports_invalid_edit_shapes(tmp_path):
     tool = ApplyPatchTool(workspace=tmp_path)
 
     missing_path = asyncio.run(tool.execute(edits=[{"action": "add", "new_text": "x"}]))
-    missing_action = asyncio.run(tool.execute(edits=[{"path": "x.txt", "new_text": "x"}]))
+    missing_action = asyncio.run(
+        tool.execute(edits=[{"path": "x.txt", "new_text": "x"}])
+    )
     non_object = asyncio.run(tool.execute(edits=["not an object"]))  # type: ignore[list-item]
 
     assert "path required for edit" in missing_path

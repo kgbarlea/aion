@@ -5,7 +5,6 @@ from pathlib import Path
 
 from aion.utils.gitstore import GitStore, CommitInfo
 
-
 TRACKED = ["SOUL.md", "USER.md", "memory/MEMORY.md"]
 
 
@@ -64,7 +63,9 @@ class TestBuildGitignore:
         content = gs._build_gitignore()
         assert "!a.md\n" in content
         assert "!b.md\n" in content
-        dir_lines = [l for l in content.split("\n") if l.startswith("!") and l.endswith("/")]
+        dir_lines = [
+            l for l in content.split("\n") if l.startswith("!") and l.endswith("/")
+        ]
         assert dir_lines == []
 
 
@@ -182,7 +183,12 @@ class TestShowCommitDiff:
 class TestCommitInfoFormat:
     def test_format_with_diff(self):
         from aion.utils.gitstore import CommitInfo
-        c = CommitInfo(sha="abcd1234", message="test commit\nsecond line", timestamp="2026-04-02 12:00")
+
+        c = CommitInfo(
+            sha="abcd1234",
+            message="test commit\nsecond line",
+            timestamp="2026-04-02 12:00",
+        )
         result = c.format(diff="some diff")
         assert "test commit" in result
         assert "`abcd1234`" in result
@@ -190,6 +196,7 @@ class TestCommitInfoFormat:
 
     def test_format_without_diff(self):
         from aion.utils.gitstore import CommitInfo
+
         c = CommitInfo(sha="abcd1234", message="test", timestamp="2026-04-02 12:00")
         result = c.format()
         assert "(no file changes)" in result
@@ -225,10 +232,12 @@ class TestRevert:
 class TestMemoryStoreGitProperty:
     def test_git_property_exposes_gitstore(self, tmp_path):
         from aion.agent.memory import MemoryStore
+
         store = MemoryStore(tmp_path)
         assert isinstance(store.git, GitStore)
 
     def test_git_property_is_same_object(self, tmp_path):
         from aion.agent.memory import MemoryStore
+
         store = MemoryStore(tmp_path)
         assert store.git is store._git

@@ -11,6 +11,7 @@ from aion.session.goal_state import GOAL_STATE_KEY
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _builder(tmp_path: Path, **kw) -> ContextBuilder:
     return ContextBuilder(workspace=tmp_path, **kw)
 
@@ -38,7 +39,9 @@ class TestBuildRuntimeContext:
         assert "Sender ID: user1" in ctx
 
     def test_with_timezone(self):
-        ctx = ContextBuilder._build_runtime_context(None, None, timezone="Asia/Shanghai")
+        ctx = ContextBuilder._build_runtime_context(
+            None, None, timezone="Asia/Shanghai"
+        )
         assert "Current Time:" in ctx
 
     def test_no_channel_no_chat_id_omits_both(self):
@@ -160,10 +163,14 @@ class TestLoadBootstrapFiles:
 
 class TestIsTemplateContent:
     def test_nonexistent_template_returns_false(self):
-        assert ContextBuilder._is_template_content("anything", "nonexistent/path.md") is False
+        assert (
+            ContextBuilder._is_template_content("anything", "nonexistent/path.md")
+            is False
+        )
 
     def test_content_matching_template(self):
         from importlib.resources import files as pkg_files
+
         tpl = pkg_files("aion") / "templates" / "memory" / "MEMORY.md"
         if not tpl.is_file():
             pytest.skip("MEMORY.md template not bundled")
@@ -172,10 +179,14 @@ class TestIsTemplateContent:
 
     def test_modified_content_returns_false(self):
         from importlib.resources import files as pkg_files
+
         tpl = pkg_files("aion") / "templates" / "memory" / "MEMORY.md"
         if not tpl.is_file():
             pytest.skip("MEMORY.md template not bundled")
-        assert ContextBuilder._is_template_content("totally different", "memory/MEMORY.md") is False
+        assert (
+            ContextBuilder._is_template_content("totally different", "memory/MEMORY.md")
+            is False
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -283,7 +294,9 @@ class TestBuildSystemPrompt:
 
     def test_includes_session_summary(self, tmp_path):
         builder = _builder(tmp_path)
-        result = builder.build_system_prompt(session_summary="Previous chat about Python.")
+        result = builder.build_system_prompt(
+            session_summary="Previous chat about Python."
+        )
         assert "Previous chat about Python." in result
         assert "[Archived Context Summary]" in result
 

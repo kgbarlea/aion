@@ -145,7 +145,9 @@ class WsTestClient:
     async def recv_stream_end(self, timeout: float = 10.0) -> WsMessage:
         """Receive and validate a 'stream_end' event."""
         msg = await self.recv(timeout)
-        assert msg.event == "stream_end", f"Expected 'stream_end' event, got '{msg.event}'"
+        assert (
+            msg.event == "stream_end"
+        ), f"Expected 'stream_end' event, got '{msg.event}'"
         return msg
 
     async def collect_stream(self, timeout: float = 10.0) -> list[WsMessage]:
@@ -219,7 +221,7 @@ async def issue_token_ok(
     secret: str = "",
 ) -> str:
     """Request a token, asserting success, and return the token string."""
-    (data, status) = await issue_token(host, port, issue_path, secret)
+    data, status = await issue_token(host, port, issue_path, secret)
     assert status == 200, f"Token issue failed with status {status}"
     assert data is not None
     token = data["token"]

@@ -21,6 +21,7 @@ from aion.providers.base import LLMProvider
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _manager(tmp_path: Path, **kw) -> SubagentManager:
     provider = MagicMock(spec=LLMProvider)
     provider.get_default_model.return_value = "test-model"
@@ -65,7 +66,9 @@ async def _drain_subagent_tasks(sm: SubagentManager) -> None:
 class TestSubagentStatus:
     def test_defaults(self):
         s = SubagentStatus(
-            task_id="abc", label="test", task_description="do stuff",
+            task_id="abc",
+            label="test",
+            task_description="do stuff",
             started_at=time.monotonic(),
         )
         assert s.phase == "initializing"
@@ -100,9 +103,13 @@ class TestSpawn:
     @pytest.mark.asyncio
     async def test_returns_string_with_task_id(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="done", messages=[], stop_reason="completed",
-        ))
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="done",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
         result = await sm.spawn("do something")
         assert "started" in result
         assert "id:" in result
@@ -111,9 +118,13 @@ class TestSpawn:
     async def test_creates_task_in_running_tasks(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("task", session_key="s1")
@@ -126,9 +137,13 @@ class TestSpawn:
     @pytest.mark.asyncio
     async def test_creates_status(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="done", messages=[], stop_reason="completed",
-        ))
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="done",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
         await sm.spawn("my task")
         await _drain_subagent_tasks(sm)
         # Status cleaned up after task completes
@@ -138,9 +153,13 @@ class TestSpawn:
     async def test_registers_in_session_tasks(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("task", session_key="s1")
@@ -155,9 +174,13 @@ class TestSpawn:
     async def test_no_session_key_no_registration(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("task")
@@ -170,9 +193,13 @@ class TestSpawn:
     async def test_label_defaults_to_truncated_task(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         long_task = "A" * 50
@@ -187,9 +214,13 @@ class TestSpawn:
     async def test_custom_label(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("task", label="Custom Label", session_key="s1")
@@ -202,9 +233,13 @@ class TestSpawn:
     @pytest.mark.asyncio
     async def test_cleanup_callback_removes_all_entries(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="done", messages=[], stop_reason="completed",
-        ))
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="done",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
         await sm.spawn("task", session_key="s1")
         await _drain_subagent_tasks(sm)
         assert len(sm._running_tasks) == 0
@@ -221,14 +256,27 @@ class TestRunSubagent:
     @pytest.mark.asyncio
     async def test_successful_run(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="Task done!", messages=[], stop_reason="completed",
-        ))
-        with patch.object(sm, "_announce_result", new_callable=AsyncMock) as mock_announce:
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="Task done!",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
+        with patch.object(
+            sm, "_announce_result", new_callable=AsyncMock
+        ) as mock_announce:
             await sm._run_subagent(
-                "t1", "do task", "label",
+                "t1",
+                "do task",
+                "label",
                 {"channel": "cli", "chat_id": "direct"},
-                SubagentStatus(task_id="t1", label="label", task_description="do task", started_at=time.monotonic()),
+                SubagentStatus(
+                    task_id="t1",
+                    label="label",
+                    task_description="do task",
+                    started_at=time.monotonic(),
+                ),
             )
             mock_announce.assert_called_once()
             assert mock_announce.call_args.args[-2] == "ok"
@@ -236,15 +284,31 @@ class TestRunSubagent:
     @pytest.mark.asyncio
     async def test_tool_error_run(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content=None, messages=[], stop_reason="tool_error",
-            tool_events=[{"name": "read_file", "status": "error", "detail": "not found"}],
-        ))
-        status = SubagentStatus(task_id="t1", label="label", task_description="do task", started_at=time.monotonic())
-        with patch.object(sm, "_announce_result", new_callable=AsyncMock) as mock_announce:
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content=None,
+                messages=[],
+                stop_reason="tool_error",
+                tool_events=[
+                    {"name": "read_file", "status": "error", "detail": "not found"}
+                ],
+            )
+        )
+        status = SubagentStatus(
+            task_id="t1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
+        with patch.object(
+            sm, "_announce_result", new_callable=AsyncMock
+        ) as mock_announce:
             await sm._run_subagent(
-                "t1", "do task", "label",
-                {"channel": "cli", "chat_id": "direct"}, status,
+                "t1",
+                "do task",
+                "label",
+                {"channel": "cli", "chat_id": "direct"},
+                status,
             )
             assert mock_announce.call_args.args[-2] == "error"
 
@@ -252,11 +316,21 @@ class TestRunSubagent:
     async def test_exception_run(self, tmp_path):
         sm = _manager(tmp_path)
         sm.runner.run = AsyncMock(side_effect=RuntimeError("LLM down"))
-        status = SubagentStatus(task_id="t1", label="label", task_description="do task", started_at=time.monotonic())
-        with patch.object(sm, "_announce_result", new_callable=AsyncMock) as mock_announce:
+        status = SubagentStatus(
+            task_id="t1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
+        with patch.object(
+            sm, "_announce_result", new_callable=AsyncMock
+        ) as mock_announce:
             await sm._run_subagent(
-                "t1", "do task", "label",
-                {"channel": "cli", "chat_id": "direct"}, status,
+                "t1",
+                "do task",
+                "label",
+                {"channel": "cli", "chat_id": "direct"},
+                status,
             )
             assert status.phase == "error"
             assert "LLM down" in status.error
@@ -265,14 +339,26 @@ class TestRunSubagent:
     @pytest.mark.asyncio
     async def test_status_updated_on_success(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="ok", messages=[], stop_reason="completed",
-        ))
-        status = SubagentStatus(task_id="t1", label="label", task_description="do task", started_at=time.monotonic())
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="ok",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
+        status = SubagentStatus(
+            task_id="t1",
+            label="label",
+            task_description="do task",
+            started_at=time.monotonic(),
+        )
         with patch.object(sm, "_announce_result", new_callable=AsyncMock):
             await sm._run_subagent(
-                "t1", "do task", "label",
-                {"channel": "cli", "chat_id": "direct"}, status,
+                "t1",
+                "do task",
+                "label",
+                {"channel": "cli", "chat_id": "direct"},
+                status,
             )
             assert status.phase == "done"
             assert status.stop_reason == "completed"
@@ -288,11 +374,17 @@ class TestAnnounceResult:
     async def test_publishes_inbound_message(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "result text",
-            {"channel": "cli", "chat_id": "direct"}, "ok",
+            "t1",
+            "label",
+            "task",
+            "result text",
+            {"channel": "cli", "chat_id": "direct"},
+            "ok",
         )
 
         assert len(published) == 1
@@ -306,11 +398,17 @@ class TestAnnounceResult:
     async def test_session_key_override(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "result",
-            {"channel": "telegram", "chat_id": "123", "session_key": "s1"}, "ok",
+            "t1",
+            "label",
+            "task",
+            "result",
+            {"channel": "telegram", "chat_id": "123", "session_key": "s1"},
+            "ok",
         )
 
         assert published[0].session_key_override == "s1"
@@ -319,11 +417,17 @@ class TestAnnounceResult:
     async def test_session_key_override_fallback(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "result",
-            {"channel": "telegram", "chat_id": "123"}, "ok",
+            "t1",
+            "label",
+            "task",
+            "result",
+            {"channel": "telegram", "chat_id": "123"},
+            "ok",
         )
 
         assert published[0].session_key_override == "telegram:123"
@@ -332,11 +436,17 @@ class TestAnnounceResult:
     async def test_ok_status_text(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "result",
-            {"channel": "cli", "chat_id": "direct"}, "ok",
+            "t1",
+            "label",
+            "task",
+            "result",
+            {"channel": "cli", "chat_id": "direct"},
+            "ok",
         )
 
         assert "completed successfully" in published[0].content
@@ -345,11 +455,17 @@ class TestAnnounceResult:
     async def test_error_status_text(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "error details",
-            {"channel": "cli", "chat_id": "direct"}, "error",
+            "t1",
+            "label",
+            "task",
+            "error details",
+            {"channel": "cli", "chat_id": "direct"},
+            "error",
         )
 
         assert "failed" in published[0].content
@@ -358,11 +474,17 @@ class TestAnnounceResult:
     async def test_origin_message_id_in_metadata(self, tmp_path):
         sm = _manager(tmp_path)
         published = []
-        sm.bus.publish_inbound = AsyncMock(side_effect=lambda msg: published.append(msg))
+        sm.bus.publish_inbound = AsyncMock(
+            side_effect=lambda msg: published.append(msg)
+        )
 
         await sm._announce_result(
-            "t1", "label", "task", "result",
-            {"channel": "cli", "chat_id": "direct"}, "ok",
+            "t1",
+            "label",
+            "task",
+            "result",
+            {"channel": "cli", "chat_id": "direct"},
+            "ok",
             origin_message_id="msg-123",
         )
 
@@ -379,37 +501,45 @@ class TestFormatPartialProgress:
         return MagicMock(tool_events=tool_events or [], error=error)
 
     def test_completed_only(self):
-        result = self._make_result(tool_events=[
-            {"name": "read_file", "status": "ok", "detail": "file content"},
-            {"name": "exec", "status": "ok", "detail": "output"},
-        ])
+        result = self._make_result(
+            tool_events=[
+                {"name": "read_file", "status": "ok", "detail": "file content"},
+                {"name": "exec", "status": "ok", "detail": "output"},
+            ]
+        )
         text = SubagentManager._format_partial_progress(result)
         assert "Completed steps:" in text
         assert "read_file" in text
         assert "exec" in text
 
     def test_failure_only(self):
-        result = self._make_result(tool_events=[
-            {"name": "read_file", "status": "error", "detail": "not found"},
-        ])
+        result = self._make_result(
+            tool_events=[
+                {"name": "read_file", "status": "error", "detail": "not found"},
+            ]
+        )
         text = SubagentManager._format_partial_progress(result)
         assert "Failure:" in text
         assert "not found" in text
 
     def test_completed_and_failure(self):
-        result = self._make_result(tool_events=[
-            {"name": "read_file", "status": "ok", "detail": "content"},
-            {"name": "exec", "status": "error", "detail": "timeout"},
-        ])
+        result = self._make_result(
+            tool_events=[
+                {"name": "read_file", "status": "ok", "detail": "content"},
+                {"name": "exec", "status": "error", "detail": "timeout"},
+            ]
+        )
         text = SubagentManager._format_partial_progress(result)
         assert "Completed steps:" in text
         assert "Failure:" in text
 
     def test_limited_to_last_three(self):
-        result = self._make_result(tool_events=[
-            {"name": f"tool_{i}", "status": "ok", "detail": f"result_{i}"}
-            for i in range(5)
-        ])
+        result = self._make_result(
+            tool_events=[
+                {"name": f"tool_{i}", "status": "ok", "detail": f"result_{i}"}
+                for i in range(5)
+            ]
+        )
         text = SubagentManager._format_partial_progress(result)
         assert "tool_2" in text
         assert "tool_3" in text
@@ -446,9 +576,13 @@ class TestCancelBySession:
     async def test_cancels_running_tasks(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("task1", session_key="s1")
@@ -469,9 +603,13 @@ class TestCancelBySession:
     @pytest.mark.asyncio
     async def test_already_done_not_counted(self, tmp_path):
         sm = _manager(tmp_path)
-        sm.runner.run = AsyncMock(return_value=AgentRunResult(
-            final_content="done", messages=[], stop_reason="completed",
-        ))
+        sm.runner.run = AsyncMock(
+            return_value=AgentRunResult(
+                final_content="done",
+                messages=[],
+                stop_reason="completed",
+            )
+        )
         await sm.spawn("task1", session_key="s1")
         await _drain_subagent_tasks(sm)
 
@@ -494,9 +632,13 @@ class TestRunningCounts:
     async def test_running_count_tracks_tasks(self, tmp_path):
         sm = _manager(tmp_path)
         block = asyncio.Event()
+
         async def _slow_run(spec):
             await block.wait()
-            return AgentRunResult(final_content="done", messages=[], stop_reason="completed")
+            return AgentRunResult(
+                final_content="done", messages=[], stop_reason="completed"
+            )
+
         sm.runner.run = _slow_run
 
         await sm.spawn("t1", session_key="s1")
@@ -534,7 +676,10 @@ class TestSubagentHook:
     @pytest.mark.asyncio
     async def test_after_iteration_updates_status(self):
         status = SubagentStatus(
-            task_id="t1", label="test", task_description="do", started_at=time.monotonic(),
+            task_id="t1",
+            label="test",
+            task_description="do",
+            started_at=time.monotonic(),
         )
         hook = _SubagentHook("t1", status)
         ctx = _make_hook_context(
@@ -558,7 +703,10 @@ class TestSubagentHook:
     @pytest.mark.asyncio
     async def test_after_iteration_sets_error(self):
         status = SubagentStatus(
-            task_id="t1", label="test", task_description="do", started_at=time.monotonic(),
+            task_id="t1",
+            label="test",
+            task_description="do",
+            started_at=time.monotonic(),
         )
         hook = _SubagentHook("t1", status)
         ctx = _make_hook_context(error="something broke")

@@ -26,7 +26,9 @@ def _make_channel() -> WhatsAppChannel:
 @pytest.mark.asyncio
 async def test_send_text_only():
     ch = _make_channel()
-    msg = OutboundMessage(channel="whatsapp", chat_id="123@s.whatsapp.net", content="hello")
+    msg = OutboundMessage(
+        channel="whatsapp", chat_id="123@s.whatsapp.net", content="hello"
+    )
 
     await ch.send(msg)
 
@@ -116,7 +118,9 @@ async def test_send_when_disconnected_is_noop():
 
 @pytest.mark.asyncio
 async def test_group_policy_mention_skips_unmentioned_group_message():
-    ch = WhatsAppChannel({"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock())
+    ch = WhatsAppChannel(
+        {"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock()
+    )
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
@@ -139,7 +143,9 @@ async def test_group_policy_mention_skips_unmentioned_group_message():
 
 @pytest.mark.asyncio
 async def test_group_policy_mention_accepts_mentioned_group_message():
-    ch = WhatsAppChannel({"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock())
+    ch = WhatsAppChannel(
+        {"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock()
+    )
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
@@ -165,7 +171,9 @@ async def test_group_policy_mention_accepts_mentioned_group_message():
 
 @pytest.mark.asyncio
 async def test_group_policy_mention_accepts_reply_to_bot_message():
-    ch = WhatsAppChannel({"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock())
+    ch = WhatsAppChannel(
+        {"enabled": True, "allowFrom": ["*"], "groupPolicy": "mention"}, MagicMock()
+    )
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
@@ -196,14 +204,16 @@ async def test_sender_id_prefers_phone_jid_over_lid():
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "lid1",
-            "sender": "ABC123@lid.whatsapp.net",
-            "pn": "5551234@s.whatsapp.net",
-            "content": "hi",
-            "timestamp": 1,
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "lid1",
+                "sender": "ABC123@lid.whatsapp.net",
+                "pn": "5551234@s.whatsapp.net",
+                "content": "hi",
+                "timestamp": 1,
+            }
+        )
     )
 
     kwargs = ch._handle_message.await_args.kwargs
@@ -217,16 +227,18 @@ async def test_group_sender_id_uses_participant_when_phone_jid_missing():
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "group-lid",
-            "sender": "12345@g.us",
-            "pn": "",
-            "participant": "SENDERLID@lid.whatsapp.net",
-            "content": "hi",
-            "timestamp": 1,
-            "isGroup": True,
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "group-lid",
+                "sender": "12345@g.us",
+                "pn": "",
+                "participant": "SENDERLID@lid.whatsapp.net",
+                "content": "hi",
+                "timestamp": 1,
+                "isGroup": True,
+            }
+        )
     )
 
     kwargs = ch._handle_message.await_args.kwargs
@@ -242,25 +254,29 @@ async def test_lid_to_phone_cache_resolves_lid_only_messages():
 
     # First message: both phone and LID → builds cache
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "c1",
-            "sender": "LID99@lid.whatsapp.net",
-            "pn": "5559999@s.whatsapp.net",
-            "content": "first",
-            "timestamp": 1,
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "c1",
+                "sender": "LID99@lid.whatsapp.net",
+                "pn": "5559999@s.whatsapp.net",
+                "content": "first",
+                "timestamp": 1,
+            }
+        )
     )
     # Second message: only LID, no phone
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "c2",
-            "sender": "LID99@lid.whatsapp.net",
-            "pn": "",
-            "content": "second",
-            "timestamp": 2,
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "c2",
+                "sender": "LID99@lid.whatsapp.net",
+                "pn": "",
+                "content": "second",
+                "timestamp": 2,
+            }
+        )
     )
 
     second_kwargs = ch._handle_message.await_args_list[1].kwargs
@@ -275,15 +291,17 @@ async def test_voice_message_transcription_uses_media_path():
     ch.transcribe_audio = AsyncMock(return_value="Hello world")
 
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "v1",
-            "sender": "12345@s.whatsapp.net",
-            "pn": "",
-            "content": "[Voice Message]",
-            "timestamp": 1,
-            "media": ["/tmp/voice.ogg"],
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "v1",
+                "sender": "12345@s.whatsapp.net",
+                "pn": "",
+                "content": "[Voice Message]",
+                "timestamp": 1,
+                "media": ["/tmp/voice.ogg"],
+            }
+        )
     )
 
     ch.transcribe_audio.assert_awaited_once_with("/tmp/voice.ogg")
@@ -298,15 +316,17 @@ async def test_unauthorized_voice_message_does_not_transcribe() -> None:
     ch.transcribe_audio = AsyncMock(return_value="Hello world")
 
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "v-blocked",
-            "sender": "blocked@s.whatsapp.net",
-            "pn": "",
-            "content": "[Voice Message]",
-            "timestamp": 1,
-            "media": ["/tmp/voice.ogg"],
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "v-blocked",
+                "sender": "blocked@s.whatsapp.net",
+                "pn": "",
+                "content": "[Voice Message]",
+                "timestamp": 1,
+                "media": ["/tmp/voice.ogg"],
+            }
+        )
     )
 
     ch.transcribe_audio.assert_not_awaited()
@@ -320,14 +340,16 @@ async def test_voice_message_no_media_shows_not_available():
     ch._handle_message = AsyncMock()
 
     await ch._handle_bridge_message(
-        json.dumps({
-            "type": "message",
-            "id": "v2",
-            "sender": "12345@s.whatsapp.net",
-            "pn": "",
-            "content": "[Voice Message]",
-            "timestamp": 1,
-        })
+        json.dumps(
+            {
+                "type": "message",
+                "id": "v2",
+                "sender": "12345@s.whatsapp.net",
+                "pn": "",
+                "content": "[Voice Message]",
+                "timestamp": 1,
+            }
+        )
     )
 
     kwargs = ch._handle_message.await_args.kwargs
@@ -364,7 +386,9 @@ async def test_login_exports_effective_bridge_token(monkeypatch, tmp_path):
     calls = []
 
     monkeypatch.setattr("aion.channels.whatsapp._bridge_token_path", lambda: token_path)
-    monkeypatch.setattr("aion.channels.whatsapp._ensure_bridge_setup", lambda: bridge_dir)
+    monkeypatch.setattr(
+        "aion.channels.whatsapp._ensure_bridge_setup", lambda: bridge_dir
+    )
     monkeypatch.setattr("aion.channels.whatsapp.shutil.which", lambda _: "/usr/bin/npm")
 
     def fake_run(*args, **kwargs):
@@ -419,7 +443,9 @@ async def test_start_sends_auth_message_with_generated_token(monkeypatch, tmp_pa
         types.SimpleNamespace(connect=lambda url: FakeConnect(FakeWS())),
     )
 
-    ch = WhatsAppChannel({"enabled": True, "bridgeUrl": "ws://localhost:3001"}, MagicMock())
+    ch = WhatsAppChannel(
+        {"enabled": True, "bridgeUrl": "ws://localhost:3001"}, MagicMock()
+    )
     await ch.start()
 
     assert sent_messages == [

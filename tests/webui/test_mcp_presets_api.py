@@ -16,10 +16,14 @@ from aion.webui.mcp_presets_api import (
 
 
 def _use_config(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("aion.config.loader._current_config_path", tmp_path / "config.json")
+    monkeypatch.setattr(
+        "aion.config.loader._current_config_path", tmp_path / "config.json"
+    )
 
 
-def test_mcp_presets_payload_lists_supported_cards(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_mcp_presets_payload_lists_supported_cards(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
 
     payload = mcp_presets_payload()
@@ -38,7 +42,9 @@ def test_mcp_presets_payload_lists_supported_cards(tmp_path, monkeypatch: pytest
         "brave-search",
         "postman",
     }.issubset(names)
-    browserbase = next(preset for preset in payload["presets"] if preset["name"] == "browserbase")
+    browserbase = next(
+        preset for preset in payload["presets"] if preset["name"] == "browserbase"
+    )
     assert browserbase["installed"] is False
     assert browserbase["install_supported"] is True
     assert browserbase["required_fields"][0]["configured"] is False
@@ -77,10 +83,15 @@ def test_enable_browserbase_writes_scrubbed_config_payload(
     assert preset["configured"] is True
     assert "bb_live_secret" not in str(payload)
     config = load_config()
-    assert "browserbaseApiKey=bb_live_secret" in config.tools.mcp_servers["browserbase"].url
+    assert (
+        "browserbaseApiKey=bb_live_secret"
+        in config.tools.mcp_servers["browserbase"].url
+    )
 
 
-def test_enable_requires_missing_secret(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enable_requires_missing_secret(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
 
     with pytest.raises(McpPresetError) as exc:
@@ -130,18 +141,25 @@ def test_enable_stdio_preset_uses_config_scoped_cwd(
     assert (tmp_path / "mcp" / "playwright").is_dir()
 
 
-def test_enable_no_auth_remote_presets_write_url(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enable_no_auth_remote_presets_write_url(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
 
     mcp_presets_action("enable", {"name": ["microsoft-learn"]})
     mcp_presets_action("enable", {"name": ["exa"]})
 
     config = load_config()
-    assert config.tools.mcp_servers["microsoft-learn"].url == "https://learn.microsoft.com/api/mcp"
+    assert (
+        config.tools.mcp_servers["microsoft-learn"].url
+        == "https://learn.microsoft.com/api/mcp"
+    )
     assert config.tools.mcp_servers["exa"].url == "https://mcp.exa.ai/mcp"
 
 
-def test_enable_firecrawl_writes_scrubbed_env(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_enable_firecrawl_writes_scrubbed_env(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
 
     payload = mcp_presets_action(
@@ -157,7 +175,9 @@ def test_enable_firecrawl_writes_scrubbed_env(tmp_path, monkeypatch: pytest.Monk
     assert config.tools.mcp_servers["firecrawl"].env["FIRECRAWL_API_KEY"] == "fc-secret"
 
 
-def test_remove_mcp_preset_updates_config(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_remove_mcp_preset_updates_config(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
     mcp_presets_action("enable", {"name": ["playwright"]})
     managed_cwd = tmp_path / "mcp" / "playwright"
@@ -174,7 +194,9 @@ def test_remove_mcp_preset_updates_config(tmp_path, monkeypatch: pytest.MonkeyPa
     assert "playwright" not in config.tools.mcp_servers
 
 
-def test_remove_custom_mcp_server_preserves_user_cwd(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_remove_custom_mcp_server_preserves_user_cwd(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
     user_cwd = tmp_path / "user-cwd"
     user_cwd.mkdir()
@@ -203,7 +225,9 @@ def test_test_mcp_preset_reports_missing_dependency(
 ) -> None:
     _use_config(tmp_path, monkeypatch)
     mcp_presets_action("enable", {"name": ["playwright"]})
-    monkeypatch.setattr("aion.webui.mcp_presets_api.shutil.which", lambda _command: None)
+    monkeypatch.setattr(
+        "aion.webui.mcp_presets_api.shutil.which", lambda _command: None
+    )
 
     payload = asyncio.run(mcp_presets_test_action({"name": ["playwright"]}))
 
@@ -257,7 +281,9 @@ def test_test_mcp_preset_scrubs_connection_errors(
     )
 
     async def fake_connect(_servers, _registry):
-        raise RuntimeError("failed https://mcp.browserbase.com/mcp?browserbaseApiKey=bb_live_secret")
+        raise RuntimeError(
+            "failed https://mcp.browserbase.com/mcp?browserbaseApiKey=bb_live_secret"
+        )
 
     monkeypatch.setattr("aion.agent.tools.mcp.connect_mcp_servers", fake_connect)
 
@@ -268,7 +294,9 @@ def test_test_mcp_preset_scrubs_connection_errors(
     assert "<redacted>" in payload["last_action"]["error"]
 
 
-def test_unlisted_oauth_placeholder_is_not_enabled(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unlisted_oauth_placeholder_is_not_enabled(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _use_config(tmp_path, monkeypatch)
 
     with pytest.raises(McpPresetError) as exc:
@@ -278,25 +306,29 @@ def test_unlisted_oauth_placeholder_is_not_enabled(tmp_path, monkeypatch: pytest
 
 
 def test_normalize_mcp_preset_mentions_keeps_known_presets_only() -> None:
-    payload = normalize_mcp_preset_mentions([
+    payload = normalize_mcp_preset_mentions(
+        [
+            {
+                "name": "browserbase",
+                "display_name": "Browserbase",
+                "transport": "streamableHttp",
+                "configured": True,
+                "logo_url": "https://example.invalid/logo.svg",
+            },
+            {"name": "totally-unknown"},
+            "bad",
+        ]
+    )
+
+    assert payload == [
         {
             "name": "browserbase",
             "display_name": "Browserbase",
             "transport": "streamableHttp",
             "configured": True,
             "logo_url": "https://example.invalid/logo.svg",
-        },
-        {"name": "totally-unknown"},
-        "bad",
-    ])
-
-    assert payload == [{
-        "name": "browserbase",
-        "display_name": "Browserbase",
-        "transport": "streamableHttp",
-        "configured": True,
-        "logo_url": "https://example.invalid/logo.svg",
-    }]
+        }
+    ]
 
 
 def test_custom_mcp_server_writes_config_and_catalog_row(
@@ -329,7 +361,10 @@ def test_custom_mcp_server_writes_config_and_catalog_row(
     assert "docs-secret-value" not in str(payload)
     config = load_config()
     assert config.tools.mcp_servers["internal-docs"].args == ["server.js"]
-    assert config.tools.mcp_servers["internal-docs"].env["DOCS_TOKEN"] == "docs-secret-value"
+    assert (
+        config.tools.mcp_servers["internal-docs"].env["DOCS_TOKEN"]
+        == "docs-secret-value"
+    )
 
 
 def test_import_mcp_config_and_tool_allowlist(
@@ -346,7 +381,7 @@ def test_import_mcp_config_and_tool_allowlist(
                     '{"mcpServers":{'
                     '"docs":{"command":"npx","args":["-y","docs-mcp"],"env":{"API_KEY":"config-secret-value"}},'
                     '"remote-docs":{"transport":"sse","url":"https://example.com/sse"}'
-                    '}}'
+                    "}}"
                 )
             ],
         },
@@ -400,8 +435,12 @@ def test_normalize_mcp_preset_mentions_accepts_configured_custom_server(
         },
     )
 
-    payload = normalize_mcp_preset_mentions([
-        {"name": "docs", "display_name": "Docs", "transport": "streamableHttp"},
-    ])
+    payload = normalize_mcp_preset_mentions(
+        [
+            {"name": "docs", "display_name": "Docs", "transport": "streamableHttp"},
+        ]
+    )
 
-    assert payload == [{"name": "docs", "display_name": "Docs", "transport": "streamableHttp"}]
+    assert payload == [
+        {"name": "docs", "display_name": "Docs", "transport": "streamableHttp"}
+    ]

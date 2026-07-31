@@ -29,7 +29,9 @@ def test_decode_image_data_url_validates_image_payload() -> None:
         decode_image_data_url("data:image/png;base64,not-base64")
 
 
-def test_store_generated_image_artifact_writes_image_and_sidecar(tmp_path: Path) -> None:
+def test_store_generated_image_artifact_writes_image_and_sidecar(
+    tmp_path: Path,
+) -> None:
     set_config_path(tmp_path / "config.json")
     created_at = datetime(2026, 5, 8, 12, 0, tzinfo=timezone.utc)
 

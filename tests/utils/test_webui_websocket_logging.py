@@ -27,12 +27,16 @@ def test_websocket_handshake_noise_filter_suppresses_disconnects() -> None:
     wrapped = RuntimeError("wrapped")
     wrapped.__cause__ = BrokenPipeError(32, "Broken pipe")
 
-    assert not filter_.filter(_log_record(OPENING_HANDSHAKE_FAILED_MESSAGE, BrokenPipeError()))
+    assert not filter_.filter(
+        _log_record(OPENING_HANDSHAKE_FAILED_MESSAGE, BrokenPipeError())
+    )
     assert not filter_.filter(_log_record(OPENING_HANDSHAKE_FAILED_MESSAGE, wrapped))
 
 
 def test_websocket_handshake_noise_filter_keeps_real_errors() -> None:
     filter_ = WebSocketHandshakeNoiseFilter()
 
-    assert filter_.filter(_log_record(OPENING_HANDSHAKE_FAILED_MESSAGE, RuntimeError("boom")))
+    assert filter_.filter(
+        _log_record(OPENING_HANDSHAKE_FAILED_MESSAGE, RuntimeError("boom"))
+    )
     assert filter_.filter(_log_record("connection handler failed", BrokenPipeError()))

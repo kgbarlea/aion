@@ -34,7 +34,9 @@ def consolidator(store, mock_provider):
     # get_or_create(session.key), it should get back the same object the test
     # passed in.  Store sessions by key so the lookup is transparent.
     _session_cache: dict[str, MagicMock] = {}
-    sessions.get_or_create = MagicMock(side_effect=lambda key: _session_cache.get(key, MagicMock()))
+    sessions.get_or_create = MagicMock(
+        side_effect=lambda key: _session_cache.get(key, MagicMock())
+    )
     sessions._session_cache = _session_cache
     return Consolidator(
         store=store,
@@ -49,7 +51,9 @@ def consolidator(store, mock_provider):
 
 
 class TestConsolidatorSummarize:
-    async def test_summarize_appends_to_history(self, consolidator, mock_provider, store):
+    async def test_summarize_appends_to_history(
+        self, consolidator, mock_provider, store
+    ):
         """Consolidator should call LLM to summarize, then append to HISTORY.md."""
         mock_provider.chat_with_retry.return_value = MagicMock(
             content="User fixed a bug in the auth module."
@@ -80,7 +84,9 @@ class TestConsolidatorSummarize:
         entries = store.read_unprocessed_history(since_cursor=0)
         assert entries[0]["session_key"] == "telegram:chat-1"
 
-    async def test_summarize_raw_dumps_on_llm_failure(self, consolidator, mock_provider, store):
+    async def test_summarize_raw_dumps_on_llm_failure(
+        self, consolidator, mock_provider, store
+    ):
         """On LLM failure, raw-dump messages to HISTORY.md."""
         mock_provider.chat_with_retry.side_effect = Exception("API error")
         messages = [{"role": "user", "content": "hello"}]
@@ -114,10 +120,19 @@ class TestConsolidatorPromptContract:
         prompt = render_template("agent/consolidator_archive.md", strip=True)
 
         assert "SNIP" in prompt
-        for mark in ("[permanent]", "[durable]", "[ephemeral]", "[correction]", "[skip]"):
+        for mark in (
+            "[permanent]",
+            "[durable]",
+            "[ephemeral]",
+            "[correction]",
+            "[skip]",
+        ):
             assert mark in prompt
         assert "check context below" not in prompt.lower()
-        assert "Do not mark something [skip] merely because it might already exist" in prompt
+        assert (
+            "Do not mark something [skip] merely because it might already exist"
+            in prompt
+        )
 
 
 class TestConsolidatorArchiveErrorHandling:
@@ -126,7 +141,9 @@ class TestConsolidatorArchiveErrorHandling:
     See https://github.com/Kaduabo/aion/issues/3244
     """
 
-    async def test_archive_falls_back_on_error_finish_reason(self, consolidator, mock_provider, store):
+    async def test_archive_falls_back_on_error_finish_reason(
+        self, consolidator, mock_provider, store
+    ):
         """LLM returning finish_reason='error' should trigger raw_archive, not write error text."""
         mock_provider.chat_with_retry.return_value = MagicMock(
             content="Error: {'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'overloaded_error (529)'}}",
@@ -143,7 +160,9 @@ class TestConsolidatorArchiveErrorHandling:
         assert "[RAW]" in entries[0]["content"]
         assert "Error:" not in entries[0]["content"]
 
-    async def test_archive_preserves_summary_on_success(self, consolidator, mock_provider, store):
+    async def test_archive_preserves_summary_on_success(
+        self, consolidator, mock_provider, store
+    ):
         """Normal LLM response should still produce a proper summary entry."""
         mock_provider.chat_with_retry.return_value = MagicMock(
             content="User fixed a bug in the auth module.",
@@ -168,7 +187,9 @@ class TestConsolidatorTokenBudget:
         session.messages = [{"role": "user", "content": "hi"}]
         session.key = "test:key"
         consolidator.sessions._session_cache[session.key] = session
-        consolidator.estimate_session_prompt_tokens = MagicMock(return_value=(100, "tiktoken"))
+        consolidator.estimate_session_prompt_tokens = MagicMock(
+            return_value=(100, "tiktoken")
+        )
         consolidator.archive = AsyncMock(return_value=True)
         await consolidator.maybe_consolidate_by_tokens(session)
         consolidator.archive.assert_not_called()
@@ -204,7 +225,9 @@ class TestConsolidatorTokenBudget:
             session.add_message("assistant", f"a{i}")
 
         consolidator.sessions._session_cache[session.key] = session
-        consolidator.estimate_session_prompt_tokens = MagicMock(return_value=(100, "tiktoken"))
+        consolidator.estimate_session_prompt_tokens = MagicMock(
+            return_value=(100, "tiktoken")
+        )
         consolidator.archive = AsyncMock(return_value="old conversation summary")
 
         await consolidator.maybe_consolidate_by_tokens(
@@ -230,14 +253,20 @@ class TestConsolidatorTokenBudget:
             "assistant",
             "",
             tool_calls=[
-                {"id": "call-1", "type": "function", "function": {"name": "x", "arguments": "{}"}}
+                {
+                    "id": "call-1",
+                    "type": "function",
+                    "function": {"name": "x", "arguments": "{}"},
+                }
             ],
         )
         session.add_message("tool", "tool result", tool_call_id="call-1", name="x")
         session.add_message("assistant", "final answer")
 
         consolidator.sessions._session_cache[session.key] = session
-        consolidator.estimate_session_prompt_tokens = MagicMock(return_value=(100, "tiktoken"))
+        consolidator.estimate_session_prompt_tokens = MagicMock(
+            return_value=(100, "tiktoken")
+        )
         consolidator.archive = AsyncMock(return_value="tool turn summary")
 
         await consolidator.maybe_consolidate_by_tokens(
@@ -248,7 +277,9 @@ class TestConsolidatorTokenBudget:
         archived_chunk = consolidator.archive.await_args.args[0]
         assert [m["role"] for m in archived_chunk] == ["user", "assistant", "tool"]
         assert session.last_consolidated == 3
-        assert session.get_history(max_messages=2) == [{"role": "assistant", "content": "final answer"}]
+        assert session.get_history(max_messages=2) == [
+            {"role": "assistant", "content": "final answer"}
+        ]
 
     async def test_large_chunk_archived_without_cap(self, consolidator):
         """Without chunk cap, the full range from pick_consolidation_boundary is archived."""
@@ -314,7 +345,10 @@ class TestConsolidatorTokenBudget:
         session.last_consolidated = 0
         session.key = "test:key"
         session.messages = [
-            {"role": "user" if i in {0, 20, 40, 60} else "assistant", "content": f"m{i}"}
+            {
+                "role": "user" if i in {0, 20, 40, 60} else "assistant",
+                "content": f"m{i}",
+            }
             for i in range(70)
         ]
         session.metadata = {}
@@ -330,7 +364,9 @@ class TestConsolidatorTokenBudget:
         # Exactly one fallback per call — not _MAX_CONSOLIDATION_ROUNDS.
         assert consolidator.archive.await_count == 1
 
-    async def test_boundary_respected_when_no_intermediate_user_turn(self, consolidator):
+    async def test_boundary_respected_when_no_intermediate_user_turn(
+        self, consolidator
+    ):
         """When boundary points past a long tool chain, the full chunk is archived."""
         consolidator._SAFETY_BUFFER = 0
         session = MagicMock()
@@ -452,14 +488,18 @@ class TestCompactIdleSession:
             session.add_message("assistant", f"a{i}")
         sessions.save(session)
 
-        result = await real_consolidator.compact_idle_session("cli:nothing", max_suffix=4)
+        result = await real_consolidator.compact_idle_session(
+            "cli:nothing", max_suffix=4
+        )
         assert result == "(nothing)"
 
         reloaded = sessions.get_or_create("cli:nothing")
         assert "_last_summary" not in reloaded.metadata
 
     @pytest.mark.asyncio
-    async def test_llm_failure_still_truncates(self, real_consolidator, mock_provider, store):
+    async def test_llm_failure_still_truncates(
+        self, real_consolidator, mock_provider, store
+    ):
         """LLM raises RuntimeError → raw_archive fires, session still truncated, returns None."""
         mock_provider.chat_with_retry.side_effect = RuntimeError("LLM unavailable")
         sessions = real_consolidator.sessions
@@ -494,7 +534,9 @@ class TestCompactIdleSession:
         session.last_consolidated = 50  # Only 10 messages unconsolidated
         sessions.save(session)
 
-        result = await real_consolidator.compact_idle_session("cli:offset", max_suffix=4)
+        result = await real_consolidator.compact_idle_session(
+            "cli:offset", max_suffix=4
+        )
         assert result == "Tail summary."
 
         # Verify only the unconsolidated tail was processed:
@@ -524,7 +566,9 @@ class TestCompactIdleSession:
             session.add_message("assistant", f"assistant-{i:02d}")
         sessions.save(session)
 
-        result = await real_consolidator.compact_idle_session("cli:noncontiguous", max_suffix=6)
+        result = await real_consolidator.compact_idle_session(
+            "cli:noncontiguous", max_suffix=6
+        )
         assert result == "Tail summary."
 
         reloaded = sessions.get_or_create("cli:noncontiguous")
@@ -709,7 +753,9 @@ class TestRawArchiveTruncation:
 class TestArchiveTruncation:
     """archive() must truncate formatted text before sending to consolidation LLM."""
 
-    async def test_archive_truncates_large_formatted_text(self, consolidator, mock_provider, store):
+    async def test_archive_truncates_large_formatted_text(
+        self, consolidator, mock_provider, store
+    ):
         """Large formatted text should be truncated to token budget before LLM call."""
         # context_window_tokens=1000, max_completion_tokens=100, _SAFETY_BUFFER=1024
         # budget = 1000 - 100 - 1024 = -124 → fallback via truncate_text(budget*4)
@@ -724,7 +770,9 @@ class TestArchiveTruncation:
         # Should be significantly shorter than 100K
         assert len(user_content) < 50_000
 
-    async def test_archive_truncates_with_small_token_budget(self, consolidator, mock_provider, store):
+    async def test_archive_truncates_with_small_token_budget(
+        self, consolidator, mock_provider, store
+    ):
         """Small context window: truncation uses actual tokenizer count."""
         consolidator.context_window_tokens = 500
         big_messages = [{"role": "user", "content": "word " * 50_000}]
@@ -739,7 +787,9 @@ class TestArchiveTruncation:
         # Should be truncated
         assert len(user_content) < 250_000
 
-    async def test_oversized_summary_is_capped_before_append(self, consolidator, mock_provider, store):
+    async def test_oversized_summary_is_capped_before_append(
+        self, consolidator, mock_provider, store
+    ):
         """A pathologically large LLM summary must not land full-length in
         history.jsonl — that would re-open the #3412 bloat vector from the
         *success* path instead of the fallback path."""
@@ -752,7 +802,9 @@ class TestArchiveTruncation:
         entry = store.read_unprocessed_history(since_cursor=0)[0]
         assert len(entry["content"]) <= _ARCHIVE_SUMMARY_MAX_CHARS + 50
 
-    async def test_archive_truncates_via_tiktoken_with_positive_budget(self, consolidator, mock_provider, store):
+    async def test_archive_truncates_via_tiktoken_with_positive_budget(
+        self, consolidator, mock_provider, store
+    ):
         """Positive token budget should use tiktoken for precise truncation."""
         consolidator.context_window_tokens = 10_000
         consolidator._SAFETY_BUFFER = 0
@@ -764,7 +816,10 @@ class TestArchiveTruncation:
         await consolidator.archive(big_messages)
 
         import tiktoken
+
         enc = tiktoken.get_encoding("cl100k_base")
-        sent_content = mock_provider.chat_with_retry.call_args.kwargs["messages"][1]["content"]
+        sent_content = mock_provider.chat_with_retry.call_args.kwargs["messages"][1][
+            "content"
+        ]
         token_count = len(enc.encode(sent_content))
         assert token_count <= 9_900 + 10  # small margin for truncation suffix

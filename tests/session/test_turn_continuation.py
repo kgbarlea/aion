@@ -97,7 +97,9 @@ async def test_internal_continuation_respects_round_limit():
     }
     ctx = SimpleNamespace(
         session=SimpleNamespace(metadata=meta),
-        msg=InboundMessage(channel="feishu", sender_id="u1", chat_id="c1", content="start"),
+        msg=InboundMessage(
+            channel="feishu", sender_id="u1", chat_id="c1", content="start"
+        ),
         session_key="feishu:c1",
         pending_queue=asyncio.Queue(),
         stop_reason="max_iterations",
