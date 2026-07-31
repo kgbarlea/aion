@@ -1,0 +1,29 @@
+[package]
+name = "ethical_quest"
+version = "0.1.0"
+edition = "2021"
+description = "A text-based RPG demonstrating Aion's Rust safety guards"
+license = "AGPL-3.0"
+
+[dependencies]
+bevy = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rand = "0.8"
+thiserror = "1.0"
+
+# Safety-focused dependencies
+zeroize = "1.7"  # Secure memory clearing
+const_zeroize = "0.1"  # Compile-time zeroing
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bin]]
+name = "ethical_quest"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"  # Smaller binaries, no unwinding

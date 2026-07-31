@@ -1,8 +1,54 @@
 # Architecture
 
-This page maps aion's runtime behavior to source files. Use it when you are debugging internals, reviewing a PR, adding a provider/channel/tool, or trying to understand where a user-visible behavior comes from.
+This page maps Aion's runtime behavior to source files. Use it when you are debugging internals, reviewing a PR, adding a provider/channel/tool, or trying to understand where a user-visible behavior comes from.
 
 For the product-level mental model, read [`concepts.md`](./concepts.md) first.
+
+---
+
+## The 8-Layer Guarded Stack
+
+Aion extends the original NanoBot engine with 8 distinct layers of safety, intelligence, and performance:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Layer 8: Rust Game Engine                                  │
+│  High-performance rendering, physics, cross-platform        │
+│  Memory safety via Rust ownership model                     │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 7: Bridge & IPC                                      │
+│  Zero-copy communication between Python (Logic)             │
+│  and Rust (Render)                                          │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 6: Project Scaffolder 🔧                             │
+│  Generates full Blueprints from plain English               │
+│  Builds module-by-module with safety checks                 │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 5: Code Archaeologist 🔧                             │
+│  Reverse-engineers legacy codebases into Blueprints         │
+│  Generates Rescue Plans with health scores                  │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 4: Principle Checker ✅                              │
+│  Static analysis (pylint/bandit) + LLM review + Rust AST    │
+│  Rejects unsafe code before execution                       │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 3: Master Agent ✅                                   │
+│  Architect role. Maintains Living System Map, ADRs          │
+│  Detects Architectural Drift                                │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 2: Self-Improving Loop ✅                            │
+│  Automatically tests, evaluates, merges better code         │
+│  Continuous quality improvement                             │
+├─────────────────────────────────────────────────────────────┤
+│  Layer 1: Persistent Memory ✅                              │
+│  SQLite + FTS5 full-text search                             │
+│  Two-tier memory (Session JSON + Long-term DB)              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Legend:** ✅ Built | 🔧 In Development | 📋 Planned
+
+---
 
 ## Core Flow
 
