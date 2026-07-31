@@ -46,8 +46,8 @@ Both modes are powered by six layers:
 │  │           SHARED CORE ENGINE            │   │
 │  │  Layer 6: Project Scaffolder ← [Coming] │   │
 │  │  Layer 5: Code Archaeologist ← [Coming] │   │
-│  │  Layer 4: Principle Checker  ← [Coming] │   │
-│  │  Layer 3: Master Agent       ← [Coming] │   │
+│  │  Layer 4: Principle Checker  ← [Built] │   │
+│  │  Layer 3: Master Agent       ← [Built] │   │
 │  │  Layer 2: Self-Improving Loop ← [Built] │   │
 │  │  Layer 1: Persistent Memory  ← [Built]  │   │
 │  └─────────────────────────────────────────┘   │
@@ -64,13 +64,13 @@ Both modes are powered by six layers:
 - Your app doesn't just stay alive — it gets better over time
 - Unrestricted package access, sandboxed and safe
 
-### Layer 3 — Master Agent 🔧 *(In Development)*
+### Layer 3 — Master Agent 🔧 *(done)*
 - Acts as the Architect, Librarian, and Quality Assurer
 - Maintains a **Living System Map** (Blueprint) of the entire codebase
 - Documents *why* decisions were made (Architectural Decision Records)
 - Detects **Architectural Drift** — code that no longer matches the plan
 
-### Layer 4 — Principle Checker 🔧 *(In Development)*
+### Layer 4 — Principle Checker 🔧 *(done)*
 - Runs static analysis (pylint, radon, bandit) to catch complexity, duplication, and security risks
 - Uses an LLM to catch deeper violations ("This function does too many things")
 - Generates **Refactor Prescriptions** — exact instructions on how to fix the code
