@@ -11,13 +11,13 @@ from datetime import datetime
 from typing import Any
 
 import httpx
+from pydantic import Field
 
 from aion.bus.events import OutboundMessage
 from aion.bus.queue import MessageBus
 from aion.channels.base import BaseChannel
 from aion.config.paths import get_runtime_subdir
 from aion.config.schema import Base
-from pydantic import Field
 
 try:
     import socketio

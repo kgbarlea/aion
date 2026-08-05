@@ -3,6 +3,7 @@
 import base64
 import mimetypes
 import platform
+import re
 from contextlib import suppress
 from importlib.resources import files as pkg_files
 from pathlib import Path

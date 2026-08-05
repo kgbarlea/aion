@@ -10,13 +10,13 @@ from typing import Any
 from aion.agent.tools.base import Tool, tool_parameters
 from aion.agent.tools.file_state import FileStates, _hash_file, current_file_states
 from aion.agent.tools.path_utils import resolve_workspace_path
-from aion.security.workspace_access import current_tool_workspace
 from aion.agent.tools.schema import (
     BooleanSchema,
     IntegerSchema,
     StringSchema,
     tool_parameters_schema,
 )
+from aion.security.workspace_access import current_tool_workspace
 from aion.utils.helpers import build_image_content_blocks, detect_image_mime
 
 

@@ -13,11 +13,9 @@ import json
 import logging
 import sqlite3
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request, status
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, validator
 
 # Configure logging
@@ -107,11 +105,11 @@ class TodoItem(BaseModel):
     created_at: Optional[str] = None
 
     @validator("title")
-    def validate_title(cls, v):
+    def validate_title(self, v):
         return SecurityGuards.validate_input(v, "title")
 
     @validator("description")
-    def validate_description(cls, v):
+    def validate_description(self, v):
         return SecurityGuards.validate_input(v, "description")
 
 
@@ -123,7 +121,7 @@ class UserCreate(BaseModel):
     password: str = Field(..., min_length=8, max_length=100)
 
     @validator("username")
-    def validate_username(cls, v):
+    def validate_username(self, v):
         return SecurityGuards.validate_input(v, "username")
 
 

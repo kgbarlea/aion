@@ -46,11 +46,9 @@ from aion.layers.master_agent import (
     Blueprint,
     BlueprintGenerator,
     DriftDetector,
-    DriftReport,
 )
 from aion.layers.principle_checker import (
     EnforcementGate,
-    EnforcementResult,
     GuardrailEngine,
     GuardrailResult,
     LLMDirector,
@@ -469,15 +467,6 @@ class SelfImprovementLoop:
 
         try:
             # Query memory for repeated errors
-            error_query = """
-                SELECT content, COUNT(*) as count
-                FROM memory_entries
-                WHERE entry_type = 'ERROR'
-                GROUP BY content
-                HAVING count >= 3
-                ORDER BY count DESC
-                LIMIT 10
-            """
 
             # Note: This assumes direct SQL access; adjust based on actual MemoryLayer API
             # For now, we'll skip this detection method if not directly supported
@@ -616,9 +605,8 @@ class SelfImprovementLoop:
 
         # Run static analysis on target
         target_path = Path(candidate.target_path)
-        static_report_before = None
         if target_path.exists():
-            static_report_before = await self.static_analyzer.analyze(target_path)
+            await self.static_analyzer.analyze(target_path)
 
         # Get violations via LLM analysis
         violations: list[Violation] = []
