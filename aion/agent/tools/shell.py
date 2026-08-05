@@ -33,7 +33,6 @@ from aion.agent.tools.schema import (
     StringSchema,
     tool_parameters_schema,
 )
-from aion.config.paths import get_media_dir
 from aion.config.schema import Base
 from aion.security.workspace_access import (
     current_scope_allows_loopback,

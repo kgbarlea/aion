@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from aion.providers.azure_openai_provider import AzureOpenAIProvider
     from aion.providers.bedrock_provider import BedrockProvider
     from aion.providers.github_copilot_provider import GitHubCopilotProvider
-    from aion.providers.openai_compat_provider import OpenAICompatProvider
     from aion.providers.openai_codex_provider import OpenAICodexProvider
+    from aion.providers.openai_compat_provider import OpenAICompatProvider
 
 
 def __getattr__(name: str):

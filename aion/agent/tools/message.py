@@ -10,9 +10,9 @@ from aion.agent.tools.base import Tool, tool_parameters
 from aion.agent.tools.context import ContextAware, RequestContext
 from aion.agent.tools.path_utils import resolve_workspace_path
 from aion.agent.tools.schema import ArraySchema, StringSchema, tool_parameters_schema
-from aion.security.workspace_access import current_tool_workspace
 from aion.bus.events import OutboundMessage
 from aion.config.paths import get_workspace_path
+from aion.security.workspace_access import current_tool_workspace
 
 
 @tool_parameters(

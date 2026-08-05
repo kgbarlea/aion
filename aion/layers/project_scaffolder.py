@@ -14,15 +14,15 @@ It has four core responsibilities:
 """
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
-
 logger = logging.getLogger(__name__)
+
+from aion.layers.master_agent import Blueprint, BlueprintNode, NodeType
 
 
 # ============================================================================
@@ -308,7 +308,7 @@ class BlueprintScaffolder:
         self.blueprint_generator = blueprint_generator
         self.memory_db_path = memory_db_path
 
-    def scaffold_blueprint(self, brief: ProjectBrief) -> "Blueprint":
+    def scaffold_blueprint(self, brief: ProjectBrief) -> Blueprint:
         """
         Generate a complete Blueprint from a ProjectBrief.
 
@@ -319,9 +319,6 @@ class BlueprintScaffolder:
             Blueprint object with source="scaffolded"
         """
         logger.info(f"Scaffolding Blueprint for project: {brief.name}")
-
-        # Import here to avoid circular dependency
-        from .master_agent import Blueprint, BlueprintNode, NodeType
 
         blueprint = Blueprint(source="scaffolded")
 
@@ -453,7 +450,7 @@ class CodeGenerator:
         self.adr_manager = adr_manager
         self.memory_db_path = memory_db_path
 
-    def generate_module(self, blueprint: "Blueprint", module_name: str) -> GeneratedModule:
+    def generate_module(self, blueprint: Blueprint, module_name: str) -> GeneratedModule:
         """
         Generate a single module following the Blueprint.
 
@@ -497,7 +494,7 @@ class CodeGenerator:
             try:
                 adr = self.adr_manager.adr_create(
                     title=f"Generated module: {module_name}",
-                    context=f"Auto-generated as part of scaffolding",
+                    context="Auto-generated as part of scaffolding",
                     decision=f"Implemented {module_name} with standard patterns",
                     alternatives="Manual implementation",
                     outcome="Module generated successfully",
@@ -623,7 +620,7 @@ class ScaffoldOutputter:
         self.scaffold_dir = self.workspace_path / "scaffold"
 
     def scaffold_output(
-        self, blueprint: "Blueprint", modules: List[GeneratedModule]
+        self, blueprint: Blueprint, modules: List[GeneratedModule]
     ) -> ScaffoldOutput:
         """
         Generate complete scaffold output.
@@ -754,7 +751,7 @@ API_KEY=your_api_key_here
 ENABLE_FEATURE_X=true
 """
 
-    def _generate_readme(self, blueprint: "Blueprint", modules: List[GeneratedModule]) -> str:
+    def _generate_readme(self, blueprint: Blueprint, modules: List[GeneratedModule]) -> str:
         """Generate README.md from Blueprint."""
         return f"""# Aion Generated Project
 

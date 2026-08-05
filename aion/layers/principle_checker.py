@@ -17,7 +17,6 @@ import re
 import sqlite3
 import subprocess
 import sys
-from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -489,7 +488,7 @@ class StaticAnalyzer:
             try:
                 output = json.loads(result.stdout)
                 issues = output.get("results", [])
-                metrics = output.get("metrics", {})
+                output.get("metrics", {})
 
                 # Calculate security score based on issues found
                 num_issues = len(issues)

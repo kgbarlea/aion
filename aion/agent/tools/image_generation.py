@@ -14,7 +14,6 @@ from aion.agent.tools.schema import (
     StringSchema,
     tool_parameters_schema,
 )
-from aion.security.workspace_access import current_tool_workspace
 from aion.config.paths import get_media_dir
 from aion.config.schema import Base
 from aion.providers.image_generation import (
@@ -22,6 +21,7 @@ from aion.providers.image_generation import (
     ImageGenerationProvider,
     get_image_gen_provider,
 )
+from aion.security.workspace_access import current_tool_workspace
 from aion.security.workspace_policy import WorkspaceBoundaryError, resolve_allowed_path
 from aion.utils.artifacts import (
     ArtifactError,

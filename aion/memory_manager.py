@@ -1,10 +1,9 @@
 """Hybrid Memory System for aion: Combines Chronicle (Log), Archive (Semantic), and Persona (Episodic) layers."""
-import sqlite3
 import json
-import os
+import sqlite3
 from datetime import datetime
-from typing import Any, List, Dict, Optional
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 # For the Archive (Semantic) layer, we use ChromaDB (Local Persistent Mode)
 try:
@@ -94,8 +93,8 @@ class MemoryManager:
         state_json = json.dumps(state)
         with sqlite3.connect(self.chronicle_path) as conn:
             conn.execute(
-                """INSERT INTO state_logs 
-                   (timestamp, session_id, user_id, event_type, state_blob) 
+                """INSERT INTO state_logs
+                   (timestamp, session_id, user_id, event_type, state_blob)
                    VALUES (?, ?, ?, ?, ?)""",
                 (timestamp, session_id, user_id, event_type, state_json),
             )
@@ -158,8 +157,8 @@ class MemoryManager:
         with sqlite3.connect(self.chronicle_path) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.execute(
-                """SELECT * FROM state_logs 
-                   WHERE timestamp BETWEEN ? AND ? 
+                """SELECT * FROM state_logs
+                   WHERE timestamp BETWEEN ? AND ?
                    ORDER BY timestamp ASC""",
                 (start_date, end_date),
             )

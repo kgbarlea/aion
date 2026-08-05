@@ -13,17 +13,18 @@ It has four core responsibilities:
 """
 
 import logging
-import os
 import shutil
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field
+
+from aion.layers.master_agent import Blueprint
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +183,7 @@ class CodebaseIngester:
         if len(path_parts) < 2:
             raise ValueError(f"Invalid GitHub URL: {url}")
 
-        owner, repo = path_parts[0], path_parts[1]
+        _owner, _repo = path_parts[0], path_parts[1]
 
         # For now, we'll require manual download
         # In production, this would use GitHub API or git clone

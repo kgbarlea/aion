@@ -15,9 +15,9 @@ from aion.agent.tools.schema import (
     StringSchema,
     tool_parameters_schema,
 )
-from aion.security.workspace_access import current_tool_workspace
 from aion.apps.cli import CliAppError, CliAppManager, CliAppsRuntimeConfig
 from aion.config.schema import Base
+from aion.security.workspace_access import current_tool_workspace
 
 
 class CliAppsToolConfig(Base):
